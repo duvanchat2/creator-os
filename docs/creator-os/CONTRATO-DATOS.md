@@ -1,0 +1,178 @@
+# Creator OS: contrato de datos (v0, 23-11-2026)
+
+> Sacado del código del piloto de Dylan (copia: https://claude.ai/artifact/1UDzSfjV8ggbNEqBcsbE1V; el original declara los permisos `db` y `sample`).
+> Es la **forma de la base de datos** que comparten las 3 piezas: la plataforma (artefacto), la oficina (Claude Code con el plugin) y el instalador.
+> Lo marcado **(nuevo)** no existe en el piloto: es una propuesta.
+
+## 1. La idea
+
+La base de datos del artefacto es **el bus** que une todo:
+
+- **La plataforma** muestra y escribe lo que hace el cliente: aprobar, pedir, editar el cerebro.
+- **La oficina** (Claude Code en el computador) lee los pedidos y escribe los resultados.
+- **El instalador** carga lo inicial: marca, cerebro, agentes y rutinas.
+
+Si las tres respetan este contrato, encajan sin tocarse entre ellas.
+
+**Quién escribe:** P = plataforma · O = oficina (Claude Code y plugin) · I = instalador.
+
+---
+
+## 2. El árbol
+
+```
+clientes/{cid}                      ← documento del cliente (marca, cerebro, agentes, estado)
+  ├─ tareas/{id}                    ← pendientes del cliente o del equipo
+  ├─ sesiones/{id}                  ← sesiones con Kenny & Co (con transcripción y resumen)
+  ├─ entregables/{id}               ← documentos para aprobar
+  ├─ piezas/{id}                    ← contenido: idea → guion → edición → listo → publicado
+  ├─ pedidos/{id}                   ← BUZÓN: la plataforma le pide algo a la oficina
+  ├─ respuestas/{ofId}              ← el cliente responde a algo que la oficina le preguntó
+  ├─ actividad/{id}                 ← historial de lo que pasó
+  └─ vivo/{calendario|bandeja|actividad|pedidos|estado|resumen}
+                                    ← lo que publica la OFICINA (cada uno con una lista items)
+```
+
+> En el piloto, la plataforma lee **toda** la colección `clientes`, porque el equipo ve a todos. En la versión cliente hay **un solo** `clientes/{cid}`.
+
+---
+
+## 3. Documento del cliente: `clientes/{cid}`
+
+| Campo | Qué es | Escribe |
+|---|---|---|
+| `nombre`, `handle` | Nombre de la marca y cuenta de Instagram | I |
+| `programa`, `programaNombre`, `modulos[]` | Programa (founder o acceleration) y sus módulos, para "Mi ruta" | I |
+| `semana` | En qué paso de la ruta va | P |
+| `vistos{}` | Lecciones vistas | P |
+| `codigo` | Código de acceso del piloto. **Sobra en la versión cliente** | I |
+| `cerebro{}` | Las 5 tarjetas del cerebro de marca (ver 3.1) | I, P |
+| `cerebroNotas` | Lo que el dueño le va agregando ("esta temporada quiero ser más agresivo") | P |
+| `tema{}` | Colores y fuentes de la plataforma (ver 3.2) | I |
+| `equipo[]` | **Los agentes de este cliente** (ver 3.3). Si está vacío, usa los 15 que vienen dentro del HTML | I |
+| `redes{}` | `{ instagram: {estado: "pedida" \| "conectada" \| "desconectada", at} , … }` | P, O |
+| `metricas{}` | `seguidores`, `compartidos`, `guardados`, `likes`, `comentarios` y `vistas` | O |
+| `kit{}` | Checklist de instalación: `{cuenta, carpeta, marca, herramientas, agentes, edificio, prueba, capacitacion}` en verdadero o falso | I |
+| `creado` | Fecha de creación | I |
+| `version` **(nuevo)** | Versión del contrato, para poder migrar después | I |
+| `rutinas{}` **(nuevo)** | Rutinas programadas configurables (ver 3.4) | P, O |
+| `md` **(nuevo)** | Texto completo del MD (documento de marca), para que los agentes lean más que las 17 casillas del cerebro | I, O |
+
+### 3.1 `cerebro{}`: 17 campos en 5 tarjetas
+| Tarjeta | Campos |
+|---|---|
+| Identidad | `vende`, `avatar` |
+| Voz y límites | `tono`, `prohibido` |
+| Contenido | `pilares`, `formatos`, `cta` |
+| Kit visual | `c1` (fondo), `c2` (texto), `c3` (acento), `fuente`, `logo` |
+| Video | `camara`, `lut`, `subs`, `musica`, `aprueba` |
+
+El color de acento de la plataforma sale de `cerebro.c3` si no hay `tema`.
+
+### 3.2 `tema{}`: marca de la plataforma
+`ink`, `panel`, `panel2`, `raise`, `line`, `line2`, `fg`, `soft`, `mute`, `acc`, `accSoft`, `accLine`, `accFg`, `head` (fuente de títulos), `body` (fuente de texto) y `fonts` (familias de Google Fonts).
+→ **Con esto la misma plataforma se ve con los colores de cada cliente.** Ya funciona en el piloto.
+
+### 3.3 `equipo[]`: un agente
+```json
+{ "id": "guion", "n": "Guionista", "ini": "GU", "piso": "Guion",
+  "hace": "Guiones en tu voz…", "modo": "guion",
+  "quick": ["Escribe un guion de reel de 40 segundos sobre "],
+  "sys": "Eres el Guionista. …" }
+```
+- `modo`: `texto`, `ideas`, `guion` o `carrusel` (responde en la plataforma con Claude); `cola` (Editor: va al buzón); `oficina` (va a la oficina real).
+- **Esto es clave:** el piloto **ya permite** cargar los agentes por cliente desde la base de datos. El instalador los escribe desde el plugin, y así **las instrucciones salen del HTML de la página**.
+
+### 3.4 `rutinas{}` **(nuevo)**: rutinas configurables desde la plataforma
+```json
+{ "analisis_diario": { "agente": "analista", "cuando": "todos los días 7:00",
+                       "activa": true, "ultima": "2026-11-23T07:00:00Z", "resultado": "ok" } }
+```
+- El cliente las prende, las apaga y les cambia la hora en la plataforma.
+- Una tarea programada de Claude (instalada una vez) lee este campo en cada ronda y ejecuta las que toquen.
+
+---
+
+## 4. Las subcolecciones
+
+### `tareas/{id}` (P, O)
+`titulo`, `quien` ("cliente" o "equipo"), `estado` ("pendiente" o "hecho"), `fecha`, `origen` (id de la sesión que la creó), `semana` y `creado`.
+
+### `sesiones/{id}` (P)
+`titulo`, `fecha`, `hora`, `link`, `estado` ("agendada" o "hecha"), `transcripcion`, `resumen`, `decisiones[]`, `preguntas[]`, `ia` (si la resumió Claude) y `semana`.
+→ Al subir una transcripción, la plataforma crea tareas y puede actualizar el `cerebro`.
+
+### `entregables/{id}` (P)
+`titulo`, `link`, `contenido`, `vence`, `semana`, `estado` ("revision", "cambios" o "aprobado"), `nota` (los cambios pedidos) y `creado`.
+
+### `piezas/{id}` (P, O)
+`titulo`, `formato` ("reel", "carrusel", "estatica" o "historia"), `etapa` ("idea", "guion", "edicion", "listo" o "publicado"), `fecha`, `hora`, `texto`, `aprobacion` ("pendiente", "aprobado" o "cambios"), `nota`, `origen` (por ejemplo "ideas") y `creado`. Las que vienen de la oficina traen además `red`, `caption` y `url`.
+
+### `pedidos/{id}`: el buzón (P escribe, O procesa)
+`agente`, `texto` (y `pedido`, que repite el mismo texto), `resumen`, `estado` ("nuevo", "curso", "en cola", "hecho" o "error"), `destino` ("oficina" o vacío), `respuesta`, `json`, `preview` (la vista previa del clip, `/_blob/<id>` del almacén de la plataforma), `creado` y `oficinaId`.
+→ **La oficina toma los pedidos con `estado: "nuevo"`**, los pasa a "curso" y, al terminar, a "hecho" con su `respuesta` (y `preview` si es un clip), o a "error" con el motivo en `respuesta`. Nunca quedan en "curso" al terminar una ronda.
+
+### `respuestas/{ofId}` (P escribe, O consume)
+`respuesta`, `at` (milisegundos) y `sync: false`. La oficina la lee y pone `sync: true`.
+
+### `actividad/{id}` (P)
+`t` (fecha), `txt` y `quien` ("Cliente", "Equipo" o el nombre del agente).
+
+### `vivo/*`: lo que publica la oficina (O escribe, P solo lee)
+| Documento | Contenido |
+|---|---|
+| `vivo/calendario` | `items[]`: `{id, titulo, formato, fecha, hora, estado: "idea" \| "programado" \| "publicado", red, caption, nota, url}` |
+| `vivo/bandeja` | `items[]`: `{id, tipo: "proceso" \| "bloqueado" \| …, titulo, que_es, necesito, detalle, opciones[], agente, archivos, at}` y `hechos[]`: `{id, titulo, resultado, agente, at}` |
+| `vivo/actividad` | `items[]`: `{id, texto, agente, at}` |
+| `vivo/pedidos` | `items[]`: `{id, agente, texto, resultado, estado, creado}` |
+| `vivo/estado` | `items{}`: `{ <agenteId>: {tarea, hecho, total} }`. De aquí sale el edificio 3D (agente ocupado o libre) |
+| `vivo/resumen` | `{programados, …}`, cifras para el inicio |
+
+**Cómo los muestra la plataforma:**
+- `bandeja` tipo "bloqueado" aparece como **tarea del cliente**;
+- los otros tipos aparecen como **entregables por revisar**;
+- `hechos` aparecen como entregables aprobados.
+
+---
+
+## 5. Cómo encajan las 3 piezas con este contrato
+
+| Pieza | Qué escribe o lee | Cómo |
+|---|---|---|
+| **MD (cerebro)** | `cerebro{}` y `md` | El instalador convierte el MD en los 17 campos (tabla abajo) y guarda el texto completo en `md`. Lo que el cliente agrega queda en `cerebroNotas`, y la oficina lo puede devolver al MD como propuesta |
+| **Plugin (agentes)** | `equipo[]` | El instalador escribe los agentes desde el plugin: una sola fuente de instrucciones |
+| **Marca** | `tema{}` y `nombre` | Desde el `marca.json` del cliente |
+| **Oficina (Claude Code)** | `pedidos`, `respuestas`, `rutinas`, `vivo/*`, `metricas` y `redes` | Rondas programadas: leer lo nuevo, hacerlo, escribir el resultado |
+
+### Del MD a las casillas del cerebro
+| Campo | Sale de la sección del MD (plantilla `plantillas/MD-cliente/`) |
+|---|---|
+| `vende` | 1.2 Qué vendemos de verdad y 1.7 El producto |
+| `avatar` | 1.3 A quién le hablamos |
+| `tono` | 1.8 Trato, más un resumen de la 4 (en su voz) |
+| `prohibido` | 1.8 Palabras prohibidas y temas que no se tocan |
+| `pilares` | 5.1 Pilares con su peso |
+| `formatos` | 5.4 A dónde lleva cada formato y 7 Formato del video |
+| `cta` | 6 A dónde se envía a la persona y palabra clave |
+| `c1`, `c2`, `c3`, `fuente`, `logo` | 7 Colores, tipografías y logo |
+| `camara`, `lut`, `subs`, `musica` | 7 Color, subtítulos y música |
+| `aprueba` | **(falta en el MD)**: hay que agregar "quién aprueba" en la sección 7 |
+
+---
+
+## 6. Lo que hay que cambiar para la versión cliente
+
+1. **Un solo cliente:** sin selector, sin modo "equipo" y sin `codigo`. La cuenta de Claude ya identifica al cliente.
+2. **Agentes desde la base de datos,** no desde el HTML. `equipo[]` ya existe: falta que el instalador lo llene y quitar los 15 agentes del código.
+   - **Ojo:** eso los saca del código de la página, pero el cliente, como dueño, todavía puede leer la base de datos. Protege el método de miradas casuales, no de forma total.
+3. **Nunca guardar claves ni tokens en la base de datos** (redes, AssemblyAI). Las conexiones a redes van por el navegador de Claude o por conectores; en `redes{}` solo va el estado.
+4. **Campos nuevos:** `version`, `rutinas{}` y `md`.
+5. **Agregar al MD el campo "quién aprueba"** (sección 7).
+6. **Falta definir quién llena `metricas{}`** y cómo (el Analizador, vía navegador o conector). Según Dylan, Meta no reporta "seguidores ganados".
+
+## 7. Lo que hay que verificar en la prueba de la cuenta limpia
+
+1. Que **Claude Code del cliente pueda leer y escribir** la base de datos de la plataforma publicada por su misma cuenta. Toda la oficina depende de esto.
+2. Que la plataforma pueda usar el **navegador de Claude** (redes) y un **motor local** (edición), solo en la app de escritorio.
+3. Que una **tarea programada** lea `rutinas{}` y ejecute lo que toque.
+4. El límite de tamaño de un documento, para saber si cabe `md` completo y la lista `vivo/calendario`.

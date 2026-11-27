@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "id": "dra-laura",
+  "nombre": "Dra. Laura Odontología",
+  "handle": "@dralaura",
+  "programa": "founder",
+  "carpeta": "~/CreatorOS",
+  "md": "00_MD/MD_MARCA.md",
+  "tema": {
+    "ink": "#0b0f14", "panel": "#121821", "panel2": "#0e131a", "raise": "#18202b",
+    "line": "#222c38", "line2": "#2e3a48", "fg": "#eef2f6", "soft": "#c4ccd6", "mute": "#8a96a6",
+    "acc": "#2bb6a3", "accSoft": "#123a36", "accLine": "#1f5c55", "accFg": "#9fe6dc",
+    "head": "Inter", "body": "Inter", "fonts": "Inter:wght@400;600;700"
+  },
+  "video": {
+    "formato": "9:16",
+    "lut": "",
+    "subtitulos": "blancos, abajo, 2 lineas max",
+    "musica": "MARCA/musica/",
+    "lufs": -15
+  },
+  "agentes": ["director", "guion", "editor"]
+}

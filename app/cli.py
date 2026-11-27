@@ -1,0 +1,220 @@
+"""Motor de edicion por comandos, sin levantar el servidor. Lo usa la ronda de la oficina (Paso 7).
+
+    python -m app.cli transcribir  --video V --salida T.json [--texto T.txt]
+    python -m app.cli editar       --video V --receta R.json --plantilla demo --salida OUT.mp4 [--transcripcion T.json]
+    python -m app.cli vista-previa --video OUT.mp4 --salida PREV.mp4
+
+Reutiliza app/render/* y app/transcribe/*: aqui solo se leen argumentos, se arman rutas y se informa.
+Las rutas son locales (es el PC del cliente): no se limita a MEDIA_DIR como la API.
+Carpetas: TEMPLATES_DIR y WORK_DIR si estan definidas; si no, templates/ del repo y una carpeta temporal.
+Sale con 0 si todo salio bien, 1 si el pedido no se pudo cumplir y 2 si los argumentos estan mal.
+"""
+import argparse
+import dataclasses
+import json
+import logging
+import os
+import shutil
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+from app.config import Settings, get_settings
+from app.render import vista_previa
+from app.render.service import Renderer, RenderError
+from app.render.validar import lineas_reporte, resumen, validar_recetas
+from app.templates.loader import TemplateError
+from app.transcribe.assemblyai import TranscriberConfigError, TranscriberUpstreamError
+from app.transcribe.service import AudioExtractionError, crear_transcriber
+from app.transcribe.texto import formatear
+
+RAIZ = Path(__file__).resolve().parent.parent
+FALLAS = (TemplateError, RenderError, AudioExtractionError, TranscriberConfigError, TranscriberUpstreamError,
+          vista_previa.VistaPreviaError)
+
+
+class Falla(Exception):
+    """Error esperado: se muestra el mensaje, sin traza."""
+
+
+ENV_LOCAL = "creator-os.env"
+
+
+def cargar_env_local(ruta: Path | None = None) -> list[str]:
+    """Lee creator-os.env (lo escribe el instalador) sin pisar variables ya definidas.
+
+    Formato KEY=VALOR por linea; ignora vacias y comentarios. Devuelve las claves cargadas.
+    No se usa el .env de Docker para no mezclar rutas del contenedor con las del PC.
+    """
+    ruta = ruta or RAIZ / ENV_LOCAL
+    if not ruta.is_file():
+        return []
+    cargadas = []
+    for linea in ruta.read_text(encoding="utf-8-sig").splitlines():
+        linea = linea.strip()
+        if not linea or linea.startswith("#") or "=" not in linea:
+            continue
+        k, v = linea.split("=", 1)
+        k, v = k.strip(), v.strip().strip('"').strip("'")
+        if k and k not in os.environ:
+            os.environ[k] = v
+            cargadas.append(k)
+    if cargadas:
+        get_settings.cache_clear()
+    return cargadas
+
+
+def ajustes() -> Settings:
+    env = os.environ.get
+    return dataclasses.replace(
+        get_settings(),
+        templates_dir=Path(env("TEMPLATES_DIR") or RAIZ / "templates"),
+        work_dir=Path(env("WORK_DIR") or Path(tempfile.gettempdir()) / "partner-content"),
+    )
+
+
+def _transcriber(s: Settings):
+    return crear_transcriber(s)
+
+
+def _archivo(p: Path, que: str) -> Path:
+    if not p.is_file():
+        raise Falla(f"{que} no encontrado: {p}")
+    return p.resolve()
+
+
+def _leer_json(p: Path, que: str):
+    try:
+        return json.loads(_archivo(p, que).read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        raise Falla(f"{que} no es un JSON valido ({p}): {e}") from e
+
+
+def cmd_transcribir(a, s: Settings) -> int:
+    video = _archivo(a.video, "Video")
+    s.work_dir.mkdir(parents=True, exist_ok=True)
+    res = _transcriber(s).transcribe(video, a.idioma)
+    texto = formatear(res["words"], a.decimales)
+    a.salida.parent.mkdir(parents=True, exist_ok=True)
+    a.salida.write_text(json.dumps({**res, "texto": texto}, ensure_ascii=False, indent=1), encoding="utf-8")
+    if a.texto:
+        a.texto.write_text(texto + "\n", encoding="utf-8")
+    t = res.get("timing", {})
+    print(f"Transcrito: {len(res['words'])} palabras, {res['duration_s']:g} s de audio, "
+          f"{t.get('total_s', 0):g} s en total (modelo {t.get('model_load_s', 0):g} s, "
+          f"transcripcion {t.get('transcribe_s', 0):g} s).")
+    print(f"Guardado en {a.salida}" + (f" y {a.texto}" if a.texto else ""))
+    return 0
+
+
+def _elegir(resultados, clave: str | None, salida: Path) -> list[tuple[str, object, Path]]:
+    """[(clave, receta, destino)]. Una receta -> `salida` es el MP4; varias -> --clave o `salida` es carpeta."""
+    por_clave = {r.clave: r.receta for r in resultados}
+    if clave is not None:
+        if clave not in por_clave:
+            raise Falla(f"La clave '{clave}' no esta en la receta (hay: {', '.join(por_clave)})")
+        return [(clave, por_clave[clave], salida)]
+    if len(por_clave) == 1:
+        (k, r), = por_clave.items()
+        return [(k, r, salida)]
+    if salida.suffix.lower() == ".mp4":
+        raise Falla(f"La receta trae {len(por_clave)} clips: usa --clave para elegir uno, "
+                    "o pasa una carpeta en --salida para editarlos todos")
+    return [(k, r, salida / f"{k}.mp4") for k, r in por_clave.items()]
+
+
+def cmd_editar(a, s: Settings) -> int:
+    video = _archivo(a.video, "Video")
+    datos = _leer_json(a.receta, "Receta")
+    palabras = None
+    if a.transcripcion:
+        palabras = _leer_json(a.transcripcion, "Transcripcion").get("words")
+        if not palabras:
+            raise Falla(f"La transcripcion {a.transcripcion} no trae 'words'")
+    renderer = Renderer(s, lambda v: _transcriber(s).transcribe(v))
+    try:
+        resultados = validar_recetas(datos, lambda r: renderer.validar(r, a.plantilla))
+    except ValueError as e:
+        raise Falla(f"Receta invalida: {e}") from e
+    out = resumen(resultados)
+    print("\n".join(lineas_reporte(out)))
+    if not out["valida"]:
+        return 1
+
+    s.work_dir.mkdir(parents=True, exist_ok=True)
+    for clave, receta, destino in _elegir(resultados, a.clave, a.salida):
+        job = Path(tempfile.mkdtemp(prefix="cli-", dir=s.work_dir))
+        try:
+            res = renderer.render(video, receta, a.plantilla, palabras, job=job)
+            destino.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(res.mp4), destino)
+        finally:
+            shutil.rmtree(job, ignore_errors=True)
+        seg = res.segundos
+        print(f"Editado {clave}: {res.duracion_s:g} s de clip, {res.piezas} piezas, {seg['total_s']:g} s en total "
+              f"(palabras {seg['palabras_s']:g} s, cortes {seg['cortes_s']:g} s, audio {seg['audio_s']:g} s, "
+              f"video {seg['ffmpeg_video_s']:g} s; {seg['lufs_final']:g} LUFS).")
+        for w in res.advertencias:
+            print(f"      aviso: {w}")
+        print(f"Guardado en {destino}")
+    return 0
+
+
+def cmd_vista_previa(a, s: Settings) -> int:
+    video = _archivo(a.video, "Video")
+    a.salida.parent.mkdir(parents=True, exist_ok=True)
+    info = vista_previa.generar(video, a.salida, int(a.max_mb * 1024 * 1024), a.max_ancho)
+    print(f"Vista previa: {info.ancho}x{info.alto}, {info.duracion_s:g} s, {info.bytes / 1048576:.2f} MB "
+          f"({info.video_kbps} kbps de video, {info.intentos} intento(s), {info.segundos:g} s).")
+    print(f"Guardado en {info.archivo}")
+    return 0
+
+
+def _parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="python -m app.cli", description="Motor de edicion sin servidor.")
+    sub = p.add_subparsers(dest="comando", required=True)
+
+    t = sub.add_parser("transcribir", help="video -> palabras con tiempos y texto pegable (JSON)")
+    t.add_argument("--video", type=Path, required=True)
+    t.add_argument("--salida", type=Path, required=True, help="JSON: words, texto, timing")
+    t.add_argument("--texto", type=Path, help="ademas, el texto pegable en un .txt")
+    t.add_argument("--idioma", help="por defecto WHISPER_LANGUAGE (es)")
+    t.add_argument("--decimales", type=int, choices=(1, 2), default=1)
+    t.set_defaults(fn=cmd_transcribir)
+
+    e = sub.add_parser("editar", help="video + receta + plantilla -> MP4 cortado y subtitulado")
+    e.add_argument("--video", type=Path, required=True)
+    e.add_argument("--receta", type=Path, required=True, help="JSON con una receta o varias por clave")
+    e.add_argument("--plantilla", required=True, help="nombre en templates/ (por ejemplo demo)")
+    e.add_argument("--salida", type=Path, required=True, help="MP4; con varias recetas y sin --clave, una carpeta")
+    e.add_argument("--clave", help="con varias recetas: cual editar")
+    e.add_argument("--transcripcion", type=Path, help="JSON de 'transcribir' (evita transcribir otra vez)")
+    e.set_defaults(fn=cmd_editar)
+
+    v = sub.add_parser("vista-previa", help="MP4 liviano para la plataforma (<= 20 MB, <= 720 px de ancho)")
+    v.add_argument("--video", type=Path, required=True)
+    v.add_argument("--salida", type=Path, required=True)
+    v.add_argument("--max-mb", type=float, default=vista_previa.MAX_BYTES / 1048576)
+    v.add_argument("--max-ancho", type=int, default=vista_previa.MAX_ANCHO)
+    v.set_defaults(fn=cmd_vista_previa)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
+    a = _parser().parse_args(argv)
+    cargar_env_local()
+    t0 = time.perf_counter()
+    try:
+        code = a.fn(a, ajustes())
+    except (Falla, *FALLAS) as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
+    if code == 0:
+        print(f"Listo en {time.perf_counter() - t0:.1f} s.")
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

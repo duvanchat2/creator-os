@@ -1,0 +1,272 @@
+"""Render: video + receta + plantilla -> MP4.
+
+Pasos: cortes en el valle de energia real, subtitulos, color (LUT), mezcla de audio y exportacion.
+Corre como trabajo en segundo plano (app/jobs.py); los temporales viven en work_dir/jobs/<id>.
+"""
+import logging
+import re
+import shutil
+import subprocess
+import threading
+import time
+import uuid
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
+
+from app.config import Settings
+from app.render import graph, subs
+from app.render.cuts import Cortador, calcular_db
+from app.render.receta import TOLERANCIA_PAUSA_S, Receta
+from app.templates.loader import load_template, missing_assets
+from app.transcribe.service import extract_audio
+
+log = logging.getLogger("partner.render")
+
+_ocupado = threading.Lock()  # un render a la vez: FFmpeg usa toda la CPU
+
+
+class RenderError(Exception):
+    """El pedido no se puede cumplir (archivo faltante, receta no soportada, FFmpeg fallo)."""
+
+
+@dataclass
+class Resultado:
+    mp4: Path
+    job: Path
+    nombre: str
+    duracion_s: float
+    piezas: int
+    segundos: dict
+    advertencias: list[str]
+
+
+def _lufs(args: list[str]) -> float:
+    r = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", *args, "-af", "ebur128", "-f", "null", "-"],
+                       capture_output=True, text=True)
+    m = re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)
+    if not m:
+        raise RenderError("No se pudo medir el volumen: " + r.stderr.strip()[-300:])
+    return float(m[-1])
+
+
+AUDIO_INTENTOS = 3         # pasadas de audio para acercarse al volumen de la plantilla
+TOLERANCIA_LUFS = 0.3      # diferencia aceptada respecto al objetivo
+TOLERANCIA_PICO_DB = 0.1   # margen sobre el pico maximo de la plantilla (redondeos del codec)
+
+
+def _medir(wav: Path) -> tuple[float, float]:
+    """Volumen integrado (LUFS) y pico real (dBTP) de un audio."""
+    r = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-i", str(wav), "-af", "ebur128=peak=true",
+                        "-f", "null", "-"], capture_output=True, text=True)
+    i = re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)
+    p = re.findall(r"Peak:\s+(-?[\d.]+) dBFS", r.stderr)
+    if not i or not p:
+        raise RenderError("No se pudo medir el volumen final: " + r.stderr.strip()[-300:])
+    return float(i[-1]), float(p[-1])
+
+
+def _normalizar(palabras) -> list[tuple[str, float, float]]:
+    out = []
+    for w in palabras:
+        if isinstance(w, dict):
+            out.append((str(w["word"]).strip(), float(w["start"]), float(w["end"])))
+        else:
+            out.append((str(w[0]).strip(), float(w[1]), float(w[2])))
+    return out
+
+
+def _bajo(base: Path, rel: str, que: str) -> Path:
+    p = (base / rel).resolve()
+    if not p.is_relative_to(base.resolve()):
+        raise RenderError(f"{que}: la ruta debe estar dentro de su carpeta")
+    if not p.is_file():
+        raise RenderError(f"{que} no encontrado: {rel}")
+    return p
+
+
+def asignar_pausas(receta: Receta, pieces: list[tuple[float, float]]) -> dict[int, float]:
+    """{indice de pieza: segundos}. Cada `pausa` [fin, s] va tras la pieza que contiene `fin`
+    (o la ultima que empieza antes); `fin` no puede quedar mas alla del final de esa pieza + tolerancia."""
+    out: dict[int, float] = {}
+    for fin, seg in receta.pausa:
+        idx = max((i for i, (p, _) in enumerate(pieces) if p <= fin + 0.05), default=None)
+        if idx is None or fin > pieces[idx][1] + TOLERANCIA_PAUSA_S + 1.5:
+            raise RenderError(f"pausa [{fin}, {seg}]: el tiempo {fin} no cae dentro de ningun tramo del clip")
+        out[idx] = out.get(idx, 0.0) + seg
+    return out
+
+
+def _luts(tpl, templates_dir: Path, slog: bool) -> tuple[list[str], list[str]]:
+    """(rutas de LUT a aplicar, advertencias). Si falta algun archivo se renderiza sin LUT: no falla."""
+    lista = tpl.color.lut if slog else tpl.color.lut[-1:]
+    faltan = [p for p in lista if not (templates_dir / p).is_file()]
+    if faltan:
+        return [], ["Sin LUT: no existe " + ", ".join(faltan) + " en la carpeta de plantillas. "
+                    "Se renderizo sin correccion de color."]
+    return [str(templates_dir / p) for p in lista], []
+
+
+class Renderer:
+    def __init__(self, settings: Settings, transcribir: Callable[[Path], dict]):
+        self._s = settings
+        self._transcribir = transcribir
+
+    def validar(self, receta: Receta, plantilla: str) -> list[str]:
+        """Revisa lo que se puede revisar sin renderizar (plantilla, regla, musica, pausas).
+        Devuelve las advertencias; lanza TemplateNotFound / TemplateError / RenderError si no se puede cumplir."""
+        s = self._s
+        tpl = load_template(plantilla, s.templates_dir)
+        faltan = [x for x in missing_assets(tpl, s.templates_dir) if x not in tpl.color.lut]  # el LUT solo avisa
+        if faltan:
+            raise RenderError("A la plantilla le faltan archivos: " + ", ".join(faltan))
+        regla = receta.reglas or tpl.cortes.regla_defecto
+        if regla not in tpl.cortes.reglas:
+            raise RenderError(
+                f"La regla de corte '{regla}' no existe en la plantilla (disponibles: {', '.join(tpl.cortes.reglas)})")
+        if receta.musica:
+            _bajo(s.templates_dir / tpl.audio.musica.carpeta, receta.musica, "Musica")
+        if receta.mejorada:
+            _bajo(s.media_dir, receta.mejorada, "Voz mejorada")
+        for fin, seg in receta.pausa:
+            if not any(a - 0.05 <= fin <= b + TOLERANCIA_PAUSA_S for a, b in receta.tramos):
+                raise RenderError(f"pausa [{fin}, {seg}]: el tiempo {fin} no cae dentro de ningun tramo de la receta")
+        return _luts(tpl, s.templates_dir, receta.slog)[1]
+
+    def render(self, video: Path, receta: Receta, plantilla: str, palabras=None, job: Path | None = None) -> Resultado:
+        """`job`: carpeta de trabajo (la crea y la borra al fallar el propio Renderer solo si no se pasa)."""
+        with _ocupado:
+            propio = job is None
+            if propio:
+                job = self._s.work_dir / "jobs" / uuid.uuid4().hex
+            job.mkdir(parents=True, exist_ok=True)
+            try:
+                return self._render(job, video, receta, plantilla, palabras)
+            except BaseException:
+                if propio:
+                    shutil.rmtree(job, ignore_errors=True)
+                raise
+
+    def _render(self, job: Path, video: Path, receta: Receta, plantilla: str, palabras) -> Resultado:
+        t_total = time.perf_counter()
+        tiempos: dict[str, float] = {}
+        s = self._s
+        tpl = load_template(plantilla, s.templates_dir)
+        faltan = [x for x in missing_assets(tpl, s.templates_dir) if x not in tpl.color.lut]
+        if faltan:
+            raise RenderError("A la plantilla le faltan archivos: " + ", ".join(faltan))
+        luts, advertencias = _luts(tpl, s.templates_dir, receta.slog)  # LUT ausente: se renderiza sin el y se avisa
+
+        regla_nombre = receta.reglas or tpl.cortes.regla_defecto
+        if regla_nombre not in tpl.cortes.reglas:
+            raise RenderError(
+                f"La regla de corte '{regla_nombre}' no existe en la plantilla "
+                f"(disponibles: {', '.join(tpl.cortes.reglas)})"
+            )
+        regla = tpl.cortes.reglas[regla_nombre]
+
+        musica = mejorada = None
+        if receta.musica:
+            musica = _bajo(s.templates_dir / tpl.audio.musica.carpeta, receta.musica, "Musica")
+        if receta.mejorada:
+            mejorada = _bajo(s.media_dir, receta.mejorada, "Voz mejorada")
+
+        # palabras: las de la peticion o las del transcriptor configurado
+        t0 = time.perf_counter()
+        if palabras:
+            words = _normalizar(palabras)
+        else:
+            words = _normalizar(self._transcribir(video)["words"])
+        tiempos["palabras_s"] = round(time.perf_counter() - t0, 2)
+
+        # cortes
+        t0 = time.perf_counter()
+        tramos = receta.tramos
+        if receta.piezas:
+            pieces = [(float(p), float(q)) for p, q in receta.piezas]
+        else:
+            wav = job / "audio.wav"
+            extract_audio(video, wav)
+            db = calcular_db(wav, tpl.cortes.paso_s)
+            pieces = Cortador(db, words, tpl.cortes, regla, receta.sin_huecos).calcular(
+                tramos, receta.tope, receta.piso)
+        if not pieces:
+            raise RenderError("Los cortes no dejaron ningun tramo")
+        pausas = asignar_pausas(receta, pieces)
+        dur = sum(q - p for p, q in pieces) + sum(pausas.values())
+        tiempos["cortes_s"] = round(time.perf_counter() - t0, 2)
+
+        # subtitulos
+        ass_path = None
+        if tpl.subtitulos.activo:
+            items = subs.bloques(words, tramos, pieces, receta, tpl.subtitulos.max_caracteres_bloque, pausas)
+            ass_path = job / "subs.ass"
+            ass_path.write_text(
+                subs.generar_ass(items, tpl.subtitulos, tpl.formato.ancho, tpl.formato.alto, receta.margen_v),
+                encoding="utf-8",
+            )
+        fontsdir = None
+        if tpl.subtitulos.carpeta_fuentes:
+            fontsdir = str(s.templates_dir / tpl.subtitulos.carpeta_fuentes)
+
+        # audio: volumen de la musica y de la voz mejorada
+        t0 = time.perf_counter()
+        mus_vol = g_mej = None
+        if musica:
+            objetivo = receta.mus_lufs if receta.mus_lufs is not None else tpl.audio.musica.lufs_defecto
+            i_mus = _lufs(["-ss", str(receta.mus_off), "-t", f"{dur:.1f}", "-i", str(musica)])
+            mus_vol = round(10 ** ((objetivo - i_mus) / 20), 3)
+        if mejorada:
+            i_mej = _lufs(["-i", str(mejorada)])
+            g_mej = round(tpl.audio.objetivo_lufs - i_mej, 1)
+        tiempos["medir_audio_s"] = round(time.perf_counter() - t0, 2)
+
+        # pasada de audio: se mide y se corrige el objetivo de la voz hasta llegar al volumen de la plantilla
+        t0 = time.perf_counter()
+        entradas = graph.entradas_audio(bool(musica), bool(mejorada))
+        wav_audio = job / "audio_final.wav"
+        objetivo = tpl.audio.objetivo_lufs
+        techo_pico = tpl.audio.pico_max_dbtp
+
+        def pasada(voz_lufs: float) -> tuple[float, float]:
+            sc = job / "audio.txt"
+            sc.write_text(graph.construir_audio(pieces, receta, tpl, dur, mus_vol, g_mej, entradas, voz_lufs, pausas),
+                          encoding="utf-8")
+            cmd_a = graph.comando_audio(str(video), str(musica) if musica else None,
+                                        str(mejorada) if mejorada else None, str(sc), str(wav_audio))
+            ra = subprocess.run(cmd_a, capture_output=True, text=True)
+            if ra.returncode != 0 or not wav_audio.exists():
+                raise RenderError("FFmpeg fallo en el audio: " + ra.stderr.strip()[-600:])
+            return _medir(wav_audio)
+
+        voz = receta.voz_I if receta.voz_I is not None else objetivo
+        pruebas: list[tuple[float, float, float]] = []  # (voz_lufs, lufs medido, pico medido)
+        for _ in range(AUDIO_INTENTOS):
+            i_med, pico = pasada(voz)
+            pruebas.append((voz, i_med, pico))
+            if abs(objetivo - i_med) <= TOLERANCIA_LUFS:
+                break
+            voz = round(voz + (objetivo - i_med), 1)
+        validas = [p for p in pruebas if p[2] <= techo_pico + TOLERANCIA_PICO_DB] or pruebas
+        mejor = min(validas, key=lambda p: abs(objetivo - p[1]))
+        if mejor is not pruebas[-1]:
+            pasada(mejor[0])  # el ultimo intento no fue el mejor: se rehace con el mejor
+        tiempos["audio_s"] = round(time.perf_counter() - t0, 2)
+        tiempos["lufs_final"], tiempos["pico_dbtp"] = mejor[1], mejor[2]
+        tiempos["intentos_audio"] = len(pruebas)
+
+        # pasada de video, con el audio ya terminado
+        sv = job / "video.txt"
+        sv.write_text(graph.construir_video(pieces, receta, tpl, dur, luts,
+                                            str(ass_path) if ass_path else None, fontsdir, pausas), encoding="utf-8")
+        nombre = re.sub(r"[^\w\- ]", "", receta.nombre or video.stem).strip() or "clip"
+        out = job / f"{nombre}.mp4"
+        t0 = time.perf_counter()
+        r = subprocess.run(graph.comando_video(str(video), str(wav_audio), str(sv), str(out), tpl),
+                           capture_output=True, text=True)
+        tiempos["ffmpeg_video_s"] = round(time.perf_counter() - t0, 2)
+        if r.returncode != 0 or not out.exists():
+            raise RenderError("FFmpeg fallo: " + r.stderr.strip()[-600:])
+        tiempos["total_s"] = round(time.perf_counter() - t_total, 2)
+        log.info("render %s: %d piezas, %.1fs de clip, %.1fs en total", nombre, len(pieces), dur, tiempos["total_s"])
+        return Resultado(out, job, nombre, round(dur, 2), len(pieces), tiempos, advertencias)
