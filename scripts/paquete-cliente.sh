@@ -9,6 +9,7 @@ mkdir -p "$dst/docs/creator-os"
 for p in app instalador plugin plataforma scripts templates fichas requirements.txt INSTALAR.md .claude-plugin; do cp -R "$src/$p" "$dst/"; done
 cp -R "$src/docs/creator-os/plantillas" "$dst/docs/creator-os/"
 cp "$src/docs/creator-os/CONTRATO-DATOS.md" "$dst/docs/creator-os/"
+cp "$src/soporte/CLAUDE.md" "$src/soporte/SOPORTE.md" "$dst/"
 cat > "$dst/README.md" <<'MD'
 # Creator OS · KENNY&CO
 

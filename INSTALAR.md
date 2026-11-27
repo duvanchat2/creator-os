@@ -33,14 +33,19 @@ No pidas ni muestres claves en el chat. Mide el tiempo de cada paso.
    Comprueba con `claude plugin details creator-os` que aparecen `instalar`, `ronda` y `actualizar`.
 5. **Carpeta del cliente.** Crea `Documentos/CreatorOS/clientes/<marca>/` con su `MD.md`
    (si no lo tiene, usa `docs/creator-os/plantillas/MD-cliente/` y llénalo con él; sin MD no se sigue).
-6. **Instalar.** Corre `/creator-os:instalar Documentos/CreatorOS/clientes/<marca>` y sigue sus pasos:
-   plataforma, permisos («Dar permiso»), instalarla como app (Compartir → Install as app) y respaldos en Drive/OneDrive.
+6. **Instalar (en esta MISMA sesión).** Los comandos `/creator-os:...` recién instalados no se cargan hasta una sesión nueva,
+   así que **no le pidas al cliente abrir otra**: lee `plugin/commands/instalar.md` y sigue sus pasos tú mismo, usando como
+   carpeta del cliente `Documentos/CreatorOS/clientes/<marca>`. Donde ese archivo diga `/creator-os:respaldo` o `/ronda`,
+   lee y sigue `plugin/commands/respaldo.md` o `plugin/skills/ronda-oficina/SKILL.md`.
+   Al final: permisos de la plataforma («Dar permiso»), instalarla como app (Compartir → **Install as app**, lo toca el cliente)
+   y respaldos en Drive/OneDrive.
 7. **Ronda automática.** Crea la tarea programada cada 5 minutos con **la carpeta del cliente** como carpeta de trabajo
    y sesión nueva en cada ejecución. Lánzala una vez y que el cliente apruebe cada permiso con **«Permitir siempre»**
    dentro de esa ejecución. Espera la siguiente ronda y confirma que terminó sola.
 8. **Prueba.** El cliente pide 3 ideas al Banco de ideas desde la plataforma; confirma que llegan.
 9. **Cierre.** Dale al cliente el link de su plataforma, qué hacer si la oficina aparece apagada (abrir la app de Claude)
-   y el resumen de tiempos. La fila para `CLIENTES.md` se la das al equipo de KENNY&CO, no al repo del cliente.
+   y el resumen de tiempos. Dile también: **«Si tienes una duda o algo falla, abre Claude Code en la carpeta
+   `Documentos/CreatorOS` y cuéntamelo: ahí tienes a tu soporte»** (ese Claude lee `CLAUDE.md` y `SOPORTE.md`). La fila para `CLIENTES.md` se la das al equipo de KENNY&CO, no al repo del cliente.
 
 ## Si algo falla
 Di el error exacto, qué intentaste y qué necesitas del cliente. No sigas al paso siguiente con uno en ❌.
