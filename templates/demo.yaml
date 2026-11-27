@@ -1,0 +1,76 @@
+# Plantilla de la demo de Creator OS (27-11-2026): clips verticales para Reels, TikTok y Shorts.
+# Sin LUT y sin musica: el clip sale cortado y subtitulado, listo para aprobar.
+# TODO el estilo vive aqui, no en el codigo (mismo esquema que kenny.yaml).
+
+nombre: demo
+descripcion: Demo de Creator OS. Vertical 9:16, sin LUT ni musica, subtitulos grandes con borde y regla respiro.
+
+formato:
+  ancho: 1080
+  alto: 1920          # 9:16
+  fps: 30
+  recorte: cx         # recorta alrededor del centro horizontal que da la receta (0.5 = centro)
+
+color:
+  lut: []             # sin LUT: material normal, sin correccion de color
+
+subtitulos:
+  activo: true
+  # TeX Gyre Heros, clon libre de Helvetica (licencia GUST: fuentes/licencia/). Se escribe "TeXGyreHeros"
+  # porque es el nombre de familia del archivo: con "TeX Gyre Heros" libass no la encuentra en `fuentes/`
+  # y pone Arial sin avisar (probado en Windows con FFmpeg 8.1).
+  fuente: TeXGyreHeros
+  carpeta_fuentes: fuentes  # el archivo va con la plantilla: en Windows no viene instalada
+  tamano: 66                # lienzo 1080x1920: ~22 caracteres por linea caben en el ancho util
+  color_texto: "#FFFFFF"
+  color_borde: "#000000"
+  grosor_borde: 3           # borde negro: se lee sobre cualquier fondo
+  sombra: 1.5
+  color_sombra: "#000000"
+  opacidad_sombra: 0.6
+  alineacion: 2             # 2 = abajo al centro (numeracion ASS)
+  margen_lateral: 90
+  margen_vertical: 460      # por encima de la barra de botones y el texto de Reels/TikTok
+  max_caracteres_bloque: 22
+  animacion: ninguna
+
+audio:
+  objetivo_lufs: -15        # volumen final del clip
+  pico_max_dbtp: -1.5
+  rango_lra: 9
+  limitador_mezcla: 0.89
+  musica:                   # el esquema lo pide; la demo no usa musica (las recetas no traen `musica`)
+    carpeta: musica
+    lufs_defecto: -31
+    fade_in_s: 1.2
+    fade_out_s: 2.2
+
+cortes:
+  regla_defecto: respiro
+  percentil_ruido: 10       # el umbral de silencio = ruido (percentil) + umbral_sobre_ruido_db
+  umbral_sobre_ruido_db: 9
+  paso_s: 0.01              # la energia de la voz se mide cada 10 ms
+  radio_valle_s: 0.3        # cada corte se ajusta al valle de energia mas cercano, dentro de +-0,3 s
+  respiro_tolerancia_s: 0.1 # queda entre 0,8 y 1,0 s tras la ultima palabra (0,9 +- 0,1)
+  golpe_max_s: 0.1          # golpe corto + valle + palabra = conteo en voz baja; se corta en el valle
+  fade_in_pieza_s: 0.03
+  fade_out_pieza_s: 0.04
+  reglas:
+    respiro:                # solo pausas > 1,5 s, deja ~1 s de respiro al final
+      pausa_minima_s: 1.5
+      cola_s: 0.75
+      cabeza_s: 0.30
+      final_extra_s: 0.9
+    v1:                     # pausas largas a 0,16 s, final pegado a la voz
+      pausa_minima_s: 0.40
+      cola_s: 0.08
+      cabeza_s: 0.08
+      final_extra_s: 0
+
+salida:
+  codec_video: libx264
+  preset: medium
+  crf: 18
+  formato_pixel: yuv420p
+  codec_audio: aac
+  bitrate_audio: 192k

@@ -1,0 +1,78 @@
+# Plantilla de estilo: Kenny Barrios (@kennypartner).
+# Valores tomados de valor.py (repo Kenny-co). TODO el estilo vive aqui, no en el codigo:
+# al cambiar este archivo cambia el resultado del render sin tocar codigo.
+# Cada cliente tendra su propia plantilla con su identidad.
+
+nombre: kenny
+descripcion: Clips de valor de Kenny. Organico, 4:3, sin zooms, subtitulos pequenos y musica suave.
+
+formato:
+  ancho: 1440
+  alto: 1080          # 4:3
+  fps: 30
+  recorte: cx         # cx = recorta alrededor del centro horizontal que da la receta
+
+color:
+  # LUT solo para material grabado en S-Log3. Lista vacia = sin LUT (material normal).
+  # Pendiente: Dylan entrega a.cube y b.cube; deben quedar en templates/lut/.
+  lut:
+    - lut/kenny_a.cube
+    - lut/kenny_b.cube
+
+subtitulos:
+  activo: true
+  fuente: TeX Gyre Heros    # clon libre de Helvetica; Helvetica Neue es de Apple y no se puede distribuir
+  carpeta_fuentes: null     # carpeta con el archivo de la fuente, relativa a templates/
+  tamano: 57                # lienzo 1440x1080. Equivale a Helvetica Neue 46: TeX Gyre Heros se ve ~20% mas chica al mismo numero
+  color_texto: "#FFFFFF"
+  color_borde: "#000000"
+  grosor_borde: 0
+  sombra: 1.2
+  color_sombra: "#000000"
+  opacidad_sombra: 0.6078   # equivale al &H64 de Dylan en ASS
+  alineacion: 2             # 2 = abajo al centro (numeracion ASS)
+  margen_lateral: 80
+  margen_vertical: 170
+  max_caracteres_bloque: 30
+  animacion: ninguna
+
+audio:
+  objetivo_lufs: -15        # volumen final del clip
+  pico_max_dbtp: -1.5
+  rango_lra: 9
+  limitador_mezcla: 0.89
+  musica:
+    carpeta: musica         # relativa a templates/
+    lufs_defecto: -31       # si la receta no trae mus_lufs
+    fade_in_s: 1.2
+    fade_out_s: 2.2
+
+cortes:
+  regla_defecto: respiro
+  percentil_ruido: 10       # el umbral de silencio = ruido (percentil) + umbral_sobre_ruido_db
+  umbral_sobre_ruido_db: 9
+  paso_s: 0.01              # la energia de la voz se mide cada 10 ms
+  radio_valle_s: 0.3        # cada corte se ajusta al valle de energia mas cercano, dentro de +-0,3 s
+  respiro_tolerancia_s: 0.1 # regla con respiro: queda entre 0,8 y 1,0 s tras la ultima palabra (0,9 +- 0,1)
+  golpe_max_s: 0.1          # golpe corto + valle + palabra = conteo en voz baja; se corta en el valle
+  fade_in_pieza_s: 0.03
+  fade_out_pieza_s: 0.04
+  reglas:
+    v1:                     # pausas largas a 0,16 s, final pegado a la voz
+      pausa_minima_s: 0.40
+      cola_s: 0.08
+      cabeza_s: 0.08
+      final_extra_s: 0      # 0 = el clip termina pegado a la voz
+    respiro:                # solo pausas > 1,5 s, deja ~1 s de respiro al final
+      pausa_minima_s: 1.5
+      cola_s: 0.75
+      cabeza_s: 0.30
+      final_extra_s: 0.9    # el final queda +0,9 s tras la ultima palabra
+
+salida:
+  codec_video: libx264
+  preset: medium
+  crf: 17
+  formato_pixel: yuv420p
+  codec_audio: aac
+  bitrate_audio: 256k
