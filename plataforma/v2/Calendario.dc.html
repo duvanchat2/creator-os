@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<script src="datos-demo.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..600,0..1,-25..0&display=block">
+<style>
+html,body{font-family:'Inter',system-ui,sans-serif}
+html,body{margin:0;background:#000000}
+button{font-family:inherit;color:inherit}
+a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
+@keyframes co-spark{from{opacity:1;transform:rotate(var(--r)) translateY(-6px) scaleY(1)}to{opacity:0;transform:rotate(var(--r)) translateY(-18px) scaleY(.4)}}
+@keyframes cal-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes cal-in2{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes cal-pulse{0%,100%{box-shadow:0 0 0 0 rgba(245,165,36,.45)}50%{box-shadow:0 0 0 5px rgba(245,165,36,0)}}
+@keyframes cal-pop{0%{opacity:0;transform:scale(.8)}60%{opacity:1;transform:scale(1.06)}100%{transform:none}}
+@keyframes cal-sheet{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes cal-side{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes cal-toast{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes cal-now{0%,100%{opacity:1}50%{opacity:.45}}
+@media (prefers-reduced-motion: reduce){*{animation-duration:120ms!important;animation-iteration-count:1!important;animation-delay:0ms!important;transition-duration:120ms!important}@keyframes cal-in{from{opacity:0}to{opacity:1}}@keyframes cal-in2{from{opacity:0}to{opacity:1}}@keyframes cal-pop{from{opacity:0}to{opacity:1}}@keyframes co-spark{from,to{opacity:0}}}
+::selection{background:color-mix(in srgb, var(--acc,#FFFFFF) 32%, transparent);color:#FFFFFF}
+*{caret-color:var(--acc,#FFFFFF);scrollbar-width:thin;scrollbar-color:#2E3647 transparent}
+</style>
+</helmet>
+<div ref="{{ rootRef }}" style="--acc: {{ accent }}; position:relative; display:flex; flex-direction:column; gap:20px; color:#FFFFFF; font-family:'Inter',system-ui,sans-serif; font-size:16px; box-sizing:border-box; min-width:0">
+  <div style="position:sticky; top:0; height:0; z-index:40">
+    <sc-if value="{{ hasToast }}">
+      <div role="status" style="position:absolute; left:50%; top:8px; display:flex; align-items:center; gap:10px; padding:8px 18px 8px 8px; border-radius:999px; background:#141414; border:0; white-space:nowrap; animation:cal-toast .3s cubic-bezier(.2,.8,.2,1) forwards; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)" aria-live="polite">
+        <span style="width:32px; height:32px; border-radius:50%; background:{{ toast.bg }}; color:{{ toast.color }}; display:flex; align-items:center; justify-content:center"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">{{ toast.icon }}</span></span>
+        <span style="font-size:16px; font-weight:600">{{ toast.text }}</span>
+        <sc-if value="{{ toast.hasAct }}"><button onClick="{{ toast.onAct }}" style="height:44px; padding:0 14px; border:0; border-radius:22px; background:rgba(255,255,255,.10); color:#FFFFFF; font-weight:700; font-size:14px; cursor:pointer; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.16)" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff">{{ toast.actLabel }}</button></sc-if>
+      </div>
+    </sc-if>
+  </div>
+
+  <sc-if value="{{ showTop }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap">
+      <h2 style="margin:0; font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em;  font-size:{{ L.h2 }}; line-height:1.1; white-space:nowrap">Tu calendario</h2>
+      <div style="display:flex; align-items:center; gap:4px">
+        <button onClick="{{ prev }}" aria-label="Anterior" style="width:44px; height:44px; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); border-radius:50%; background:#141414; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.05)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">chevron_left</span></button>
+        <div style="min-width:{{ L.labelMin }}; display:flex; flex-direction:column; align-items:center; padding:0 6px">
+          <span style="font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:20px; line-height:1.1; white-space:nowrap">{{ monthLabel }}</span>
+          <sc-if value="{{ isWeek }}"><span style="font-family:'Inter',system-ui,sans-serif; font-size:12px; color:#8a8a8a; white-space:nowrap">{{ weekLabel }}</span></sc-if>
+        </div>
+        <button onClick="{{ next }}" aria-label="Siguiente" style="width:44px; height:44px; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); border-radius:50%; background:#141414; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.05)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">chevron_right</span></button>
+      </div>
+      <div style="flex:1"></div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; background:#141414; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); border-radius:999px">
+        <sc-for list="{{ viewPills }}" as="vp" hint-placeholder-count="2">
+          <button onClick="{{ vp.onClick }}" style="height:40px; padding:0 18px; border:0; border-radius:999px; background:{{ vp.bg }}; color:{{ vp.fg }}; font-weight:700; font-size:14px; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">{{ vp.label }}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:16px; flex-wrap:wrap; align-items:stretch">
+      <div style="flex:1 1 420px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:{{ L.sumGap }}">
+        <sc-for list="{{ summary }}" as="sm" hint-placeholder-count="3">
+          <div style="display:flex; flex-direction:column; gap:4px; padding:{{ L.sumPad }}; border-radius:16px; background:#141414; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); min-width:0">
+            <span style="font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:{{ L.sumNum }}; line-height:1; color:{{ sm.color }}; font-variant-numeric:tabular-nums">{{ sm.n }}</span>
+            <span style="font-size:{{ L.sumLabel }}; font-weight:600; color:#8a8a8a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ sm.label }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap">
+        <sc-for list="{{ netChips }}" as="nc" hint-placeholder-count="3">
+          <button onClick="{{ nc.onClick }}" aria-pressed="{{ nc.on }}" style="height:48px; display:flex; align-items:center; gap:8px; padding:0 14px 0 8px; border-radius:999px; border:1px solid {{ nc.border }}; background:{{ nc.bg }}; cursor:pointer; opacity:{{ nc.opacity }}; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">
+            <span style="width:30px; height:30px; border-radius:8px; background:{{ nc.brand }}; box-shadow:{{ nc.ring }}; display:flex; align-items:center; justify-content:center"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="display:block"><path d="{{ nc.logo }}" fill="{{ nc.logoFill }}"></path></svg></span>
+            <span style="font-weight:700; font-size:14px">{{ nc.name }}</span>
+          </button>
+        </sc-for>
+      </div>
+    </div>
+  </sc-if>
+
+  <div style="position:relative; min-width:0">
+    <sc-if value="{{ monthEmpty }}">
+      <div style="display:flex; flex-direction:column; align-items:center; gap:18px; padding:64px 16px; border:1px dashed rgba(255,255,255,.16); border-radius:16px; text-align:center; animation:cal-in 220ms cubic-bezier(.2,.8,.2,1)">
+        <div style="position:relative; width:120px; height:120px; display:flex; align-items:center; justify-content:center">
+          <span style="position:absolute; inset:0; border-radius:50%; border:2px dashed color-mix(in oklch, var(--acc,#FFFFFF) 45%, transparent)"></span>
+          <span style="width:88px; height:88px; border-radius:50%; background:color-mix(in oklch, var(--acc,#FFFFFF) 16%, transparent); color:var(--acc,#FFFFFF); display:flex; align-items:center; justify-content:center"><span style="font-family:'Material Symbols Rounded'; font-size:40px; width:40px; height:40px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 300,'GRAD' -25,'opsz' 40">calendar_month</span></span>
+        </div>
+        <div style="font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:28px; line-height:1.2">Pídele al Director: «arma mi calendario del mes»</div>
+        <button onClick="{{ askDirector }}" style="height:48px; padding:0 24px; border:0; border-radius:20px; background:#FFFFFF; color:#000000; font-weight:700; font-size:16px; cursor:pointer; display:flex; align-items:center; gap:8px; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)" style-hover="background:#e6e6e6"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">chat</span>Abrir el chat</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ showWeekGrid }}" hint-placeholder-val="{{ true }}">
+      <div style="display:grid; grid-template-columns:52px minmax(0,1fr); row-gap:8px">
+        <div></div>
+        <div style="display:grid; grid-template-columns:repeat(7,minmax(0,1fr))">
+          <sc-for list="{{ cols }}" as="c" hint-placeholder-count="7">
+            <div style="padding:0 4px">
+              <div style="height:60px; border-radius:12px; border:{{ c.hBorder }}; background:{{ c.hBg }}; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px">
+                <span style="display:flex; align-items:center; gap:6px; font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:600;  color:{{ c.dowFg }}">{{ c.dow }}<sc-if value="{{ c.isToday }}"><span style="padding:1px 8px; border-radius:999px; background:var(--acc,#FFFFFF); color:#000000; font-family:'Inter',system-ui,sans-serif; letter-spacing:0; font-size:12px">Hoy</span></sc-if></span>
+                <span style="font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:20px; line-height:1; color:{{ c.numFg }}">{{ c.num }}</span>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="position:relative; height:{{ L.gridH }}">
+          <sc-for list="{{ hours }}" as="hr" hint-placeholder-count="14">
+            <span style="position:absolute; right:8px; top:{{ hr.top }}; transform:translateY(-50%); font-family:'Inter',system-ui,sans-serif; font-size:12px; color:#8a8a8a; white-space:nowrap">{{ hr.label }}</span>
+          </sc-for>
+        </div>
+        <div ref="{{ areaRef }}" style="position:relative; height:{{ L.gridH }}; user-select:none">
+          <sc-for list="{{ cols }}" as="c" hint-placeholder-count="7">
+            <div style="position:absolute; top:0; bottom:0; left:{{ c.left }}; width:{{ c.width }}; border-radius:12px; background:{{ c.bg }}; border:{{ c.border }}; box-sizing:border-box; transition:background .2s">
+              <sc-if value="{{ c.empty }}">
+                <div style="position:absolute; left:8px; right:8px; top:38%; display:flex; flex-direction:column; align-items:center; gap:8px; text-align:center; color:#8a8a8a">
+                  <span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">edit_calendar</span>
+                  <span style="font-size:12px; font-weight:600; line-height:1.35; text-wrap:balance">Este día está libre</span>
+                </div>
+              </sc-if>
+            </div>
+          </sc-for>
+          <sc-for list="{{ hours }}" as="hr" hint-placeholder-count="14">
+            <div style="position:absolute; left:4px; right:4px; top:{{ hr.top }}; height:1px; background:rgba(35,42,56,.6); pointer-events:none"></div>
+          </sc-for>
+          <sc-if value="{{ hasNow }}">
+            <div style="position:absolute; left:{{ now.left }}; width:{{ now.width }}; top:{{ now.top }}; height:0; border-top:2px dotted var(--acc,#FFFFFF); z-index:5; pointer-events:none">
+              <span style="position:absolute; left:-5px; top:-6px; width:10px; height:10px; border-radius:50%; background:var(--acc,#FFFFFF); animation:cal-now 2s ease-in-out infinite"></span>
+              <span style="position:absolute; right:0; top:-22px; padding:1px 8px; border-radius:999px; background:var(--acc,#FFFFFF); color:#000000; font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:600">{{ now.label }}</span>
+            </div>
+          </sc-if>
+          <sc-for list="{{ cards }}" as="p" hint-placeholder-count="10">
+            <div data-thumb="{{ p.id }}" onPointerDown="{{ p.onDown }}" onPointerMove="{{ p.onMove }}" onPointerUp="{{ p.onUp }}" onPointerCancel="{{ p.onCancel }}" role="button" tabindex="0" onKeyDown="{{ p.onKey }}" aria-label="{{ p.aria }}" title="{{ p.aria }}" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style="position:absolute; left:{{ p.left }}; top:{{ p.top }}; width:{{ p.width }}; height:76px; box-sizing:border-box; display:flex; gap:8px; padding:6px; border-radius:12px; background:#141414; border:1px solid {{ p.border }}; box-shadow:{{ p.shadow }}; transform:{{ p.transform }}; transition:{{ p.transition }}; z-index:{{ p.z }}; cursor:{{ p.cursor }}; touch-action:none; animation:{{ p.anim }}">
+              <span style="position:relative; display:{{ L.thumbDisp }}; width:{{ L.thumbW }}; height:{{ L.thumbH }}; flex:none; border-radius:8px; overflow:hidden; background:{{ p.thumbBg }}; transition:background .3s"><sc-if value="{{ p.isVid }}"><img src="{{ p.poster }}" alt="" aria-hidden="true" loading="lazy" decoding="async" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none"></img></sc-if>
+                <span style="position:absolute; left:3px; bottom:3px; width:16px; height:16px; border-radius:50%; background:#FFFFFF; display:flex; align-items:center; justify-content:center"><svg viewBox="0 0 24 24" width="10" height="10" role="img" aria-label="{{ p.netName }}" style="display:block"><path d="{{ p.logoPath }}" fill="{{ p.logoFill }}"></path></svg></span>
+              </span>
+              <span style="flex:1; min-width:0; display:flex; flex-direction:column; justify-content:space-between; gap:2px">
+                <span style="display:flex; align-items:center; gap:6px; min-width:0"><span style="font-weight:700; font-size:{{ L.timeSize }}; white-space:nowrap">{{ p.time }}</span><span style="display:{{ L.pillDot }}; width:10px; height:10px; flex:none; border-radius:50%; background:{{ p.pillFg }}; animation:{{ p.pulse }}"></span></span>
+                <span style="display:flex; align-items:center; gap:4px; font-size:12px; color:#8a8a8a; font-weight:600; white-space:nowrap; overflow:hidden"><span style="display:{{ L.compactNet }}; width:14px; height:14px; flex:none; border-radius:8px; background:{{ p.netBg }}; box-shadow:{{ p.netRing }}; color:#fff; align-items:center; justify-content:center"><span style="font-family:'Material Symbols Rounded'; font-size:16px; width:16px; height:16px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">{{ p.netIcon }}</span></span>{{ p.kind }}</span>
+                <sc-if value="{{ L.showPill }}"><span title="{{ p.pillFull }}" style="align-self:flex-start; display:flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.10); color:#FFFFFF; font-size:12px; font-weight:600; white-space:nowrap; animation:{{ p.pulse }}"><span style="width:6px; height:6px; flex:none; border-radius:50%; background:{{ p.pillFg }}"></span>{{ p.pillText }}</span></sc-if>
+              </span>
+              <sc-if value="{{ p.isDragging }}">
+                <span style="position:absolute; left:50%; top:-30px; transform:translateX(-50%); padding:3px 10px; border-radius:999px; background:var(--acc,#FFFFFF); color:#000000; font-size:12px; font-weight:700; white-space:nowrap; box-shadow:0 6px 16px rgba(0,0,0,.35)">{{ p.dragLabel }}</span>
+              </sc-if>
+              <sc-if value="{{ p.isOk }}">
+                <span style="position:absolute; right:-8px; top:-8px; width:28px; height:28px; border-radius:50%; background:#3DD9A8; color:#000000; display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 4px rgba(61,217,168,.25); animation:cal-pop .45s cubic-bezier(.2,.8,.2,1)"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">check</span><span style="position:absolute; left:50%; top:50%; width:2px; height:8px; margin:-4px 0 0 -1px; border-radius:2px; background:#3DD9A8; --r:0deg; transform-origin:50% 50%; animation:co-spark 420ms cubic-bezier(.2,.8,.2,1) both; pointer-events:none"></span><span style="position:absolute; left:50%; top:50%; width:2px; height:8px; margin:-4px 0 0 -1px; border-radius:2px; background:var(--acc,#FFFFFF); --r:45deg; transform-origin:50% 50%; animation:co-spark 420ms cubic-bezier(.2,.8,.2,1) both; pointer-events:none"></span><span style="position:absolute; left:50%; top:50%; width:2px; height:8px; margin:-4px 0 0 -1px; border-radius:2px; background:#3DD9A8; --r:90deg; transform-origin:50% 50%; animation:co-spark 420ms cubic-bezier(.2,.8,.2,1) both; pointer-events:none"></span><span style="position:absolute; left:50%; top:50%; width:2px; height:8px; margin:-4px 0 0 -1px; border-radius:2px; background:var(--acc,#FFFFFF); --r:135deg; transform-origin:50% 50%; animation:co-spark 420ms cubic-bezier(.2,.8,.2,1) both; pointer-events:none"></span><span style="position:absolute; left:50%; top:50%; width:2px; height:8px; margin:-4px 0 0 -1px; border-radius:2px; background:#3DD9A8; --r:180deg; transform-origin:50% 50%; animation:co-spark 420ms cubic-bezier(.2,.8,.2,1) both; pointer-events:none"></span><span style="position:absolute; left:50%; top:50%; width:2px; height:8px; margin:-4px 0 0 -1px; border-radius:2px; background:var(--acc,#FFFFFF); --r:225deg; transform-origin:50% 50%; animation:co-spark 420ms cubic-bezier(.2,.8,.2,1) both; pointer-events:none"></span><span style="position:absolute; left:50%; top:50%; width:2px; height:8px; margin:-4px 0 0 -1px; border-radius:2px; background:#3DD9A8; --r:270deg; transform-origin:50% 50%; animation:co-spark 420ms cubic-bezier(.2,.8,.2,1) both; pointer-events:none"></span><span style="position:absolute; left:50%; top:50%; width:2px; height:8px; margin:-4px 0 0 -1px; border-radius:2px; background:var(--acc,#FFFFFF); --r:315deg; transform-origin:50% 50%; animation:co-spark 420ms cubic-bezier(.2,.8,.2,1) both; pointer-events:none"></span></span>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; margin-top:10px; padding-left:52px; font-size:14px; color:#8a8a8a; font-weight:600"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">drag_pan</span>Arrastra una pieza a otro día u hora para moverla</div>
+    </sc-if>
+
+    <sc-if value="{{ showWeekList }}">
+      <div style="display:flex; flex-direction:column; gap:18px">
+        <sc-for list="{{ mDays }}" as="dy" hint-placeholder-count="7">
+          <div style="display:flex; flex-direction:column; gap:8px">
+            <div style="display:flex; align-items:center; gap:8px">
+              <span style="font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:20px; color:{{ dy.titleFg }}">{{ dy.title }}</span>
+              <sc-if value="{{ dy.isToday }}"><span style="padding:2px 10px; border-radius:999px; background:var(--acc,#FFFFFF); color:#000000; font-size:12px; font-weight:700">Hoy</span></sc-if>
+              <span style="margin-left:auto; font-family:'Inter',system-ui,sans-serif; font-size:12px; color:#8a8a8a">{{ dy.count }}</span>
+            </div>
+            <sc-for list="{{ dy.items }}" as="it" hint-placeholder-count="2">
+              <button data-thumb="{{ it.id }}" onClick="{{ it.onOpen }}" style="display:flex; align-items:center; gap:12px; padding:8px; border-radius:12px; background:#141414; border:1px solid {{ it.border }}; cursor:pointer; text-align:left; animation:{{ it.anim }}; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">
+                <span style="position:relative; width:40px; height:71px; flex:none; border-radius:8px; overflow:hidden; background:{{ it.thumbBg }}"><sc-if value="{{ it.isVid }}"><img src="{{ it.poster }}" alt="" aria-hidden="true" loading="lazy" decoding="async" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none"></img></sc-if></span>
+                <span style="flex:1; min-width:0; display:flex; flex-direction:column; gap:4px">
+                  <span style="display:flex; align-items:center; gap:8px"><span style="width:20px; height:20px; flex:none; border-radius:8px; background:{{ it.netBg }}; box-shadow:{{ it.netRing }}; color:#fff; display:flex; align-items:center; justify-content:center"><span style="font-family:'Material Symbols Rounded'; font-size:16px; width:16px; height:16px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">{{ it.netIcon }}</span></span><span style="font-weight:700; font-size:16px; white-space:nowrap">{{ it.time }}</span><span style="font-size:14px; color:#8a8a8a; font-weight:600; white-space:nowrap">{{ it.kind }}</span></span>
+                  <span style="font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ it.title }}</span>
+                </span>
+                <span style="flex:none; display:flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.10); color:#FFFFFF; font-size:12px; font-weight:600; white-space:nowrap; animation:{{ it.pulse }}"><span style="width:6px; height:6px; flex:none; border-radius:50%; background:{{ it.pillFg }}"></span>{{ it.pill }}</span>
+              </button>
+            </sc-for>
+            <sc-if value="{{ dy.empty }}">
+              <div style="display:flex; align-items:center; gap:10px; padding:14px; border-radius:12px; border:1px dashed rgba(255,255,255,.16); color:#8a8a8a; font-size:14px; font-weight:600"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; flex:none; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">edit_calendar</span>Tu equipo está preparando contenido para este día</div>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ showMonth }}">
+      <div style="display:flex; flex-direction:column; gap:6px">
+        <div style="display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:{{ L.mGap }}">
+          <sc-for list="{{ dowHead }}" as="dh" hint-placeholder-count="7">
+            <span style="text-align:center; font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:600;  color:#8a8a8a; padding:4px 0">{{ dh.t }}</span>
+          </sc-for>
+          <sc-for list="{{ cells }}" as="ce" hint-placeholder-count="35">
+            <button onClick="{{ ce.onClick }}" disabled="{{ ce.out }}" aria-label="{{ ce.aria }}" style="min-height:{{ L.cellH }}; min-width:0; padding:{{ L.cellPad }}; box-sizing:border-box; border-radius:12px; border:{{ ce.border }}; background:{{ ce.bg }}; opacity:{{ ce.opacity }}; cursor:{{ ce.cursor }}; display:flex; flex-direction:column; align-items:{{ L.cellAlign }}; gap:6px; text-align:left; animation:{{ ce.anim }}; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="border-color:#3a3a3a" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">
+              <span style="display:flex; align-items:center; justify-content:space-between; gap:4px; width:100%">
+                <span style="width:{{ L.numBox }}; height:{{ L.numBox }}; border-radius:50%; background:{{ ce.numBg }}; color:{{ ce.numFg }}; display:flex; align-items:center; justify-content:center; font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:{{ L.numSize }}; line-height:1">{{ ce.num }}</span>
+                <sc-if value="{{ ce.hasMore }}"><span style="font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:600; color:#a6a6a6">{{ ce.more }}</span></sc-if>
+              </span>
+              <sc-if value="{{ ce.hasThumb }}"><span aria-hidden="true" style="position:relative; width:26px; height:46px; flex:none; border-radius:6px; overflow:hidden; background:{{ ce.thumbBg }}; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)"><img src="{{ ce.poster }}" alt="" loading="lazy" decoding="async" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none"></img></span></sc-if>
+              <span style="display:flex; flex-wrap:wrap; gap:{{ L.dotGap }}; justify-content:{{ L.dotJustify }}; width:100%">
+                <sc-for list="{{ ce.dots }}" as="dt" hint-placeholder-count="2">
+                  <span style="width:{{ L.dot }}; height:{{ L.dot }}; border-radius:50%; background:{{ dt.c }}"></span>
+                </sc-for>
+              </span>
+            </button>
+          </sc-for>
+        </div>
+        <div style="display:flex; gap:16px; flex-wrap:wrap; padding-top:6px; font-size:14px; color:#8a8a8a; font-weight:600">
+          <span style="display:flex; align-items:center; gap:6px"><span style="width:10px; height:10px; border-radius:50%; background:#5EB8FF"></span>Programado</span>
+          <span style="display:flex; align-items:center; gap:6px"><span style="width:10px; height:10px; border-radius:50%; background:#F5A524"></span>Por aprobar</span>
+          <span style="display:flex; align-items:center; gap:6px"><span style="width:10px; height:10px; border-radius:50%; background:#3DD9A8"></span>Publicado</span>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ hasPanel }}">
+      <div style="position:{{ L.pPos }}; top:{{ L.pTop }}; right:0; bottom:{{ L.pBottom }}; z-index:20; width:{{ L.pW }}; max-height:{{ L.pMax }}; display:flex; flex-direction:{{ L.pDir }}; gap:24px; margin-top:{{ L.pMt }}; animation:{{ L.pAnim }}">
+        <sc-if value="{{ hasDayList }}">
+          <div style="flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:12px; padding:18px; border-radius:{{ L.pRadius }}; background:#141414; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)">
+            <div style="display:flex; align-items:center; gap:10px">
+              <span style="flex:1; min-width:0; font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:20px; line-height:1.1">{{ day.title }}</span>
+              <button onClick="{{ closePanel }}" aria-label="Cerrar" style="width:44px; height:44px; flex:none; border:0; border-radius:50%; background:transparent; cursor:pointer; color:#8a8a8a; display:flex; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.05)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">close</span></button>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px">
+            <sc-for list="{{ day.items }}" as="it" hint-placeholder-count="2">
+              <button data-thumb="{{ it.id }}" onClick="{{ it.onOpen }}" aria-label="Ver {{ it.kind }} de las {{ it.time }}: {{ it.title }}" style="min-width:0; display:flex; flex-direction:column; gap:8px; padding:0; border:0; background:transparent; color:#FFFFFF; cursor:pointer; text-align:left; border-radius:16px; transition:transform 150ms cubic-bezier(.2,.8,.2,1)" style-active="transform:scale(.98)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff">
+                <span style="position:relative; display:block; width:100%; aspect-ratio:9 / 16; border-radius:16px; overflow:hidden; background:{{ it.thumbBg }}; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); transition:transform 150ms cubic-bezier(.2,.8,.2,1)" style-hover="transform:scale(1.02)">
+                  <img src="{{ it.poster }}" alt="" aria-hidden="true" loading="lazy" decoding="async" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none"></img>
+                  <span aria-hidden="true" style="position:absolute; inset:0; z-index:2; background:linear-gradient(115deg, transparent 40%, rgba(255,255,255,.10) 50%, transparent 60%); background-size:250% 100%; background-position:120% 0; opacity:var(--glare,1); transition:background-position 700ms cubic-bezier(.2,.8,.2,1)" style-hover="background-position:-20% 0"></span>
+                  <span style="position:absolute; top:8px; left:8px; display:flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; background:rgba(0,0,0,.55); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); font-size:12px; font-weight:600; white-space:nowrap"><span style="width:6px; height:6px; flex:none; border-radius:50%; background:{{ it.pillFg }}"></span>{{ it.pill }}</span>
+                  <span style="position:absolute; top:8px; right:8px; width:24px; height:24px; border-radius:50%; background:#FFFFFF; display:flex; align-items:center; justify-content:center"><svg viewBox="0 0 24 24" width="14" height="14" role="img" aria-label="{{ it.netName }}" style="display:block"><path d="{{ it.logoPath }}" fill="{{ it.logoFill }}"></path></svg></span>
+                  <span aria-hidden="true" style="position:absolute; left:50%; top:46%; transform:translate(-50%,-50%); width:44px; height:44px; border-radius:50%; background:rgba(0,0,0,.5); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); box-shadow:inset 0 0 0 1px rgba(255,255,255,.24); display:flex; align-items:center; justify-content:center"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 1,'wght' 400,'GRAD' -25,'opsz' 24">play_arrow</span></span>
+                  <span style="position:absolute; left:0; right:0; bottom:0; height:45%; background:linear-gradient(to top, rgba(0,0,0,.88), transparent); pointer-events:none"></span>
+                  <span style="position:absolute; left:10px; right:10px; bottom:10px; display:flex; align-items:baseline; gap:6px"><span style="font-weight:700; font-size:16px; letter-spacing:-.02em; white-space:nowrap">{{ it.time }}</span><span style="font-size:12px; font-weight:600; color:#a6a6a6; white-space:nowrap">{{ it.kind }}</span></span>
+                </span>
+                <span style="font-size:14px; font-weight:600; line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden">{{ it.title }}</span>
+              </button>
+            </sc-for>
+            </div>
+            <sc-if value="{{ day.empty }}">
+              <div style="display:flex; flex-direction:column; align-items:center; gap:10px; padding:32px 12px; border-radius:12px; border:1px dashed rgba(255,255,255,.16); color:#8a8a8a; text-align:center"><span style="font-family:'Material Symbols Rounded'; font-size:40px; width:40px; height:40px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 300,'GRAD' -25,'opsz' 40">edit_calendar</span><span style="font-weight:600">Tu equipo está preparando contenido para este día</span></div>
+            </sc-if>
+          </div>
+        </sc-if>
+
+        <sc-for list="{{ details }}" as="dt" hint-placeholder-count="1">
+          <div style="flex:{{ L.dFlex }}; width:{{ L.dW }}; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:16px; padding:18px; box-sizing:border-box; border-radius:{{ L.pRadius }}; background:#141414; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)">
+            <div style="display:flex; align-items:center; gap:8px">
+              <sc-if value="{{ dt.hasBack }}"><button onClick="{{ dt.onBack }}" aria-label="Volver al día" style="width:44px; height:44px; flex:none; border:0; border-radius:50%; background:transparent; cursor:pointer; color:#8a8a8a; display:flex; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.05)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">arrow_back</span></button></sc-if>
+              <span style="display:flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.10); color:#FFFFFF; font-size:12px; font-weight:600; white-space:nowrap; animation:{{ dt.pulse }}"><span style="width:6px; height:6px; flex:none; border-radius:50%; background:{{ dt.pillFg }}"></span>{{ dt.pill }}</span>
+              <sc-if value="{{ dt.win }}"><span style="display:flex; align-items:center; gap:6px; padding:5px 12px 5px 8px; border-radius:999px; background:var(--acc,#FFFFFF); color:#000000; font-size:14px; font-weight:700; white-space:nowrap"><span style="font-family:'Material Symbols Rounded'; font-size:16px; width:16px; height:16px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">emoji_events</span>Ganador</span></sc-if>
+              <div style="flex:1"></div>
+              <sc-if value="{{ dt.closable }}"><button onClick="{{ closePanel }}" aria-label="Cerrar" style="width:44px; height:44px; flex:none; border:0; border-radius:50%; background:transparent; cursor:pointer; color:#8a8a8a; display:flex; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.05)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">close</span></button></sc-if>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; min-width:0; font-size:14px; color:#a6a6a6"><sc-if value="{{ dt.lock }}"><span role="img" aria-label="Aprobada: no se cambia la hora ni la red" style="font-family:'Material Symbols Rounded'; font-size:15px; width:15px; height:15px; flex:none; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">lock</span></sc-if><span aria-hidden="true" style="font-family:'Material Symbols Rounded'; font-size:15px; width:15px; height:15px; flex:none; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">{{ dt.lineIcon }}</span><span style="min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ dt.lineTxt }}</span></div>
+            <sc-if value="{{ dt.isFail }}"><div role="status" style="padding:10px 12px; border-radius:12px; background:rgba(245,165,36,.10); box-shadow:inset 0 0 0 1px rgba(245,165,36,.35); color:#FFFFFF; font-size:14px; font-weight:600; line-height:1.4; text-wrap:pretty">{{ dt.errTxt }}</div></sc-if>
+            <div data-thumb="{{ dt.id }}" style="position:relative; align-self:center; width:{{ L.prevW }}; aspect-ratio:9 / 16; flex:none; border-radius:16px; overflow:hidden; background:{{ dt.thumbBg }}; box-shadow:0 0 0 1px #262626">
+              <span style="position:absolute; z-index:2; pointer-events:none; top:10px; left:10px; display:flex; align-items:center; gap:6px; padding:4px 10px 4px 4px; border-radius:999px; background:rgba(0,0,0,.78); font-size:12px; font-weight:700"><span style="width:20px; height:20px; border-radius:8px; background:{{ dt.netBg }}; box-shadow:{{ dt.netRing }}; color:#fff; display:flex; align-items:center; justify-content:center"><span style="font-family:'Material Symbols Rounded'; font-size:16px; width:16px; height:16px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">{{ dt.netIcon }}</span></span>{{ dt.kind }}</span>
+              <sc-if value="{{ dt.isVid }}"><video src="{{ dt.vSrc }}" controls="controls" playsInline="playsInline" preload="none" aria-label="Video: {{ dt.title }}" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000" poster="{{ dt.poster }}"></video></sc-if><sc-if value="{{ dt.isCar }}"><span aria-hidden="true" style="position:absolute; inset:0; display:flex; flex-direction:column; justify-content:space-between; box-sizing:border-box; padding:48px 16px 40px; background:#0b0f14"><span style="align-self:flex-start; padding:3px 8px; border-radius:999px; background:#2bb6a3; color:#0b0f14; font-size:12px; font-weight:700; opacity:{{ dt.coverBOp }}">{{ dt.coverB }}</span><span style="color:#eef2f6; font-size:22px; font-weight:700; line-height:1.15; letter-spacing:-.02em; text-wrap:balance">{{ dt.title }}</span></span></sc-if><sc-if value="{{ dt.noVid }}"><span style="position:absolute; left:50%; top:46%; transform:translate(-50%,-50%); width:52px; height:52px; border-radius:50%; background:rgba(244,241,234,.9); color:#000000; display:flex; align-items:center; justify-content:center"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">play_arrow</span></span>
+              <span style="position:absolute; left:10px; bottom:10px; font-family:'Inter',system-ui,sans-serif; font-size:12px; color:#a6a6a6">vista previa 9:16</span></sc-if>
+              <sc-if value="{{ dt.isOk }}">
+                <span style="position:absolute; inset:0; pointer-events:none; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; background:rgba(0,0,0,.55)"><span style="width:84px; height:84px; border-radius:50%; background:#3DD9A8; color:#000000; display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 10px rgba(61,217,168,.2); animation:cal-pop .5s cubic-bezier(.2,.8,.2,1)"><span style="font-family:'Material Symbols Rounded'; font-size:40px; width:40px; height:40px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 300,'GRAD' -25,'opsz' 40">check</span></span><span style="font-weight:700; font-size:16px">¡Aprobado!</span></span>
+              </sc-if>
+            </div>
+            <sc-if value="{{ dt.isVid }}"><a href="{{ dt.dlSrc }}" download="{{ dt.dlName }}" style="align-self:center; display:flex; align-items:center; justify-content:center; gap:8px; height:40px; padding:0 16px; border-radius:20px; background:rgba(255,255,255,.10); color:#FFFFFF; font-size:14px; font-weight:600; text-decoration:none; transition:background-color 160ms cubic-bezier(.2,.8,.2,1), transform 150ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.16); color:#FFFFFF" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">download</span>Descargar video</a></sc-if>
+            <div style="display:flex; flex-direction:column; gap:4px">
+              <span style="font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:20px; line-height:1.2">{{ dt.title }}</span>
+              <div style="display:flex; align-items:baseline; gap:8px">
+                <span style="flex:1; min-width:0; font-size:14px; color:#a6a6a6; white-space:{{ dt.capWs }}; overflow:hidden; text-overflow:ellipsis; line-height:1.45">{{ dt.cap }}</span>
+                <button onClick="{{ toggleCap }}" style="flex:none; border:0; padding:0; background:none; color:var(--acc,#FFFFFF); font-weight:700; font-size:14px; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">{{ dt.capBtn }}</button>
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px">
+              <div style="display:flex; flex-direction:column; gap:4px; padding:10px 12px; border-radius:12px; background:#000000; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); min-width:0"><span style="font-family:'Inter',system-ui,sans-serif; font-size:12px; color:#8a8a8a; ">Red</span><span style="font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ dt.netName }}</span></div>
+              <div style="display:flex; flex-direction:column; gap:4px; padding:10px 12px; border-radius:12px; background:#000000; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); min-width:0"><span style="font-family:'Inter',system-ui,sans-serif; font-size:12px; color:#8a8a8a; ">Fecha</span><span style="font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ dt.date }}</span></div>
+              <div style="display:flex; flex-direction:column; gap:4px; padding:10px 12px; border-radius:12px; background:#000000; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); min-width:0"><span style="font-family:'Inter',system-ui,sans-serif; font-size:12px; color:#8a8a8a; ">Hora</span><span style="font-weight:700; white-space:nowrap">{{ dt.time }}</span></div>
+            </div>
+
+            <sc-if value="{{ dt.isPub }}">
+              <div style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px">
+                <sc-for list="{{ dt.stats }}" as="st" hint-placeholder-count="3">
+                  <div style="display:flex; flex-direction:column; align-items:center; gap:4px; padding:12px 8px; border-radius:12px; background:#000000; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)">
+                    <span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; color:{{ st.color }}; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">{{ st.icon }}</span>
+                    <span style="font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:28px; line-height:1; font-variant-numeric:tabular-nums">{{ st.n }}</span>
+                    <span style="font-size:12px; color:#8a8a8a; font-weight:600">{{ st.label }}</span>
+                  </div>
+                </sc-for>
+              </div>
+              <button onClick="{{ dt.onView }}" style="height:48px; border:0; border-radius:20px; background:rgba(255,255,255,.10); color:#FFFFFF; font-weight:700; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.16)" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span aria-hidden="true" style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">open_in_new</span>{{ dt.viewLabel }}</button>
+            </sc-if>
+
+            <div style="position:sticky; bottom:-18px; margin:auto -18px -18px; padding:12px 18px 18px; display:flex; flex-direction:column; gap:8px; background:#141414; border-top:1px solid #262626; box-shadow:0 -16px 24px rgba(20,20,20,.9)">
+            <sc-if value="{{ dt.isFail }}">
+              <button onClick="{{ dt.onRetry }}" style="height:52px; border:0; border-radius:20px; background:#FFFFFF; color:#000000; font-weight:700; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:#e6e6e6" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span aria-hidden="true" style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">replay</span>Reintentar</button>
+            </sc-if>
+            <sc-if value="{{ dt.isPend }}">
+              <button onClick="{{ dt.onApprove }}" style="height:52px; border:0; border-radius:20px; background:#3DD9A8; color:#000000; font-weight:700; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">check</span>Aprobar</button>
+            </sc-if>
+            <sc-if value="{{ dt.canEdit }}">
+              <div style="display:grid; grid-template-columns:{{ dt.editCols }}; gap:8px">
+                <sc-if value="{{ dt.canRes }}"><button onClick="{{ dt.onRes }}" style="height:48px; border:1px solid {{ dt.resBorder }}; border-radius:999px; background:transparent; font-weight:700; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.05)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">schedule</span>Cambiar hora</button></sc-if>
+                <button onClick="{{ dt.onChanges }}" style="height:48px; border:0; border-radius:20px; background:rgba(255,255,255,.10); font-weight:700; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.16)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">edit</span>Pedir cambios</button>
+              </div>
+              <sc-if value="{{ dt.resOpen }}">
+                <div style="display:flex; flex-direction:column; gap:10px; padding:12px; border-radius:12px; background:#000000; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); animation:cal-in 220ms cubic-bezier(.2,.8,.2,1)">
+                  <div style="display:flex; gap:6px; overflow-x:auto; padding-bottom:2px">
+                    <sc-for list="{{ resDays }}" as="rd" hint-placeholder-count="7">
+                      <button onClick="{{ rd.onClick }}" style="flex:none; height:40px; padding:0 12px; border:1px solid {{ rd.border }}; border-radius:999px; background:{{ rd.bg }}; color:{{ rd.fg }}; font-weight:700; font-size:14px; cursor:pointer; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">{{ rd.label }}</button>
+                    </sc-for>
+                  </div>
+                  <div style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px">
+                    <sc-for list="{{ resTimes }}" as="rt" hint-placeholder-count="3">
+                      <button onClick="{{ rt.onClick }}" disabled="{{ rt.off }}" style="height:40px; border:1px solid {{ rt.border }}; border-radius:999px; background:{{ rt.bg }}; color:{{ rt.fg }}; font-weight:700; font-size:14px; cursor:pointer; opacity:{{ rt.opacity }}; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">{{ rt.label }}</button>
+                    </sc-for>
+                  </div>
+                  <button onClick="{{ applyRes }}" style="height:44px; border:0; border-radius:20px; background:#FFFFFF; color:#000000; font-weight:700; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)" style-hover="background:#e6e6e6">{{ resLabel }}</button>
+                </div>
+              </sc-if>
+              <button onClick="{{ dt.onRemove }}" style="align-self:center; height:44px; padding:0 14px; border:0; border-radius:999px; background:transparent; color:#FF8A90; font-weight:600; font-size:14px; cursor:pointer; display:flex; align-items:center; gap:6px; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(242,84,91,.1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">delete</span>Quitar</button>
+            </sc-if>
+            </div>
+            <sc-if value="{{ dt.hasCaption }}"><span style="align-self:center; font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:20px; color:#8a8a8a">{{ dt.caption }}</span></sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:900},&quot;frame&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;live&quot;,&quot;options&quot;:[&quot;live&quot;,&quot;mes&quot;,&quot;panel&quot;,&quot;drag1&quot;,&quot;drag2&quot;,&quot;drag3&quot;,&quot;ok1&quot;,&quot;ok2&quot;,&quot;publicando&quot;,&quot;publicada&quot;,&quot;fallida&quot;,&quot;vacio&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Vista&quot;},&quot;view&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;semana&quot;,&quot;options&quot;:[&quot;semana&quot;,&quot;mes&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Vista&quot;},&quot;device&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;auto&quot;,&quot;options&quot;:[&quot;auto&quot;,&quot;desktop&quot;,&quot;mobile&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Vista&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#FFFFFF&quot;,&quot;options&quot;:[&quot;#FFFFFF&quot;,&quot;#2BB6A3&quot;,&quot;#F2795B&quot;,&quot;#9B8CFF&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Marca&quot;}}">
+const TODAY = new Date(2026, 10, 26, 15, 40);
+const NOW_H = 15 + 40 / 60, H0 = 8, H1 = 22, HH = 40, MAXH = 20;
+const NETS = {
+  ig: { name: 'Instagram', icon: 'photo_camera', bg: 'linear-gradient(135deg,#F9B233,#E1306C 55%,#8A3AB9)', ring: 'none' },
+  tt: { name: 'TikTok', icon: 'music_note', bg: '#000000', ring: 'inset 0 0 0 1px #3a3a3a' },
+  yt: { name: 'YouTube', icon: 'play_arrow', bg: '#FF3B30', ring: 'none' },
+  fb: { name: 'Facebook', icon: 'thumb_up', bg: '#1877F2', ring: 'none' }
+};
+const LOGO_PATHS = {"facebook":"M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z","instagram":"M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077","tiktok":"M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z","youtube":"M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"};
+const LOGO_FILL = { instagram: '#E1306C', tiktok: '#22D3E6', youtube: '#FF3B30', facebook: '#1877F2' };
+const NET_KEY = { ig: 'instagram', tt: 'tiktok', yt: 'youtube', fb: 'facebook' };
+const ST = {
+  publicado: ['Publicado', '#3DD9A8', 'rgba(61,217,168,.14)', 'check_circle'],
+  programado: ['Programado', '#5EB8FF', 'rgba(94,184,255,.14)', 'schedule'],
+  poraprobar: ['Por aprobar', '#F5A524', 'rgba(245,165,36,.14)', 'pending_actions'],
+  aprobada: ['Aprobado', '#3DD9A8', 'rgba(61,217,168,.14)', 'lock'],
+  publicando: ['Publicando…', '#5EB8FF', 'rgba(94,184,255,.14)', 'schedule'],
+  fallida: ['No se pudo publicar', '#F5A524', 'rgba(245,165,36,.14)', 'replay']
+};
+// estado de la pieza en el motor (A23)
+const EST = { poraprobar: 'por_aprobar', aprobada: 'aprobada', programado: 'programada', publicando: 'publicando', publicado: 'publicada', fallida: 'fallida' };
+const PILL_S = { poraprobar: 'Aprobar', programado: 'Program.', publicado: 'Publicado', aprobada: 'Aprobado', publicando: 'Publicando', fallida: 'No se pudo' };
+const PILL_C = { poraprobar: 'Aprobar', programado: 'Listo', publicado: 'Publicado', aprobada: 'Aprobado', publicando: 'Publicando', fallida: 'No se pudo' };
+const DT = window.__coDatos;
+const DOW = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'], DOWF = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const fmtH = (h) => { const hh = Math.floor(h), mm = Math.round((h - hh) * 60); return `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh >= 12 ? 'pm' : 'am'}`; };
+const dow = (d) => (d.getDay() + 6) % 7;
+const addD = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const monday = (d) => addD(d, -dow(d));
+const same = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+const pDate = (p) => new Date(p.y, p.m, p.d);
+const pWhen = (p) => new Date(p.y, p.m, p.d, Math.floor(p.h), Math.round((p.h % 1) * 60));
+const HUES = [35, 205, 285, 165, 15, 250, 120];
+const stripes = (i) => `radial-gradient(70% 55% at 22% 6%, oklch(0.33 0.045 ${HUES[i % 7]}), transparent 72%), radial-gradient(60% 45% at 85% 92%, oklch(0.28 0.045 ${HUES[i % 7]}), transparent 70%), linear-gradient(160deg, #1F1F1F, #141414)`;
+const TITLES = ['Mito: el blanqueamiento daña el esmalte', '3 hábitos para una sonrisa sana', 'Un día en el consultorio', 'Caso real: la sonrisa de Ana', '¿Duele el blanqueamiento?', 'Tu sonrisa es tuya', 'Antes y después en 15 s', 'Lo que nadie te dice del hilo dental'];
+const KINDS = ['Reel', 'Carrusel', 'Reel', 'Historia', 'Estática', 'Reel', 'Carrusel'];
+const NETSEQ = ['ig', 'fb', 'tt', 'yt', 'ig', 'tt', 'fb'];
+const PAST = [1, 1, 2, 1, 2, 1, 0], FUT = [2, 1, 2, 1, 3, 3, 2];
+const SL = { 1: [19], 2: [12.5, 19], 3: [9, 12.5, 19] };
+let SEQ = 0;
+const HABITOS = '3 hábitos para una sonrisa sana';
+function piece(y, m, d, h, st) {
+  const i = SEQ++; let t = TITLES[i % TITLES.length]; if (t === HABITOS) t = TITLES[(i + 2) % TITLES.length];
+  return { id: 'p' + i, i, y, m, d, h, st, cuenta: '@dralaura', url: null, error: null, net: NETSEQ[i % 7], kind: KINDS[i % 7], title: t, cap: `${t} 😁 Escríbeme SONRISA y te cuento cómo empezar. #sonrisa #odontologia #dralaura`, likes: 300 + (i * 137) % 1500, saves: 40 + (i * 53) % 300, shares: 20 + (i * 71) % 260 };
+}
+function genMonth(y, m, fill) {
+  const out = [], days = new Date(y, m + 1, 0).getDate();
+  for (let d = 1; d <= days; d++) {
+    const date = new Date(y, m, d);
+    if (!fill && y === 2026 && m === 11 && d > 6) break;
+    const past = date < new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate());
+    if (fill && past) continue;
+    let n = (past ? PAST : FUT)[dow(date)];
+    if (same(date, TODAY)) n = 2;
+    (SL[n] || []).forEach(h => { const p = piece(y, m, d, h, 'programado'); p.st = pWhen(p) < TODAY ? 'publicado' : 'programado'; p.win = p.st === 'publicado' && (p.saves > 270 || p.i % 9 === 4); out.push(p); });
+  }
+  return out;
+}
+function initial() {
+  SEQ = 0;
+  const all = [...genMonth(2026, 9), ...genMonth(2026, 10), ...genMonth(2026, 11)];
+  const fut = all.filter(p => p.m === 10 && pWhen(p) > TODAY).sort((a, b) => pWhen(a) - pWhen(b));
+  [1, 4, 7].forEach(k => { if (fut[k]) fut[k].st = 'poraprobar'; });
+  // un solo dato para «3 hábitos»: hoy (jueves 26) 7:00 pm, TikTok, carrusel; el mismo de la Bandeja, la Vista previa y el Director
+  const p2 = DT.pieza(2), f2 = new Date(p2.fechaHora), hy = all.find(p => p.y === f2.getFullYear() && p.m === f2.getMonth() && p.d === f2.getDate() && p.h === f2.getHours() + f2.getMinutes() / 60);
+  const slot = (d, h) => all.find(p => p.y === 2026 && p.m === 10 && p.d === d && p.h === h);
+  // una pieza de ejemplo en cada estado (A23): aprobada (bloqueada), publicando y fallida; las demás ya son por aprobar, programada y publicada
+  const pa = slot(28, 9), pp = slot(28, 12.5), pf = slot(25, 19);
+  if (pa) { pa.id = 'pa'; pa.net = 'ig'; pa.st = 'aprobada'; }
+  if (pp) { pp.id = 'pp'; pp.net = 'tt'; pp.st = 'publicando'; }
+  if (pf) { pf.id = 'pf'; pf.net = 'ig'; pf.st = 'fallida'; pf.error = 'Instagram cerró tu sesión. Vuelve a entrar y lo reintentamos'; } // PROPUESTA
+  if (hy) { hy.title = HABITOS; hy.net = Object.keys(NET_KEY).find(k => NET_KEY[k] === p2.red) || 'tt'; hy.cuenta = p2.cuenta; hy.kind = 'Carrusel'; hy.cap = `${HABITOS} 😁 Escríbeme SONRISA y te cuento cómo empezar. #sonrisa #odontologia #dralaura`; hy.st = 'poraprobar'; }
+  return all;
+}
+
+class Component extends DCLogic {
+  ensureRO() {
+    const el = this.rootRef.current; if (!el || this.roEl === el) return;
+    if (!this.ro) this.ro = new ResizeObserver(() => { const e = this.roEl; if (!e) return; const w = e.clientWidth; if (w > 200 && Math.abs((this.state.bw || 0) - w) > 2) this.setState({ bw: w }); });
+    if (this.roEl) this.ro.unobserve(this.roEl);
+    this.roEl = el; this.ro.observe(el);
+    const w = el.clientWidth; if (w > 200 && Math.abs((this.state.bw || 0) - w) > 2) this.setState({ bw: w });
+  }
+  state = { pieces: initial(), view: 'semana', ws: monday(TODAY), ym: [2026, 10], nets: { ig: true, tt: true, yt: true, fb: true }, sel: null, capOpen: false, res: null, drag: null, lift: null, toast: null, okId: null, wk: 0, w: window.innerWidth, seen: {} };
+  rootRef = React.createRef(); areaRef = React.createRef();
+  timers = []; later(fn, ms) { const t = setTimeout(fn, ms); this.timers.push(t); return t; }
+  isM() { const dev = this.props.device ?? 'auto'; return dev === 'mobile' || (dev !== 'desktop' && this.state.w < 760); }
+  colW() { const bw = this.state.bw || (this.props.device === 'mobile' ? 360 : window.innerWidth); return (bw - 52) / 7; }
+  useList() { return this.isM() || this.colW() < 112; }
+
+  componentDidMount() {
+    this.onR = () => this.setState({ w: window.innerWidth }); window.addEventListener('resize', this.onR);
+    this.io = new IntersectionObserver((es) => { const add = {}; es.forEach(e => { if (e.isIntersecting) { add[e.target.dataset.thumb] = 1; this.io.unobserve(e.target); } }); if (Object.keys(add).length) this.setState(s => ({ seen: { ...s.seen, ...add } })); }, { rootMargin: '150px' });
+    this.observe();
+    this.ensureRO();
+    this.onFill = () => this.fill(); window.addEventListener('co-cal-fill', this.onFill);
+    this.onQ = (e) => { const d = e.detail || e; if (d.type === 'retry') this.retry(d.id); else if (d.type === 'open') this.setState({ sel: { id: d.id }, capOpen: false, res: null }); };
+    window.addEventListener('co-cal-q', this.onQ); (window.__coCalQueue || []).splice(0).forEach(this.onQ);
+    this.onToday = () => this.setState(x => ({ view: 'semana', ws: monday(TODAY), wk: x.wk + 1, sel: null, res: null })); window.addEventListener('co-cal-today', this.onToday);
+    this.onCalEsc = (e) => { const sel = this.state.sel; if (e.key !== 'Escape' || e.defaultPrevented || !sel) return; e.preventDefault(); this.setState({ sel: null, res: null }); const id = sel.id; if (id) setTimeout(() => { const el = document.querySelector('[data-thumb="' + id + '"]'); if (el) el.focus(); }, 60); }; window.addEventListener('keydown', this.onCalEsc);
+    const f = this.props.frame ?? 'live', P = this.state.pieces;
+    const find = (d, h) => P.find(p => p.y === 2026 && p.m === 10 && p.d === d && p.h === h);
+    if (this.props.view === 'mes' || f === 'mes') this.setState({ view: 'mes' });
+    if (f === 'vacio') this.setState({ pieces: [], view: this.props.view === 'mes' ? 'mes' : 'semana' });
+    const mv = find(26, 19), pend = find(27, 9);
+    if (f === 'drag1' && mv) this.setState({ lift: mv.id });
+    if (f === 'drag2' && mv) requestAnimationFrame(() => requestAnimationFrame(() => { const a = this.areaRef.current; if (!a) return; const cw = a.offsetWidth / 7; this.setState({ drag: { id: mv.id, dx: cw * 3, dy: (9 - 19) * HH, col: 6, h: 9 } }); }));
+    if (f === 'drag3' && mv) this.setState(s => ({ pieces: s.pieces.map(p => p.id === mv.id ? { ...p, d: 29, h: 9 } : p), toast: { icon: 'event_available', color: '#3DD9A8', text: 'Movido al domingo 9:00 am' } }));
+    const pubd = find(26, 12.5);
+    if (f === 'publicando') this.setState({ sel: { id: 'pp' }, toast: { icon: 'schedule', color: '#5EB8FF', text: 'Publicando…' } });
+    if (f === 'publicada' && pubd) this.setState({ sel: { id: pubd.id }, toast: { icon: 'check_circle', color: '#3DD9A8', text: 'Publicado ✅ ·', act: { label: 'Ver en ' + NETS[pubd.net].name, fn: () => this.openUrl(pubd.id) } } });
+    if (f === 'fallida') this.setState({ sel: { id: 'pf' }, toast: { icon: 'replay', color: '#F5A524', text: 'No se pudo publicar en Instagram ·', act: { label: 'Reintentar', fn: () => this.retry('pf') } } });
+    if (f === 'ok1' && pend) this.setState({ sel: { id: pend.id } });
+    if (f === 'ok2' && pend) this.setState(s => ({ sel: { id: pend.id }, okId: pend.id, pieces: s.pieces.map(p => p.id === pend.id ? { ...p, st: 'programado' } : p), toast: { icon: 'check_circle', color: '#3DD9A8', text: 'Aprobado. Sale el viernes 9:00 am' } }));
+  }
+  componentDidUpdate() { this.observe(); }
+  componentWillUnmount() { this.ro && this.ro.disconnect(); window.removeEventListener('resize', this.onR); window.removeEventListener('co-cal-fill', this.onFill); window.removeEventListener('co-cal-today', this.onToday); window.removeEventListener('co-cal-q', this.onQ); window.removeEventListener('keydown', this.onCalEsc); this.io && this.io.disconnect(); this.timers.forEach(clearTimeout); }
+  observe() { const r = this.rootRef.current; if (!r || !this.io) return; r.querySelectorAll('[data-thumb]').forEach(el => { const id = el.dataset.thumb; if (el.__obs !== id && !this.state.seen[id]) { el.__obs = id; this.io.observe(el); } }); }
+  persist() { const f = this.props.frame ?? 'live'; return f !== 'live' && f !== 'mes'; }
+  toast(icon, color, text, act) { clearTimeout(this.tt); this.setState({ toast: { icon, color, text, act: act || null } }); if (!this.persist()) this.tt = this.later(() => this.setState({ toast: null }), 3200); }
+  fill() {
+    const [y, m] = this.state.ym;
+    if (this.state.pieces.some(p => p.y === y && p.m === m)) { this.toast('calendar_month', '#5EB8FF', 'Este mes ya tiene contenido'); return; }
+    SEQ = Math.max(SEQ, 1000);
+    const add = genMonth(y, m, true); [1, 5].forEach(k => { if (add[k]) add[k].st = 'poraprobar'; });
+    this.setState(s => ({ pieces: [...s.pieces, ...add], wk: s.wk + 1 }));
+    this.toast('calendar_month', '#3DD9A8', 'Tu equipo armó tu calendario 📅');
+  }
+  nav(dir) {
+    this.setState(s => {
+      if (s.view === 'semana') { const ws = addD(s.ws, dir * 7), mid = addD(ws, 3); return { ws, ym: [mid.getFullYear(), mid.getMonth()], wk: s.wk + 1, sel: null, res: null }; }
+      let [y, m] = s.ym; m += dir; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; }
+      const first = new Date(y, m, 1), ws = (TODAY.getFullYear() === y && TODAY.getMonth() === m) ? monday(TODAY) : monday(first);
+      return { ym: [y, m], ws, wk: s.wk + 1, sel: null, res: null };
+    });
+  }
+  open(id) { this.setState(s => ({ sel: { id, fromDay: s.sel && s.sel.day ? s.sel.day : null }, capOpen: false, res: null })); }
+  approve(id) {
+    const p = this.state.pieces.find(x => x.id === id); if (!p) return;
+    this.setState(s => ({ okId: id, pieces: s.pieces.map(x => x.id === id ? { ...x, st: 'aprobada' } : x) }));
+    this.toast('check_circle', '#3DD9A8', `Aprobado · sale ${DT.cuandoSale(pWhen(p).getTime())} en ${NETS[p.net].name}`);
+    if (!this.persist()) this.later(() => this.setState(s => s.okId === id ? { okId: null } : null), 1800);
+  }
+  // Publicación (A23): reintentar una pieza que falló y abrir la publicada (url o, si es null, el aviso A15)
+  retry(id) {
+    const p = this.state.pieces.find(x => x.id === id); if (!p) return;
+    this.setState(s => ({ pieces: s.pieces.map(x => x.id === id ? { ...x, st: 'publicando', error: null } : x) }));
+    this.toast('schedule', '#5EB8FF', 'Publicando…'); // PROPUESTA: «Publicando…»
+    if (!this.persist()) this.later(() => { this.setState(s => ({ pieces: s.pieces.map(x => x.id === id ? { ...x, st: 'publicado' } : x) })); const q = NETS[p.net].name; this.toast('check_circle', '#3DD9A8', 'Publicado ✅ ·', { label: 'Ver en ' + q, fn: () => this.openUrl(id) }); }, 1800); // «Publicado ✅ · Ver en <Red>» confirmado
+    if (window.__coAvisos && id === 'pf') window.__coAvisos.set(window.__coAvisos.items.filter(x => !x.fallo));
+  }
+  openUrl(id) {
+    const p = this.state.pieces.find(x => x.id === id); if (!p) return;
+    if (p.url) { window.open(p.url, '_blank', 'noopener'); return; }
+    this.toast('open_in_new', '#FFFFFF', 'En tu plataforma, esto abre tu publicación en ' + NETS[p.net].name);
+  }
+  moveTo(id, date, h) {
+    this.setState(s => ({ res: null, pieces: s.pieces.map(x => x.id === id ? { ...x, y: date.getFullYear(), m: date.getMonth(), d: date.getDate(), h } : x) }));
+    this.toast('event_available', '#3DD9A8', `Movido al ${DOWF[dow(date)]} ${fmtH(h)}`);
+  }
+  target(ds, dx, dy) {
+    const a = this.areaRef.current; if (!a) return { col: ds.col, h: ds.h };
+    const cw = a.offsetWidth / 7, cx = ds.col * cw + dx + cw / 2;
+    const col = Math.max(0, Math.min(6, Math.floor(cx / cw)));
+    const h = Math.max(H0, Math.min(MAXH, Math.round((((ds.h - H0) * HH + dy) / HH + H0) * 2) / 2));
+    return { col, h };
+  }
+  down(e, p, col) {
+    if (this.useList() || e.button > 0) return;
+    const a = this.areaRef.current, sc = a ? a.getBoundingClientRect().width / a.offsetWidth || 1 : 1;
+    this.ds = { id: p.id, x: e.clientX, y: e.clientY, col, h: p.h, pub: p.st === 'publicado', lock: p.st === 'aprobada', pid: e.pointerId, moved: false, sc };
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
+  }
+  move(e) {
+    const ds = this.ds; if (!ds || e.pointerId !== ds.pid) return;
+    const dx = (e.clientX - ds.x) / ds.sc, dy = (e.clientY - ds.y) / ds.sc;
+    if (!ds.moved && Math.hypot(dx, dy) < 5) return;
+    if (ds.lock) { if (!ds.warned) { ds.warned = true; ds.moved = true; this.toast('lock', '#8a8a8a', 'Ya está aprobada. Pide cambios para moverla'); } return; } // PROPUESTA
+    if (ds.pub) { if (!ds.warned) { ds.warned = true; ds.moved = true; this.toast('lock', '#8a8a8a', 'Ya se publicó, no se puede mover'); } return; }
+    ds.moved = true;
+    this.setState({ drag: { id: ds.id, dx, dy, ...this.target(ds, dx, dy) } });
+  }
+  up(e, p) {
+    const ds = this.ds; this.ds = null; if (!ds) return;
+    if (!ds.moved) { this.open(p.id); return; }
+    const dr = this.state.drag; if (!dr || ds.pub || ds.lock) { this.setState({ drag: null }); return; }
+    const date = addD(this.state.ws, dr.col), when = new Date(date.getFullYear(), date.getMonth(), date.getDate(), Math.floor(dr.h), (dr.h % 1) * 60);
+    if (when < TODAY) { this.setState({ drag: null }); this.toast('history', '#F5A524', 'Ese momento ya pasó, elige otro'); return; }
+    if (dr.col === ds.col && dr.h === ds.h) { this.setState({ drag: null }); return; }
+    this.setState({ drag: null }); this.moveTo(ds.id, date, dr.h);
+  }
+
+  pv(p, extra) {
+    const N = NETS[p.net], S = ST[p.st];
+    return { id: p.id, title: p.title, kind: p.kind, time: fmtH(p.h), logoPath: LOGO_PATHS[NET_KEY[p.net] || p.net] || LOGO_PATHS.instagram, logoFill: LOGO_FILL[NET_KEY[p.net] || p.net] || '#E1306C', netIcon: N.icon, netBg: N.bg, netRing: N.ring, netName: N.name, pill: S[0], pillFg: S[1], pillBg: S[2], pillIcon: S[3], pulse: p.st === 'poraprobar' ? 'cal-pulse 2s ease-in-out  3' : 'none', thumbBg: this.state.seen[p.id] ? stripes(p.i) : '#1F1F1F', lineTxt: `${N.name} · ${p.cuenta || '@dralaura'} · ${DT.cuando(pWhen(p).getTime())}`, lineIcon: N.icon, lock: p.st === 'aprobada', isFail: p.st === 'fallida', isBusy: p.st === 'publicando', errTxt: p.error || '', viewLabel: 'Ver en ' + N.name, estado: EST[p.st], isVid: p.kind !== 'Carrusel', isCar: p.kind === 'Carrusel', coverB: p.title === HABITOS ? 'Hábitos' : '', coverBOp: p.title === HABITOS ? 1 : 0, noVid: false, dlSrc: 'demo.mp4', dlName: (p.title || 'video').replace(/[^\w\sáéíóúñ-]/gi, '').trim().replace(/\s+/g, '-').toLowerCase() + '.mp4', vSrc: `demo.mp4#t=${(((p.i || 0) * 5) % 30) + 1}`, poster: `posters/demo-${(((p.i || 0) * 5) % 30) + 1}.jpg`, border: p.st === 'poraprobar' ? 'rgba(245,165,36,.5)' : '#232A38', ...extra };
+  }
+  renderVals() {
+    const s = this.state, p = this.props, frame = p.frame ?? 'live';
+    const m = this.isM(), d = !m, list = this.useList(), cw = this.colW();
+    const compact = cw < 160, tiny = cw < 135;
+    const accent = p.accent ?? '#FFFFFF';
+    const isPanelFrame = frame === 'panel';
+    const vis = s.pieces.filter(x => s.nets[x.net]);
+    const [Y, M] = s.ym;
+    const inMonth = vis.filter(x => x.y === Y && x.m === M);
+    const monthAll = s.pieces.filter(x => x.y === Y && x.m === M);
+    const isWeek = s.view === 'semana';
+    const weekDays = Array.from({ length: 7 }, (_, i) => addD(s.ws, i));
+    const weekAll = s.pieces.filter(x => weekDays.some(dd => same(dd, pDate(x))));
+    const monthEmpty = !isPanelFrame && (isWeek ? weekAll.length === 0 && monthAll.length === 0 : monthAll.length === 0);
+    const animName = s.wk % 2 ? 'cal-in2' : 'cal-in';
+    const anim = (i) => `${animName} .34s cubic-bezier(.2,.8,.2,1) ${Math.min(i, 24) * 30}ms both`;
+    const byTime = (a, b) => pWhen(a) - pWhen(b);
+
+    const summary = [
+      { n: inMonth.filter(x => x.st === 'programado').length, label: 'programados', color: '#5EB8FF' },
+      { n: inMonth.filter(x => x.st === 'poraprobar').length, label: 'por aprobar', color: '#F5A524' },
+      { n: inMonth.filter(x => x.st === 'publicado').length, label: m ? 'publicados' : 'publicados este mes', color: '#3DD9A8' }];
+    const LK = NET_KEY;
+    const netChips = Object.keys(NETS).map(k => ({ ...NETS[k], brand: k === 'yt' ? '#FFFFFF' : NETS[k].bg, logo: LOGO_PATHS[LK[k]], logoFill: k === 'yt' ? '#FF0000' : '#FFFFFF', on: !!s.nets[k], opacity: s.nets[k] ? 1 : .45, bg: s.nets[k] ? '#141414' : 'transparent', border: s.nets[k] ? '#2E3647' : '#232A38', onClick: () => { const n = { ...this.state.nets, [k]: !this.state.nets[k] }; if (!Object.values(n).some(Boolean)) { this.toast('info', '#F5A524', 'Deja al menos una red'); return; } this.setState({ nets: n }); } }));
+    const viewPills = [['semana', 'Semana'], ['mes', 'Mes']].map(([k, label]) => ({ label, bg: s.view === k ? '#FFFFFF' : 'transparent', fg: s.view === k ? '#000000' : '#8a8a8a', onClick: () => this.setState(x => x.view === k ? null : { view: k, wk: x.wk + 1, sel: null, res: null }) }));
+
+    const we = weekDays[6], wsd = weekDays[0];
+    const weekLabel = wsd.getMonth() === we.getMonth() ? `${wsd.getDate()} – ${we.getDate()} ${MES[we.getMonth()].slice(0, 3)}` : `${wsd.getDate()} ${MES[wsd.getMonth()].slice(0, 3)} – ${we.getDate()} ${MES[we.getMonth()].slice(0, 3)}`;
+
+    const dr = s.drag;
+    const cols = weekDays.map((dd, i) => {
+      const today = same(dd, TODAY), past = dd < new Date(2026, 10, 26) && !today, hi = dr && dr.col === i;
+      const n = vis.filter(x => same(pDate(x), dd)).length;
+      return { dow: DOW[i], num: dd.getDate(), isToday: today, left: `calc(${i * 100 / 7}% + 4px)`, width: `calc(${100 / 7}% - 8px)`,
+        bg: hi ? `color-mix(in oklch, ${accent} 12%, #0a0a0a)` : past ? 'rgba(20,20,20,.45)' : '#0a0a0a',
+        border: hi ? `1.5px dashed ${accent}` : today ? `1.5px solid ${accent}` : '1px solid #1F1F1F',
+        hBorder: today ? `1.5px solid ${accent}` : '1px solid #232A38', hBg: today ? `color-mix(in oklch, ${accent} 12%, #141414)` : '#141414',
+        dowFg: today ? accent : '#8a8a8a', numFg: past ? '#8a8a8a' : '#FFFFFF', empty: n === 0 && !dr };
+    });
+    const hours = Array.from({ length: H1 - H0 }, (_, i) => ({ top: (i * HH) + 'px', label: fmtH(H0 + i).replace(':00', '') }));
+    const ti = weekDays.findIndex(dd => same(dd, TODAY));
+    const weekPieces = vis.filter(x => weekDays.some(dd => same(dd, pDate(x)))).sort((a, b) => a.i - b.i);
+    const cards = weekPieces.map((x, k) => {
+      const col = dow(pDate(x)), isD = dr && dr.id === x.id, lifted = s.lift === x.id;
+      return this.pv(x, {
+        left: `calc(${col * 100 / 7}% + 4px)`, width: `calc(${100 / 7}% - 8px)`, top: ((x.h - H0) * HH) + 'px',
+        transform: isD ? `translate(${dr.dx}px, ${dr.dy}px) scale(1.04)` : lifted ? 'translateY(-4px) scale(1.04)' : 'none',
+        transition: isD ? 'none' : 'left .38s cubic-bezier(.2,.8,.2,1), top .38s cubic-bezier(.2,.8,.2,1), transform .38s cubic-bezier(.2,.8,.2,1), box-shadow .2s',
+        z: isD || lifted ? 30 : 2, shadow: isD || lifted ? `0 18px 40px rgba(0,0,0,.55), 0 0 0 2px ${accent}` : '0 4px 12px rgba(0,0,0,.25)',
+        cursor: x.st === 'publicado' ? 'pointer' : isD ? 'grabbing' : 'grab', anim: anim(k),
+        pillShort: PILL_S[x.st], pillText: tiny ? '' : x.st === 'fallida' ? 'No se pudo' : compact ? PILL_C[x.st] : ST[x.st][0], pillFull: ST[x.st][0],
+        isDragging: !!isD, dragLabel: isD ? `→ ${DOW[dr.col]} ${fmtH(dr.h)}` : '', isOk: s.okId === x.id,
+        aria: `${x.title}, ${DOWF[col]} ${fmtH(x.h)}${x.st === 'fallida' ? ', ' + ST.fallida[0] : ''}`,
+        onKey: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.open(x.id); } }, onDown: (e) => this.down(e, x, col), onMove: (e) => this.move(e), onUp: (e) => this.up(e, x), onCancel: () => { this.ds = null; this.setState({ drag: null }); }
+      });
+    });
+
+    const dayItems = (dd, a0 = 0) => vis.filter(x => same(pDate(x), dd)).sort(byTime).map((x, k) => this.pv(x, { anim: anim(a0 + k), onOpen: () => this.open(x.id) }));
+    let ac = 0;
+    const mDays = weekDays.map((dd, i) => { const items = dayItems(dd, ac); ac += items.length + 1; return { title: `${DOW[i]} ${dd.getDate()}`, isToday: same(dd, TODAY), titleFg: same(dd, TODAY) ? accent : '#FFFFFF', items, empty: items.length === 0, count: items.length ? `${items.length} ${items.length === 1 ? 'pieza' : 'piezas'}` : '' }; });
+
+    const first = new Date(Y, M, 1), start = monday(first), last = new Date(Y, M + 1, 0);
+    const nCells = Math.ceil((dow(first) + last.getDate()) / 7) * 7;
+    const selDay = s.sel && s.sel.day;
+    const cells = Array.from({ length: nCells }, (_, i) => {
+      const dd = addD(start, i), out = dd.getMonth() !== M, today = same(dd, TODAY), list = out ? [] : vis.filter(x => same(pDate(x), dd)).sort(byTime);
+      const key = `${dd.getFullYear()}-${dd.getMonth()}-${dd.getDate()}`, act = selDay === key;
+      return { num: out ? '' : dd.getDate(), out, count: list.length, showCount: false, dots: list.map(x => ({ c: ST[x.st][1] })), hasThumb: d && list.length > 0, thumbBg: list[0] ? stripes(list[0].i) : 'none', poster: list[0] ? `posters/demo-${(((list[0].i || 0) * 5) % 30) + 1}.jpg` : '', more: '+' + (list.length - 1), hasMore: d && list.length > 1,
+        bg: out ? 'transparent' : act ? `color-mix(in oklch, ${accent} 12%, #141414)` : '#141414', border: out ? '1px solid transparent' : act ? `1.5px solid ${accent}` : '1px solid #232A38',
+        opacity: out ? 0 : 1, cursor: out ? 'default' : 'pointer', numBg: today ? accent : 'transparent', numFg: today ? '#000000' : '#FFFFFF',
+        anim: out ? 'none' : anim(i), aria: out ? '' : `${dd.getDate()} de ${MES[M]}, ${list.length} piezas`,
+        onClick: () => !out && this.setState({ sel: { day: key }, res: null }) };
+    });
+
+    let dayPanel = null;
+    if (selDay && !s.sel.id) { const [yy, mm, dd0] = selDay.split('-').map(Number); const dd = new Date(yy, mm, dd0); const items = dayItems(dd); dayPanel = { title: `${cap(DOWF[dow(dd)])} ${dd0} de ${MES[mm]}`, items, empty: items.length === 0 }; }
+
+    const detailOf = (x, opts = {}) => {
+      const dd = pDate(x), pub = x.st === 'publicado';
+      const fmt = (n) => n.toLocaleString('es-CO');
+      return this.pv(x, {
+        date: `${cap(DOW[dow(dd)])} ${dd.getDate()} ${MES[dd.getMonth()].slice(0, 3)}`,
+        cap: x.cap, capWs: s.capOpen && !opts.static ? 'normal' : 'nowrap', capBtn: s.capOpen && !opts.static ? 'ver menos' : 'ver todo',
+        isPub: pub, isPend: x.st === 'poraprobar', canEdit: !pub && x.st !== 'publicando' && x.st !== 'fallida', canRes: x.st !== 'aprobada', editCols: x.st === 'aprobada' ? '1fr' : '1fr 1fr', onRetry: () => this.retry(x.id), onView: () => this.openUrl(x.id), win: !!x.win, isOk: s.okId === x.id,
+        stats: [{ icon: 'favorite', color: '#F2795B', n: fmt(x.likes), label: 'me gusta' }, { icon: 'bookmark', color: accent, n: fmt(x.saves), label: 'guardados' }, { icon: 'share', color: '#5EB8FF', n: fmt(x.shares), label: 'compartidos' }],
+        hasBack: !!(s.sel && s.sel.fromDay) && !opts.static, onBack: () => this.setState(st => ({ sel: { day: st.sel.fromDay }, res: null })),
+        closable: !opts.static, hasCaption: !!opts.caption, caption: opts.caption || '',
+        resOpen: !!s.res && !opts.static, resBorder: s.res && !opts.static ? accent : '#232A38',
+        onApprove: () => this.approve(x.id), onRes: () => this.setState(st => ({ res: st.res ? null : { day: null, h: null } })),
+        onChanges: () => { this.setState({ sel: null, res: null }); this.toast('movie', '#F5A524', 'Tu equipo ya está en eso 🎬'); },
+        onRemove: () => { this.setState(st => ({ sel: null, res: null, pieces: st.pieces.filter(y => y.id !== x.id) })); this.toast('delete', '#F2795B', 'Quitado del calendario'); }
+      });
+    };
+    let details = [];
+    const selPiece = s.sel && s.sel.id && s.pieces.find(x => x.id === s.sel.id);
+    if (isPanelFrame) {
+      const P = s.pieces, pick = (st) => P.find(x => x.st === st && x.m === 10 && (st !== 'publicado' || x.win));
+      details = [[pick('poraprobar'), 'Por aprobar'], [pick('programado'), 'Programada'], [pick('publicado'), 'Publicada']].filter(([x]) => x).map(([x, c]) => detailOf(x, { static: true, caption: c }));
+    } else if (selPiece) details = [detailOf(selPiece)];
+
+    let resDays = [], resTimes = [], resLabel = 'Elige día y hora';
+    if (s.res && selPiece) {
+      const base = new Date(2026, 10, 26);
+      resDays = Array.from({ length: 7 }, (_, i) => { const dd = addD(base, i), on = s.res.day === i; return { label: i === 0 ? 'Hoy' : `${DOW[dow(dd)]} ${dd.getDate()}`, bg: on ? accent : 'transparent', fg: on ? '#000000' : '#FFFFFF', border: on ? accent : '#2E3647', onClick: () => this.setState(st => ({ res: { ...st.res, day: i, h: st.res.h != null && i === 0 && st.res.h < NOW_H ? null : st.res.h } })) }; });
+      resTimes = [9, 12.5, 19].map(h => { const off = s.res.day === 0 && h < NOW_H, on = s.res.h === h; return { label: fmtH(h), off, opacity: off ? .35 : 1, bg: on ? accent : 'transparent', fg: on ? '#000000' : '#FFFFFF', border: on ? accent : '#2E3647', onClick: () => !off && this.setState(st => ({ res: { ...st.res, h } })) }; });
+      if (s.res.day != null && s.res.h != null) { const dd = addD(base, s.res.day); resLabel = `Mover al ${DOWF[dow(dd)]} ${fmtH(s.res.h)}`; }
+    }
+
+    const hasDayList = !!dayPanel && !isPanelFrame;
+    const hasPanel = isPanelFrame || details.length > 0 || hasDayList;
+    const L = {
+      h2: m ? '28px' : '36px', labelMin: m ? '140px' : '180px',
+      sumGap: m ? '8px' : '12px', sumPad: m ? '12px' : '14px 18px', sumNum: m ? '30px' : '40px', sumLabel: m ? '12px' : '14px',
+      gridH: ((H1 - H0) * HH) + 'px',
+      mGap: m ? '4px' : '8px', cellH: m ? '58px' : '104px', cellPad: m ? '6px 4px' : '10px', cellAlign: m ? 'center' : 'stretch',
+      numBox: m ? '26px' : '30px', numSize: m ? '15px' : '18px', dot: m ? '6px' : '9px', dotGap: m ? '3px' : '4px', dotJustify: m ? 'center' : 'flex-start',
+      pPos: isPanelFrame ? 'static' : m ? 'sticky' : 'absolute', pTop: isPanelFrame ? 'auto' : m ? 'auto' : '0', pBottom: m && !isPanelFrame ? '0' : 'auto',
+      pW: isPanelFrame ? 'auto' : m ? 'auto' : '400px', pMax: isPanelFrame ? 'none' : m ? '560px' : '100%', pDir: isPanelFrame ? 'row' : 'column', pMt: m && !isPanelFrame ? '16px' : '0',
+      pAnim: isPanelFrame ? 'none' : m ? 'cal-sheet .3s cubic-bezier(.2,.8,.2,1)' : 'cal-side .3s cubic-bezier(.2,.8,.2,1)',
+      pRadius: m && !isPanelFrame ? '20px 20px 0 0' : '20px', dFlex: isPanelFrame ? '0 0 auto' : '1', dW: isPanelFrame ? '380px' : 'auto',
+      prevW: m ? '150px' : '190px',
+      thumbDisp: tiny ? 'none' : 'block', thumbW: compact ? '28px' : '36px', thumbH: compact ? '50px' : '64px', compactNet: tiny ? 'flex' : 'none', showPill: !tiny, pillPad: tiny ? '0' : '2px 8px', pillDot: tiny ? 'inline-block' : 'none', pillW: tiny ? '10px' : 'auto', pillH: tiny ? '10px' : 'auto', timeSize: compact ? '13px' : '14px'
+    };
+    return {
+      rootRef: this.rootRef, areaRef: this.areaRef, accent, L,
+      showTop: !isPanelFrame, isWeek, monthLabel: `${cap(MES[M])} ${Y}`, weekLabel, prev: () => this.nav(-1), next: () => this.nav(1),
+      viewPills, summary, netChips, monthEmpty,
+      showWeekGrid: !isPanelFrame && !monthEmpty && isWeek && !list, showWeekList: !isPanelFrame && !monthEmpty && isWeek && list, showMonth: !isPanelFrame && !monthEmpty && !isWeek,
+      cols, hours, cards, hasNow: ti >= 0, now: ti >= 0 ? { left: `calc(${ti * 100 / 7}% + 4px)`, width: `calc(${100 / 7}% - 8px)`, top: ((NOW_H - H0) * HH) + 'px', label: fmtH(NOW_H) } : {},
+      mDays, dowHead: DOW.map(t => ({ t: m ? t.slice(0, 1) : t })), cells,
+      hasPanel, hasDayList, day: dayPanel || {}, details, closePanel: () => this.setState({ sel: null, res: null }),
+      toggleCap: () => this.setState(x => ({ capOpen: !x.capOpen })),
+      resDays, resTimes, resLabel,
+      applyRes: () => { const r = this.state.res; if (!r || r.day == null || r.h == null || !selPiece) return; this.moveTo(selPiece.id, addD(new Date(2026, 10, 26), r.day), r.h); },
+      askDirector: () => window.dispatchEvent(new CustomEvent('co-focus-chat', { detail: { text: 'Arma mi calendario del mes' } })),
+      hasToast: !!s.toast, toast: s.toast ? { ...s.toast, bg: `color-mix(in oklch, ${s.toast.color} 18%, transparent)`, hasAct: !!s.toast.act, actLabel: s.toast.act ? s.toast.act.label : '', onAct: s.toast.act ? s.toast.act.fn : null } : {}
+    };
+  }
+}
+</script>
+</body>
+</html>

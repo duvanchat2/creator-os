@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..600,0..1,-25..0&display=block">
+<style>
+html,body{margin:0;font-family:'Inter',system-ui,sans-serif;background:#000000}
+button,input{font-family:inherit;color:inherit}
+a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
+@keyframes av-rows{from{grid-template-rows:0fr;opacity:0}to{grid-template-rows:1fr;opacity:1}}
+@keyframes av-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes av-open{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes av-pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes av-dot{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes av-typing{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-3px);opacity:1}}
+@media (prefers-reduced-motion: reduce){*{animation-duration:120ms!important;animation-iteration-count:1!important;animation-delay:0ms!important;transition-duration:120ms!important}@keyframes av-in{from{opacity:0}to{opacity:1}}@keyframes av-open{from{opacity:0}to{opacity:1}}@keyframes av-pop{from{opacity:0}to{opacity:1}}@keyframes av-rows{from{grid-template-rows:1fr;opacity:0}to{grid-template-rows:1fr;opacity:1}}}
+::selection{background:color-mix(in srgb, var(--acc,#FFFFFF) 32%, transparent);color:#FFFFFF}
+*{caret-color:var(--acc,#FFFFFF);scrollbar-width:thin;scrollbar-color:#2E3647 transparent}
+</style>
+<script src="datos-demo.js"></script>
+<script src="avisos-store.js"></script>
+</helmet>
+<div style="--acc: {{ accent }}; display:flex; flex-direction:column; gap:16px; color:#FFFFFF; font-family:'Inter',system-ui,sans-serif; font-size:16px; min-width:0">
+  <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap">
+    <div style="display:flex; gap:4px; padding:4px; background:#141414; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); border-radius:999px; overflow-x:auto; max-width:100%">
+      <sc-for list="{{ filters }}" as="f" hint-placeholder-count="3">
+        <button onClick="{{ f.onClick }}" style="height:40px; flex:none; padding:0 14px; border:0; border-radius:999px; background:{{ f.bg }}; color:{{ f.fg }}; font-weight:700; font-size:14px; cursor:pointer; white-space:nowrap; display:flex; align-items:center; gap:6px; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">{{ f.label }}<span style="font-family:'Inter',system-ui,sans-serif; font-size:12px; opacity:.75">{{ f.count }}</span></button>
+      </sc-for>
+    </div>
+    <div style="flex:1"></div>
+    <button onClick="{{ readAll }}" style="height:40px; padding:0 14px; border:0; border-radius:999px; background:transparent; color:#8a8a8a; font-weight:600; font-size:14px; cursor:pointer; display:flex; align-items:center; gap:6px; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.05);color:#FFFFFF" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">done_all</span>Marcar todo como leído</button>
+  </div>
+
+  <div style="display:flex; flex-direction:column; gap:10px">
+    <sc-for list="{{ items }}" as="it" hint-placeholder-count="5">
+      <div style="display:grid; animation:{{ it.rowAnim }}"><div style="min-height:0; overflow:hidden"><article style="border-radius:24px; background:#141414; border:1px solid {{ it.border }}; overflow:hidden; transition:border-color .2s; animation:{{ it.anim }}" style-hover="background:rgba(255,255,255,.05)">
+        <button onClick="{{ it.onToggle }}" aria-expanded="{{ it.open }}" style="width:100%; display:flex; align-items:center; gap:12px; padding:14px 16px; border:0; background:transparent; cursor:pointer; text-align:left; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:#141414" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">
+          <span style="position:relative; width:44px; height:44px; flex:none; border-radius:50%; background:{{ it.iconBg }}; color:{{ it.color }}; display:flex; align-items:center; justify-content:center">
+            <span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">{{ it.icon }}</span>
+            <sc-if value="{{ it.unread }}"><span style="position:absolute; top:0; right:0; width:12px; height:12px; border-radius:50%; background:#F2545B; border:2px solid #141414; animation:av-dot 2s ease-in-out infinite"></span></sc-if>
+          </span>
+          <span style="flex:1; min-width:0; display:flex; flex-direction:column; gap:3px">
+            <span style="font-weight:{{ it.weight }}; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ it.title }}</span>
+            <span style="font-size:14px; color:#8a8a8a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ it.who }} · {{ it.time }}</span>
+          </span>
+          <sc-if value="{{ it.hasStatus }}"><span style="flex:none; display:flex; align-items:center; gap:6px; padding:4px 10px 4px 8px; border-radius:999px; background:{{ it.statusBg }}; color:{{ it.statusFg }}; font-size:12px; font-weight:700; white-space:nowrap; animation:av-pop 220ms cubic-bezier(.2,.8,.2,1)"><span style="font-family:'Material Symbols Rounded'; font-size:16px; width:16px; height:16px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">{{ it.statusIcon }}</span>{{ it.statusText }}</span></sc-if>
+          <sc-if value="{{ it.needsAnswer }}"><span style="flex:none; display:flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.10); color:#FFFFFF; font-size:12px; font-weight:600; white-space:nowrap"><span style="width:6px; height:6px; flex:none; border-radius:50%; background:#F5A524"></span>{{ it.askLabel }}</span></sc-if>
+          <span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; flex:none; overflow:hidden; line-height:1; color:#8a8a8a; transform:rotate({{ it.rot }}); transition:transform .25s cubic-bezier(.2,.8,.2,1); font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">expand_more</span>
+        </button>
+
+        <sc-if value="{{ it.open }}">
+          <div style="display:grid; grid-template-columns:{{ L.cols }}; gap:16px; padding:0 16px 16px; animation:av-open .25s cubic-bezier(.2,.8,.2,1)">
+            <div style="min-width:0; display:flex; flex-direction:column; gap:14px; padding-top:4px">
+              <p style="margin:0; font-size:16px; line-height:1.5; color:#a6a6a6; text-wrap:pretty">{{ it.detail }}</p>
+              <sc-if value="{{ it.hasPreview }}">
+                <div style="display:flex; gap:14px; align-items:flex-start">
+                  <div style="position:relative; width:{{ L.prevW }}; aspect-ratio:9 / 16; flex:none; border-radius:12px; overflow:hidden; background:{{ it.thumb }}; box-shadow:0 0 0 1px #262626">
+                    <span style="position:absolute; top:8px; left:8px; padding:3px 8px; border-radius:999px; background:rgba(0,0,0,.78); font-size:12px; font-weight:700">{{ it.kind }}</span>
+                    <span style="position:absolute; left:50%; top:46%; transform:translate(-50%,-50%); width:44px; height:44px; border-radius:50%; background:rgba(244,241,234,.9); color:#000000; display:flex; align-items:center; justify-content:center"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">play_arrow</span></span>
+                    <span style="position:absolute; right:8px; bottom:8px; padding:2px 6px; border-radius:8px; background:rgba(0,0,0,.78); font-family:'Inter',system-ui,sans-serif; font-size:12px">{{ it.len }}</span>
+                  </div>
+                  <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:8px">
+                    <span style="font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:600;  color:#8a8a8a">Qué hizo tu equipo</span>
+                    <sc-for list="{{ it.steps }}" as="st" hint-placeholder-count="3">
+                      <span style="display:flex; align-items:center; gap:8px; font-size:14px"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; flex:none; overflow:hidden; line-height:1; color:#3DD9A8; font-variation-settings:'FILL' 1,'wght' 400,'GRAD' -25,'opsz' 20">check_circle</span>{{ st.t }}</span>
+                    </sc-for>
+                    <span style="display:flex; align-items:center; gap:8px; font-size:14px; color:#8a8a8a"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; flex:none; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">schedule</span>{{ it.when }}</span>
+                  </div>
+                </div>
+              </sc-if>
+              <sc-if value="{{ it.hasFacts }}">
+                <div style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px">
+                  <sc-for list="{{ it.facts }}" as="fc" hint-placeholder-count="3">
+                    <div style="display:flex; flex-direction:column; gap:2px; padding:10px 12px; border-radius:12px; background:#000000; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); min-width:0"><span style="font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:20px; line-height:1">{{ fc.n }}</span><span style="font-size:12px; color:#8a8a8a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ fc.l }}</span></div>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <sc-if value="{{ it.canDecide }}">
+                <div style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px">
+                  <button onClick="{{ it.onApprove }}" style="height:48px; border:0; border-radius:20px; background:#3DD9A8; color:#000000; font-weight:700; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">check</span>Aprobar</button>
+                  <button onClick="{{ it.onChanges }}" style="height:48px; border:0; border-radius:20px; background:rgba(255,255,255,.10); font-weight:700; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.16)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">edit</span>Cambios</button>
+                  <button onClick="{{ it.onReject }}" style="height:48px; border:1px solid rgba(242,84,91,.45); border-radius:999px; background:transparent; color:#FF8A90; font-weight:700; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(242,84,91,.1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">close</span>Rechazar</button>
+                </div>
+              </sc-if>
+              <sc-if value="{{ it.hasLink }}">
+                <button onClick="{{ it.onLink }}" style="align-self:flex-start; height:48px; padding:0 20px; border:0; border-radius:999px; background:{{ it.linkBg }}; color:#000000; font-weight:700; font-size:16px; cursor:pointer; display:flex; align-items:center; gap:8px; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">{{ it.linkIcon }}</span>{{ it.linkText }}</button>
+              </sc-if>
+            </div>
+
+            <div style="min-width:0; display:flex; flex-direction:column; border-radius:16px; background:#000000; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); overflow:hidden">
+              <div style="display:flex; align-items:center; gap:10px; padding:10px 12px; border-bottom:1px solid #1F1F1F">
+                <span style="width:30px; height:30px; border-radius:50%; background:var(--acc,#FFFFFF); color:#000000; display:flex; align-items:center; justify-content:center; font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:16px">D</span>
+                <span style="font-weight:700; font-size:14px">Responder a tu Director</span>
+                <span style="width:8px; height:8px; border-radius:50%; background:#3DD9A8"></span>
+              </div>
+              <div ref="{{ it.threadRef }}" role="log" aria-live="polite" aria-label="Conversación con tu Director" style="flex:1; min-height:120px; max-height:240px; overflow:auto; display:flex; flex-direction:column; gap:8px; padding:12px">
+                <sc-for list="{{ it.thread }}" as="msg" hint-placeholder-count="1">
+                  <div style="align-self:{{ msg.align }}; max-width:88%; padding:9px 13px; border-radius:16px; background:{{ msg.bg }}; color:{{ msg.fg }}; font-size:14px; line-height:1.4; animation:av-pop 220ms cubic-bezier(.2,.8,.2,1)">{{ msg.text }}</div>
+                </sc-for>
+                <sc-if value="{{ it.typing }}">
+                  <div style="align-self:flex-start; display:flex; gap:4px; padding:12px 14px; border-radius:16px; background:#1F1F1F">
+                    <span style="width:6px; height:6px; border-radius:50%; background:#8a8a8a; animation:av-typing 1s ease-in-out infinite"></span><span style="width:6px; height:6px; border-radius:50%; background:#8a8a8a; animation:av-typing 1s .15s ease-in-out infinite"></span><span style="width:6px; height:6px; border-radius:50%; background:#8a8a8a; animation:av-typing 1s .3s ease-in-out infinite"></span>
+                  </div>
+                </sc-if>
+              </div>
+              <sc-if value="{{ it.hasQuick }}">
+                <div style="display:flex; gap:6px; flex-wrap:wrap; padding:0 12px 10px">
+                  <sc-for list="{{ it.quick }}" as="q" hint-placeholder-count="3">
+                    <button onClick="{{ q.onClick }}" style="min-height:36px; padding:0 12px; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.16); border-radius:999px; background:transparent; font-size:14px; font-weight:600; cursor:pointer; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.05)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">{{ q.t }}</button>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <div style="display:flex; gap:6px; padding:8px; border-top:1px solid #1F1F1F">
+                <input data-av-input="{{ it.avId }}" value="{{ it.draft }}" onChange="{{ it.onDraft }}" onKeyDown="{{ it.onKey }}" placeholder="{{ it.placeholder }}" aria-label="Respuesta" style="flex:1; min-width:0; height:44px; padding:0 14px; border-radius:999px; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); background:#141414; font-size:16px" style-focus-visible=" box-shadow:inset 0 0 0 2px #fff; border-radius:12px">
+                <button onClick="{{ it.onSend }}" aria-label="Enviar" aria-disabled="{{ it.sendDis }}" style="opacity:{{ it.sendOp }}; width:44px; height:44px; flex:none; border:0; border-radius:50%; background:#FFFFFF; color:#000000; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)" style-hover="background:#e6e6e6"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">send</span></button>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+      </article></div></div>
+    </sc-for>
+    <sc-if value="{{ empty }}">
+      <div style="display:flex; flex-direction:column; align-items:center; gap:12px; padding:48px 16px; border:1px dashed rgba(255,255,255,.16); border-radius:16px; text-align:center; color:#8a8a8a">
+        <span aria-hidden="true" style="position:relative; width:168px; height:140px; display:block"><span style="position:absolute; left:56px; top:4px; width:96px; height:120px; border-radius:12px; transform:rotate(3deg); z-index:1; overflow:hidden; background:radial-gradient(70% 55% at 30% 0%, color-mix(in srgb, var(--acc,#FFFFFF) 10%, transparent), transparent 72%), #141414; border:0; display:flex; align-items:center; justify-content:center; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)"><span style="position:absolute; inset:0; background-image:none; background-size:160px 160px; mix-blend-mode:soft-light; opacity:0"></span></span><span style="position:absolute; left:36px; top:10px; width:96px; height:120px; border-radius:12px; transform:rotate(-1deg); z-index:2; overflow:hidden; background:radial-gradient(70% 55% at 30% 0%, color-mix(in srgb, var(--acc,#FFFFFF) 10%, transparent), transparent 72%), #141414; border:0; display:flex; align-items:center; justify-content:center; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)"><span style="position:absolute; inset:0; background-image:none; background-size:160px 160px; mix-blend-mode:soft-light; opacity:0"></span></span><span style="position:absolute; left:16px; top:16px; width:96px; height:120px; border-radius:12px; transform:rotate(-4deg); z-index:3; overflow:hidden; background:radial-gradient(70% 55% at 30% 0%, color-mix(in srgb, var(--acc,#FFFFFF) 10%, transparent), transparent 72%), #141414; border:0; display:flex; align-items:center; justify-content:center; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)"><span style="position:absolute; inset:0; background-image:none; background-size:160px 160px; mix-blend-mode:soft-light; opacity:0"></span><span style="position:relative; font-family:'Material Symbols Rounded'; font-size:40px; width:40px; height:40px; overflow:hidden; line-height:1; color:#a6a6a6; font-variation-settings:'FILL' 0,'wght' 300,'GRAD' -25,'opsz' 40">notifications</span></span></span>
+        <span style="font-size:20px; font-weight:700; color:#FFFFFF">Estás al día</span>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1100,&quot;height&quot;:900},&quot;frame&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;live&quot;,&quot;options&quot;:[&quot;live&quot;,&quot;abierto&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Vista&quot;},&quot;device&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;auto&quot;,&quot;options&quot;:[&quot;auto&quot;,&quot;desktop&quot;,&quot;mobile&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Vista&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#FFFFFF&quot;,&quot;options&quot;:[&quot;#FFFFFF&quot;,&quot;#2BB6A3&quot;,&quot;#F2795B&quot;,&quot;#9B8CFF&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Marca&quot;},&quot;pending&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;}}">
+const HUES = [35, 205, 285, 165, 15];
+const stripes = (i) => `repeating-linear-gradient(135deg, oklch(0.33 0.045 ${HUES[i % 5]}) 0 8px, oklch(0.28 0.045 ${HUES[i % 5]}) 8px 16px)`;
+const Dt = window.__coDatos, W = (id) => { const p = Dt && Dt.pieza(id); return p ? 'Si lo apruebas, sale ' + Dt.cuandoSale(p.fechaHora) : ''; }, NET = (id) => { const p = Dt && Dt.pieza(id); return p && Dt.RED[p.red] ? Dt.RED[p.red].nombre : ''; };
+const SEED = () => [
+  { id: 'a1', type: 'aprobar', piece: 1, icon: 'pending_actions', color: '#F5A524', title: 'Listo para aprobar: Mito: el blanqueamiento daña el esmalte', who: 'Editor de video', time: 'Hace 10 min', kind: 'Reel', len: '0:32', when: W(1), net: NET(1), detail: 'Tu reel está listo. Lo cortamos a 32 segundos, le pusimos tus subtítulos y una música suave.', steps: ['Elegimos el mejor momento', 'Subtítulos con tu letra', 'Música suave, sin letra'], unread: true },
+  { id: 'a2', type: 'aprobar', piece: 2, icon: 'pending_actions', color: '#F5A524', title: 'Listo para aprobar: 3 hábitos para una sonrisa sana', who: 'Diseño de carruseles', time: 'Hace 35 min', kind: 'Carrusel', len: '6 fotos', when: W(2), net: NET(2), detail: 'Hicimos 6 láminas con tus colores. La primera tiene la pregunta que más te hacen.', steps: ['6 láminas en 4:5', 'Tus colores y tu letra', 'Revisado por Calidad'], unread: true },
+  { id: 'r1', type: 'redes', icon: 'link_off', color: '#F5A524', title: 'Tu Instagram se desconectó · toca para arreglarlo', who: 'Gerente de redes', time: 'Hace 1 h', detail: 'Instagram cerró la sesión. Mientras no entres de nuevo no podemos publicar ni leer tus números.', unread: true },
+  { id: 'a3', type: 'aprobar', piece: 3, icon: 'pending_actions', color: '#F5A524', title: 'Listo para aprobar: Un día en el consultorio con Laura', who: 'Editor de video', time: 'Hace 2 h', kind: 'Reel', len: '0:45', when: W(3), net: NET(3), detail: 'Juntamos tus clips del consultorio en un video de 45 segundos con tu llamado al final.', steps: ['Ordenamos tus 8 clips', 'Quitamos los silencios', 'Cierre: escríbeme SONRISA'], unread: false },
+  { id: 'd1', type: 'info', icon: 'usb_off', color: '#F5A524', title: 'Se desconectaron los discos, Mauricio', who: 'Equipo técnico', time: 'Hace 3 h', detail: 'Los discos con tus videos originales se desconectaron. Ya le avisamos a Mauricio para conectarlos otra vez.', unread: false },
+  { id: 'i1', type: 'idea', icon: 'lightbulb', color: '#FFFFFF', title: 'Llegó 1 idea nueva para grabar', who: 'Banco de ideas', time: 'Ayer', detail: '«Mito: el hilo dental hace huecos». Tiene 15 mil compartidos en otra cuenta parecida a la tuya.', unread: false },
+  { id: 'p1', type: 'publicado', icon: 'check_circle', color: '#3DD9A8', title: 'Subí tu reel a las 7:00 pm ✅', who: 'Gerente de redes', time: 'Ayer', detail: '«Tu sonrisa es tuya» ya está en Instagram y TikTok. Así le va en sus primeras horas:', facts: [['2.140', 'vistas'], ['186', 'guardados'], ['94', 'compartidos']], unread: false }
+];
+const FIRST = {
+  aprobar: '¿Lo apruebo? Puedes escribirme «sí», «no» o decirme qué cambiar.',
+  redes: 'Toca «Volver a entrar» y en un minuto queda listo.',
+  info: 'No tienes que hacer nada. Te aviso cuando vuelvan.',
+  idea: '¿Te gusta? Si me dices «sí», la paso a Por hacer con su guion.',
+  publicado: '¿Quieres que hagamos otro parecido?'
+};
+const QUICK = { aprobar: ['Sí, apruébalo', 'No, recházalo', 'Corta el inicio'], redes: ['Ya entré', 'Hazlo tú luego'], info: ['Gracias'], idea: ['Sí, me gusta', 'No me gusta'], publicado: ['Sí, otro igual', 'Por ahora no'] };
+
+class Component extends DCLogic {
+  state = { items: (window.__coAvisos && window.__coAvisos.items) || SEED(), open: null, filter: 'todos', drafts: {}, threads: {}, typing: {}, status: {}, w: window.innerWidth };
+  refs = {}; timers = [];
+  later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
+  componentDidMount() {
+    this.onR = () => this.setState({ w: window.innerWidth }); window.addEventListener('resize', this.onR);
+    this.live = !this.props.frame || this.props.frame === 'live';
+    this.onStore = () => { const st = window.__coAvisos; if (this.live && st && st.items !== this.state.items) this.setState({ items: st.items }); };
+    this.onOpen = (e) => { const id = e.detail && e.detail.id; if (id) { window.__coAvisosOpen = null; this.setState(s => ({ open: id, items: s.items.map(x => x.id === id ? { ...x, unread: false } : x) })); } };
+    window.addEventListener('co-avisos', this.onStore); window.addEventListener('co-avisos-open', this.onOpen); this.onStore();
+    if (this.live && window.__coAvisosOpen) this.onOpen({ detail: { id: window.__coAvisosOpen } });
+    if (this.props.frame === 'abierto') this.toggle('a1');
+  }
+  componentWillUnmount() { window.removeEventListener('resize', this.onR); window.removeEventListener('co-avisos', this.onStore); window.removeEventListener('co-avisos-open', this.onOpen); this.timers.forEach(clearTimeout); }
+  componentDidUpdate() { if (this.live && window.__coAvisos && this.state.items !== window.__coAvisos.items) window.__coAvisos.set(this.state.items);  const r = this.state.open && this.refs[this.state.open]; if (r && r.current) r.current.scrollTop = r.current.scrollHeight; }
+  ref(id) { return this.refs[id] || (this.refs[id] = React.createRef()); }
+  toggle(id) { this.setState(s => ({ open: s.open === id ? null : id, items: s.items.map(x => x.id === id ? { ...x, unread: false } : x) })); }
+  push(id, msg) { this.setState(s => ({ threads: { ...s.threads, [id]: [...(s.threads[id] || []), msg] } })); }
+  dirSay(id, text, ms = 700) { this.setState(s => ({ typing: { ...s.typing, [id]: true } })); this.later(() => { this.setState(s => ({ typing: { ...s.typing, [id]: false } })); this.push(id, { dir: true, text }); }, ms); }
+  decide(it, action, note) {
+    const st = { approve: ['Aprobado', 'check_circle', '#3DD9A8'], changes: ['Cambios pedidos', 'edit', '#FFFFFF'], reject: ['Rechazado', 'close', '#FF8A90'] }[action];
+    this.setState(s => ({ status: { ...s.status, [it.id]: st } }));
+    window.dispatchEvent(new CustomEvent('co-inbox', { detail: { action, piece: it.piece, note } }));
+    const txt = action === 'approve' ? `¡Hecho! ${it.when.replace('Si lo apruebas, sale', 'Sale')} ✅` : action === 'reject' ? 'Entendido, no se publica. Lo quito de tu Bandeja.' : `Listo, le paso tu nota al ${it.who}${note ? `: «${note}»` : ''}. Te aviso cuando esté.`;
+    this.dirSay(it.id, txt);
+  }
+  send(it, textArg) {
+    const text = (textArg ?? this.state.drafts[it.id] ?? '').trim(); if (!text) return;
+    this.setState(s => ({ drafts: { ...s.drafts, [it.id]: '' } }));
+    this.push(it.id, { me: true, text });
+    const t = text.toLowerCase(), done = !!this.state.status[it.id];
+    if (it.type === 'aprobar' && !done) {
+      if (/^(s[ií]|apru[eé]b|ok|dale|listo|perfecto|me gusta)/.test(t)) return this.decide(it, 'approve');
+      if (/^no\b|rechaz|no lo publiques|no me gusta/.test(t) && !/cambi|corta|mejor|más|menos/.test(t)) return this.decide(it, 'reject');
+      return this.decide(it, 'changes', text);
+    }
+    if (it.type === 'redes') { if (/entr|listo|ya/.test(t)) { this.setState(s => ({ status: { ...s.status, [it.id]: ['Arreglado', 'check_circle', '#3DD9A8'] } })); return this.dirSay(it.id, '¡Perfecto! Ya veo tu Instagram conectado otra vez 🙌'); } return this.dirSay(it.id, 'Va. Te lo recuerdo mañana en la mañana.'); }
+    if (it.type === 'idea') { if (/^s[ií]|gusta/.test(t) && !/^no/.test(t)) { this.setState(s => ({ status: { ...s.status, [it.id]: ['En Por hacer', 'checklist', '#FFFFFF'] } })); return this.dirSay(it.id, 'La pasé a Por hacer con su guion 📝'); } return this.dirSay(it.id, 'Ok, la descarto y busco otra.'); }
+    this.dirSay(it.id, 'Anotado 👍');
+  }
+  renderVals() {
+    const s = this.state, p = this.props, accent = p.accent ?? '#FFFFFF';
+    const dev = p.device ?? 'auto', m = dev === 'mobile' || (dev !== 'desktop' && s.w < 900);
+    const pending = p.pending == null ? null : String(p.pending).split(',').filter(Boolean).map(Number);
+    const statusOf = (x) => s.status[x.id] || (x.type === 'aprobar' && pending && !pending.includes(x.piece) ? ['Ya resuelto', 'task_alt', '#8a8a8a'] : null);
+    const needs = (x) => (x.type === 'aprobar' || x.type === 'redes') && !statusOf(x);
+    const groups = { todos: () => true, responder: needs, leidos: (x) => !x.unread && !needs(x) };
+    const filters = [['todos', 'Todos'], ['responder', 'Por responder'], ['leidos', 'Leídos']].map(([k, label]) => ({ label, count: s.items.filter(groups[k]).length, bg: s.filter === k ? '#FFFFFF' : 'transparent', fg: s.filter === k ? '#000000' : '#8a8a8a', onClick: () => this.setState({ filter: k }) }));
+    const list = s.items.filter(groups[s.filter]);
+    const items = list.map((x, i) => {
+      const open = s.open === x.id, st = statusOf(x), th = [{ dir: true, text: FIRST[x.type] }, ...(s.threads[x.id] || [])];
+      const decided = !!st;
+      return {
+        ...x, open, rot: open ? '180deg' : '0deg', weight: x.unread ? 700 : 600,
+        border: open ? accent : x.unread ? '#2E3647' : '#232A38',
+        iconBg: `color-mix(in oklch, ${x.color} 16%, transparent)`,
+        anim: `av-in .3s cubic-bezier(.2,.8,.2,1) ${i * 35}ms both`,
+        hasStatus: decided, statusText: st ? st[0] : '', statusIcon: st ? st[1] : '', statusFg: st ? st[2] : '', statusBg: st ? `color-mix(in oklch, ${st[2]} 14%, transparent)` : '',
+        needsAnswer: needs(x), askLabel: x.type === 'aprobar' ? 'Por aprobar' : 'Hay que arreglar',
+        hasPreview: x.type === 'aprobar', thumb: stripes(x.piece || i), steps: (x.steps || []).map(t => ({ t })),
+        hasFacts: !!x.facts, facts: (x.facts || []).map(([n, l]) => ({ n, l })),
+        canDecide: x.type === 'aprobar' && !decided,
+        onApprove: () => this.decide(x, 'approve'), onChanges: () => { this.push(x.id, { me: true, text: 'Quiero cambios' }); this.dirSay(x.id, '¿Qué le cambio? Escríbemelo aquí abajo 👇', 500); }, onReject: () => this.decide(x, 'reject'),
+        hasLink: x.type === 'redes' || x.type === 'idea' || x.type === 'publicado',
+        linkText: x.type === 'redes' ? 'Volver a entrar' : x.type === 'idea' ? 'Ver en Por hacer' : 'Ver métricas', linkIcon: x.type === 'redes' ? 'login' : 'arrow_forward', linkBg: x.type === 'redes' ? '#F5A524' : accent,
+        onLink: () => window.dispatchEvent(new CustomEvent('co-go', { detail: { screen: x.type === 'redes' ? 'redes' : x.type === 'idea' ? 'porhacer' : 'metricas' } })),
+        threadRef: this.ref(x.id), thread: th.map(t => t.me ? { ...t, align: 'flex-end', bg: accent, fg: '#000000' } : { ...t, align: 'flex-start', bg: '#1F1F1F', fg: '#FFFFFF' }),
+        typing: !!s.typing[x.id], hasQuick: !(s.threads[x.id] || []).length && !decided,
+        quick: (QUICK[x.type] || []).map(t => ({ t, onClick: () => this.send(x, t) })),
+        draft: s.drafts[x.id] || '', placeholder: x.type === 'aprobar' && !decided ? 'Escribe «sí», «no» o qué cambiar…' : 'Escribe tu respuesta…',
+        onDraft: (e) => { const v = e.target.value; this.setState(st2 => ({ drafts: { ...st2.drafts, [x.id]: v } })); },
+        onKey: (e) => { if (e.key === 'Enter') this.send(x); }, avId: x.id, sendOp: (s.drafts[x.id] || '').trim() ? 1 : .5, sendDis: (s.drafts[x.id] || '').trim() ? 'false' : 'true', onSend: () => { if (!(this.state.drafts[x.id] || '').trim()) { const el = document.querySelector('[data-av-input="' + x.id + '"]'); if (el) el.focus(); return; } this.send(x); },
+        onToggle: () => this.toggle(x.id)
+      };
+    });
+    return { accent, filters, items: items.map(it => ({ ...it, rowAnim: it.time === 'Ahora' ? 'av-rows 300ms cubic-bezier(.2,.8,.2,1) both' : 'none' })), empty: items.length === 0, readAll: () => this.setState(st => ({ items: st.items.map(x => ({ ...x, unread: false })) })), L: { cols: m ? 'minmax(0,1fr)' : 'minmax(0,1fr) minmax(0,1fr)', prevW: m ? '110px' : '130px' } };
+  }
+}
+</script>
+</body>
+</html>

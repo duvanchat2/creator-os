@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap">
+<style>
+html,body{font-family:'Inter',system-ui,sans-serif}
+@keyframes vp-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes vp-fade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion: reduce){*{animation-duration:120ms!important;transition-duration:120ms!important}@keyframes vp-in{from{opacity:0}to{opacity:1}}}
+</style>
+</helmet>
+<div onClick="{{ onBackdrop }}" style="position:absolute; inset:0; z-index:40; display:flex; align-items:center; justify-content:center; padding:24px; box-sizing:border-box; background:rgba(0,0,0,.72); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); animation:vp-fade 220ms cubic-bezier(.2,.8,.2,1); font-family:'Inter',system-ui,sans-serif; color:#FFFFFF">
+  <div ref="{{ panelRef }}" role="dialog" aria-modal="true" aria-labelledby="vp-title" tabindex="-1" onClick="{{ stop }}" style="position:relative; width:min(880px, 100%); max-height:100%; display:grid; grid-template-columns:minmax(0,1fr) 320px; border-radius:30px; overflow:hidden; background:#141414; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.2); outline:none; animation:vp-in 360ms cubic-bezier(.2,.8,.2,1)">
+    <div style="position:relative; min-height:0; display:flex; align-items:center; justify-content:center; padding:24px; background:#000000">
+      <div ref="{{ playerRef }}" style="position:relative; height:min(560px, calc(100vh - 140px)); max-width:100%; aspect-ratio:{{ ratio }}; border-radius:12px; overflow:hidden; background:radial-gradient(70% 55% at 22% 6%, {{ t1 }}, transparent 72%), radial-gradient(60% 45% at 85% 92%, {{ t2 }}, transparent 70%), linear-gradient(160deg, #1F1F1F, #141414)">
+        <sc-if value="{{ isVideo }}"><video ref="{{ videoRef }}" preload="none" onClick="{{ togglePlay }}" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000; cursor:pointer" poster="posters/demo-1.jpg"></video></sc-if>
+        <sc-if value="{{ hasSlide }}"><div style="position:absolute; inset:0; display:flex; flex-direction:column; justify-content:space-between; box-sizing:border-box; padding:9% 9% 14%; background:#0b0f14; font-family:'Inter',system-ui,sans-serif"><span style="align-self:flex-start; padding:4px 12px; border-radius:999px; background:#2bb6a3; color:#0b0f14; font-size:12px; font-weight:700">{{ slideBadge }}</span><span style="color:#eef2f6; font-size:{{ slideFs }}; font-weight:700; line-height:1.15; letter-spacing:-.03em; text-wrap:balance">{{ slideTitle }}</span><span style="color:#2bb6a3; font-size:12px; font-weight:700">{{ cuenta }}</span></div></sc-if>
+        <span style="position:absolute; left:10%; right:10%; top:16%; display:{{ hookDisp }}; justify-content:center"><span style="padding:4px 8px; border-radius:8px; background:#FFFFFF; color:#000000; font-weight:700; font-size:16px; line-height:1.25; text-align:center; text-wrap:balance">{{ slideText }}</span></span>
+        <sc-if value="{{ isVideo }}">
+          <button onClick="{{ togglePlay }}" aria-label="{{ playLabel }}" style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:56px; height:56px; border-radius:50%; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.16); background:rgba(38,38,38,.85); color:#FFFFFF; cursor:pointer; display:flex; align-items:center; justify-content:center; opacity:{{ bigPlayOp }}; transition:opacity 220ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 1,'wght' 400,'GRAD' -25,'opsz' 24">{{ playIcon }}</span></button>
+          <div style="position:absolute; left:0; right:0; bottom:0; padding:32px 12px 10px; display:flex; flex-direction:column; gap:6px; background:linear-gradient(to top, rgba(0,0,0,.88), transparent)">
+            <input type="range" min="0" max="{{ dur }}" step="0.1" value="{{ t }}" onChange="{{ onSeek }}" aria-label="Avance del video" style="width:100%; margin:0; accent-color:var(--acc,#FFFFFF); cursor:pointer"></input>
+            <div style="display:flex; align-items:center; gap:4px">
+              <button onClick="{{ togglePlay }}" aria-label="{{ playLabel }}" style="width:44px; height:44px; border:0; border-radius:50%; background:transparent; color:#FFFFFF; cursor:pointer; display:flex; align-items:center; justify-content:center" style-hover="background:rgba(255,255,255,.05)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 1,'wght' 400,'GRAD' -25,'opsz' 20">{{ playIcon }}</span></button>
+              <button onClick="{{ toggleMute }}" aria-label="{{ muteLabel }}" style="width:44px; height:44px; border:0; border-radius:50%; background:transparent; color:#FFFFFF; cursor:pointer; display:flex; align-items:center; justify-content:center" style-hover="background:rgba(255,255,255,.05)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">{{ muteIcon }}</span></button>
+              <span style="flex:1; font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:600;  color:#a6a6a6; font-variant-numeric:tabular-nums">{{ timeText }}</span>
+              <button onClick="{{ fullscreen }}" aria-label="Pantalla completa" style="width:44px; height:44px; border:0; border-radius:50%; background:transparent; color:#FFFFFF; cursor:pointer; display:flex; align-items:center; justify-content:center" style-hover="background:rgba(255,255,255,.05)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">fullscreen</span></button>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ isCarousel }}">
+          <button onClick="{{ prevSlide }}" aria-label="Lámina anterior" style="position:absolute; left:8px; top:50%; transform:translateY(-50%); width:36px; height:36px; border-radius:50%; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.16); background:rgba(38,38,38,.85); color:#FFFFFF; cursor:pointer; display:flex; align-items:center; justify-content:center" style-active="transform:translateY(-50%) scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1">chevron_left</span></button>
+          <button onClick="{{ nextSlide }}" aria-label="Lámina siguiente" style="position:absolute; right:8px; top:50%; transform:translateY(-50%); width:36px; height:36px; border-radius:50%; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.16); background:rgba(38,38,38,.85); color:#FFFFFF; cursor:pointer; display:flex; align-items:center; justify-content:center" style-active="transform:translateY(-50%) scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1">chevron_right</span></button>
+          <div style="position:absolute; left:0; right:0; bottom:12px; display:flex; flex-direction:column; align-items:center; gap:6px">
+            <div style="display:flex; gap:6px"><sc-for list="{{ dots }}" as="dt" hint-placeholder-count="6"><span style="width:6px; height:6px; border-radius:50%; background:{{ dt.bg }}"></span></sc-for></div>
+            <span aria-live="polite" style="font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:600; color:#a6a6a6">{{ slideLabel }}</span>
+          </div>
+        </sc-if>
+      </div>
+      
+      
+    </div>
+    <div style="min-height:0; display:flex; flex-direction:column; border-left:1px solid #262626">
+      <div style="flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:16px; padding:24px 20px 16px">
+        <div style="display:flex; align-items:center; gap:8px">
+          <span style="flex:1; min-width:0; font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:600;  color:#8a8a8a">{{ counter }}</span>
+          <sc-if value="{{ hasPrev }}"><button onClick="{{ prevPiece }}" aria-label="Pieza anterior" style="width:44px; height:44px; flex:none; border:0; border-radius:50%; box-shadow:inset 0 0 0 1px rgba(255,255,255,.16); background:transparent; color:#FFFFFF; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.05)" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">chevron_left</span></button></sc-if>
+          <sc-if value="{{ hasNext }}"><button onClick="{{ nextPiece }}" aria-label="Pieza siguiente" style="width:44px; height:44px; flex:none; border:0; border-radius:50%; box-shadow:inset 0 0 0 1px rgba(255,255,255,.16); background:transparent; color:#FFFFFF; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.05)" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">chevron_right</span></button></sc-if>
+          <button onClick="{{ close }}" aria-label="Cerrar vista previa" style="width:44px; height:44px; border:0; border-radius:50%; background:transparent; color:#a6a6a6; cursor:pointer; display:flex; align-items:center; justify-content:center" style-hover="background:rgba(255,255,255,.05)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1">close</span></button>
+        </div>
+        <h2 id="vp-title" style="margin:0; font-size:20px; font-weight:700; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ title }}</h2>
+        <span style="font-size:14px; color:#a6a6a6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ meta }}</span>
+        <sc-if value="{{ hasLinea }}"><div style="display:flex; align-items:center; gap:6px; min-width:0; font-size:14px; color:#a6a6a6"><sc-if value="{{ lock }}"><span role="img" aria-label="Aprobada: no se cambia la hora ni la red" style="font-family:'Material Symbols Rounded'; font-size:15px; width:15px; height:15px; flex:none; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">lock</span></sc-if><span aria-hidden="true" style="font-family:'Material Symbols Rounded'; font-size:15px; width:15px; height:15px; flex:none; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">{{ redIcon }}</span><span style="min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ linea }}</span><sc-if value="{{ lock }}"><span style="flex:none; display:flex; align-items:center; gap:6px; margin-left:4px; padding:3px 10px; border-radius:999px; background:rgba(255,255,255,.10); color:#FFFFFF; font-size:12px; font-weight:600"><span style="width:6px; height:6px; border-radius:50%; background:{{ pillDot }}"></span>{{ pillTxt }}</span></sc-if></div></sc-if>
+        <sc-if value="{{ hasSteps }}" hint-placeholder-val="{{ true }}"><div style="display:flex; flex-direction:column; gap:8px">
+          <span style="font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:600;  color:#8a8a8a">Lo que hizo tu equipo</span>
+          <sc-for list="{{ steps }}" as="st" hint-placeholder-count="3">
+            <span style="display:flex; align-items:center; gap:8px; font-size:14px"><span style="font-family:'Material Symbols Rounded'; font-size:16px; width:16px; height:16px; overflow:hidden; line-height:1; color:#3DD9A8; font-variation-settings:'FILL' 1,'wght' 400,'GRAD' -25,'opsz' 20">check_circle</span>{{ st.t }}</span>
+          </sc-for>
+        </div></sc-if>
+      </div>
+      <sc-if value="{{ rejAsk }}">
+        <div role="alertdialog" aria-label="Confirmar rechazo" style="display:flex; align-items:center; gap:8px; margin:0 20px 12px; padding:8px 8px 8px 12px; border-radius:12px; background:rgba(242,84,91,.10); box-shadow:inset 0 0 0 1px rgba(255,138,144,.3)">
+          <span style="flex:1; min-width:0; font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">¿Rechazar «{{ title }}»?</span>
+          <button onClick="{{ reject }}" style="height:36px; padding:0 12px; border:0; border-radius:8px; background:#F2545B; color:#FFFFFF; font-weight:700; font-size:14px; cursor:pointer; white-space:nowrap" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff">Sí, rechazar</button>
+          <button onClick="{{ noReject }}" style="height:36px; padding:0 12px; border:0; border-radius:8px; background:rgba(255,255,255,.10); color:#FFFFFF; font-weight:700; font-size:14px; cursor:pointer" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff">No</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{ noting }}">
+        <div role="group" aria-label="Pedir cambios" style="display:flex; flex-direction:column; gap:8px; margin:0 20px 12px; animation:vp-in 160ms cubic-bezier(.2,.8,.2,1)">
+          <input data-note-input="1" value="{{ note }}" onChange="{{ onNote }}" onKeyDown="{{ onNoteKey }}" placeholder="¿Qué cambiamos aquí?" aria-label="¿Qué cambiamos aquí?" style="height:44px; padding:0 14px; border-radius:12px; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.16); background:#000000; font-size:16px; color:#FFFFFF" style-focus-visible="outline:none; box-shadow:inset 0 0 0 2px #fff"></input>
+          <div style="display:flex; gap:8px">
+            <button onClick="{{ sendNote }}" aria-disabled="{{ sendDis }}" style="opacity:{{ sendOp }}; flex:1; min-width:0; height:44px; border:0; border-radius:20px; background:#FFFFFF; color:#000000; font-weight:700; font-size:14px; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1)" style-hover="background:#e6e6e6" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff">Enviar</button>
+            <button onClick="{{ cancelNote }}" style="flex:1; min-width:0; height:44px; border:0; border-radius:20px; background:rgba(255,255,255,.10); color:#FFFFFF; font-weight:700; font-size:14px; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.16)" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff">Cancelar</button>
+          </div>
+        </div>
+      </sc-if>
+      <sc-if value="{{ canAct }}" hint-placeholder-val="{{ true }}"><div style="position:relative; display:flex; flex-wrap:wrap; gap:8px; padding:16px 20px 20px; border-top:1px solid #262626">
+        <button onClick="{{ approve }}" style="order:1; flex:0 0 calc(100% - 52px); min-width:0; height:44px; border:0; border-radius:20px; background:#3DD9A8; color:#000000; font-weight:700; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; transition:transform 150ms cubic-bezier(.2,.8,.2,1)" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1">check</span>Aprobar</button>
+        <button onClick="{{ changes }}" style="order:3; flex:1 1 calc(50% - 4px); min-width:0; height:44px; border:0; border-radius:20px; background:rgba(255,255,255,.10); font-weight:700; font-size:14px; cursor:pointer; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.16)" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff">Pedir cambios</button>
+        <button onClick="{{ askReject }}" style="order:4; flex:1 1 calc(50% - 4px); min-width:0; height:44px; border:0; border-radius:20px; background:rgba(255,255,255,.10); color:#FF8A90; font-weight:700; font-size:14px; cursor:pointer; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.16)" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff">Rechazar</button>
+        <button onClick="{{ toggleMenu }}" aria-label="Más acciones" aria-haspopup="menu" aria-expanded="{{ menuOpen }}" style="order:2; width:44px; height:44px; flex:none; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.16); border-radius:50%; background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:center" style-hover="background:rgba(255,255,255,.05)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1">more_horiz</span></button>
+        <sc-if value="{{ menuOpen }}">
+          <div role="menu" style="position:absolute; right:20px; bottom:calc(100% + 4px); width:200px; padding:6px; border-radius:12px; background:#141414; border:0; display:flex; flex-direction:column; gap:2px; transform-origin:100% 100%; animation:vp-in 160ms cubic-bezier(.2,.8,.2,1); box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)">
+            <sc-for list="{{ menu }}" as="mi" hint-placeholder-count="3">
+              <button role="menuitem" onClick="{{ mi.onClick }}" style="height:40px; border:0; border-radius:8px; background:transparent; color:{{ mi.fg }}; font-size:14px; font-weight:600; text-align:left; padding:0 12px; cursor:pointer; display:flex; align-items:center; gap:10px" style-hover="background:rgba(255,255,255,.05)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1">{{ mi.icon }}</span>{{ mi.label }}</button>
+            </sc-for>
+          </div>
+        </sc-if>
+      </div></sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const secs = (len) => { const m = /^(\d+):(\d+)$/.exec(len || ''); return m ? (+m[1]) * 60 + (+m[2]) : 30; };
+const fmtT = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const emit = (action, id, note) => window.dispatchEvent(new CustomEvent('co-preview', { detail: { action, id, note } }));
+class Component extends DCLogic {
+  state = { playing: false, t: 0, muted: false, slide: 0, menu: false, pid: null, noting: false, note: '' };
+  panelRef = React.createRef(); playerRef = React.createRef(); videoRef = React.createRef();
+  syncVideo() { const el = this.videoRef.current; if (!el) return; el.playsInline = true;
+    if (el.__coBound !== true) { el.__coBound = true; el.addEventListener('timeupdate', () => this.setState({ t: el.currentTime })); el.addEventListener('loadedmetadata', () => { this.setState({ vdur: el.duration }); this.syncVideo(); }); el.addEventListener('ended', () => this.setState({ playing: false })); el.src = 'demo.mp4'; } el.muted = !!this.state.muted; if (this.state.playing && el.paused) el.play().catch(() => this.setState({ playing: false })); else if (!this.state.playing && !el.paused) el.pause(); }
+  data() { try { return JSON.parse(this.props.data || '{}'); } catch (e) { return {}; } }
+  componentDidMount() { this.syncVideo(); this.setState({ pid: this.data().id }); this.onWinKey = (e) => this.keyHandler && this.keyHandler(e); window.addEventListener('keydown', this.onWinKey); this.focusPanel(); this.iv = setInterval(() => { const d = this.data(); if (this.state.playing && !this.videoRef.current) { const dur = secs(d.len); const t = Math.min(dur, this.state.t + .25); this.setState({ t, playing: t < dur }); } }, 250); }
+  focusPanel() { const el = this.panelRef.current; if (el) { if (!el.contains(document.activeElement)) el.focus(); } else setTimeout(() => this.focusPanel(), 40); }
+  componentWillUnmount() { clearInterval(this.iv); window.removeEventListener('keydown', this.onWinKey); }
+  componentDidUpdate() { this.syncVideo(); const d = this.data(); if (this.state.pid !== null && d.id !== this.state.pid) this.setState({ pid: d.id, t: 0, playing: false, slide: 0, menu: false, vdur: null, noting: false, note: '' }); if (!this.focused && this.panelRef.current) { this.focused = true; this.focusPanel(); } }
+  renderVals() {
+    const d = this.data(), s = this.state, kind = d.kind || 'reel';
+    const vEl = this.videoRef.current;
+    const isVideo = kind === 'reel' || kind === 'video', isCarousel = kind === 'carrusel';
+    const n = isCarousel ? ((d.slides || []).length || parseInt(d.len, 10) || 6) : 1, dur = (isVideo && s.vdur) ? Math.round(s.vdur * 4) / 4 : secs(d.len);
+    const slides = isCarousel ? (d.slides || []) : [], slide0 = slides[Math.min(s.slide, Math.max(0, slides.length - 1))], hasSlide = slides.length > 0;
+    const go = (k) => this.setState({ slide: Math.max(0, Math.min(n - 1, k)) });
+    return {
+      ratio: d.ratio || (isCarousel ? '4 / 5' : '9 / 16'), t1: d.t1 || '#2E3647', t2: d.t2 || '#1F1F1F',
+      slideText: isCarousel ? (s.slide === 0 ? d.title : `Lámina ${s.slide + 1}`) : d.title,
+      isVideo, isCarousel, playIcon: s.playing ? 'pause' : 'play_arrow', playLabel: s.playing ? 'Pausar' : 'Reproducir', bigPlayOp: s.playing ? 0 : 1,
+      togglePlay: () => { const el = this.videoRef.current; if (el && !this.state.playing && el.ended) el.currentTime = 0; this.setState(st => ({ playing: !st.playing, t: st.t >= dur ? 0 : st.t })); },
+      videoRef: this.videoRef, hookDisp: isVideo || hasSlide ? 'none' : 'flex', hasSlide, slideBadge: (slide0 || {}).b, slideTitle: (slide0 || {}).t, slideFs: s.slide === 0 ? '34px' : '30px',
+      onVTime: (e) => this.setState({ t: e.target.currentTime }), onVMeta: (e) => { this.setState({ vdur: e.target.duration }); this.syncVideo(); }, onVEnd: () => this.setState({ playing: false }),
+      muteIcon: s.muted ? 'volume_off' : 'volume_up', muteLabel: s.muted ? 'Activar sonido' : 'Silenciar', toggleMute: () => this.setState(st => ({ muted: !st.muted })),
+      dur, t: s.t, onSeek: (e) => { const el = this.videoRef.current; if (el) el.currentTime = +e.target.value; this.setState({ t: +e.target.value }); }, timeText: `${fmtT(s.t)} / ${fmtT(dur)}`,
+      fullscreen: () => { const el = this.playerRef.current; if (el && el.requestFullscreen) el.requestFullscreen().catch(() => {}); },
+      dots: Array.from({ length: n }, (_, i) => ({ bg: i === s.slide ? '#FFFFFF' : 'rgba(244,241,234,.35)' })), slideLabel: `${s.slide + 1} de ${n}`,
+      prevSlide: () => go(s.slide - 1), nextSlide: () => go(s.slide + 1),
+      hasPrev: d.idx > 0, hasNext: d.idx < d.total - 1, prevPiece: () => emit('prev', d.id), nextPiece: () => emit('next', d.id),
+      counter: d.counter || `Para aprobar · ${(d.idx || 0) + 1} de ${d.total || 1}`, canAct: !d.ver, hasSteps: (d.steps || []).length > 0, title: d.title, meta: d.meta, cuenta: d.cuenta || '', hasLinea: !!d.linea, linea: d.linea, redIcon: d.redIcon, lock: !!d.lock, pillTxt: d.pillTxt, pillDot: d.pillDot,
+      steps: (d.steps || []).map(t => ({ t })),
+      approve: () => emit('approve', d.id), close: () => emit('close', d.id),
+      noting: !!s.noting, note: s.note, onNote: (e) => this.setState({ note: e.target.value }),
+      changes: () => { this.setState({ noting: true, menu: false, note: '' }); setTimeout(() => { const el = document.querySelector('[data-note-input]'); if (el) el.focus(); }, 60); },
+      sendOp: (this.state.note || '').trim() ? 1 : .5, sendDis: (this.state.note || '').trim() ? 'false' : 'true',
+      sendNote: () => { const v = (this.state.note || '').trim(); if (!v) { const el = document.querySelector('[data-note-input]'); if (el) el.focus(); return; } this.setState({ noting: false, note: '' }); emit('changes', d.id, v); },
+      cancelNote: () => { this.setState({ noting: false, note: '' }); setTimeout(() => this.panelRef.current && this.panelRef.current.focus(), 40); },
+      onNoteKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); const v = (this.state.note || '').trim(); if (!v) return; this.setState({ noting: false, note: '' }); emit('changes', d.id, v); } },
+      menuOpen: s.menu, toggleMenu: () => this.setState(st => ({ menu: !st.menu })),
+      rejAsk: !!s.rejAsk, askReject: () => this.setState({ rejAsk: true, menu: false }), noReject: () => this.setState({ rejAsk: false }), reject: () => { this.setState({ rejAsk: false }); emit('reject', d.id); },
+      menu: [['archive', 'Archivar', 'archive', '#FFFFFF'], ['delete', 'Eliminar', 'delete', '#FF8A90']].map(([icon, label, a, fg]) => ({ icon, label, fg, onClick: () => { this.setState({ menu: false }); emit(a, d.id); } })),
+      panelRef: this.panelRef, playerRef: this.playerRef,
+      stop: (e) => e.stopPropagation(), onBackdrop: () => emit('close', d.id),
+      _k: (this.keyHandler = (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); if (s.noting) { this.setState({ noting: false, note: '' }); setTimeout(() => this.panelRef.current && this.panelRef.current.focus(), 40); } else emit('close', d.id); }
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { if (e.target && e.target.tagName === 'INPUT') return; const dir = e.key === 'ArrowLeft' ? -1 : 1; if (isCarousel && !e.shiftKey) go(s.slide + dir); else emit(dir < 0 ? 'prev' : 'next', d.id); }
+        else if (e.key === ' ' && isVideo && e.target === this.panelRef.current) { e.preventDefault(); this.setState(st => ({ playing: !st.playing })); }
+      }) && null
+    };
+  }
+}
+</script>
+</body>
+</html>

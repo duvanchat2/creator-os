@@ -1,0 +1,175 @@
+// Creator OS v2 · puente entre el diseño y el motor (base de datos, IA y oficina).
+// Se carga ANTES de datos-demo.js. Sin base de datos (vista previa de diseño), no hace nada y la demo sigue igual.
+(function () {
+  if (window.__coMotor) return;
+  var meta = document.querySelector('meta[name="creator-os:cid"]');
+  var CID = (meta && meta.content) || '';
+  var REDES = ['instagram', 'facebook', 'tiktok', 'youtube'];
+  var FUENTE = { instagram: 'api', facebook: 'api', tiktok: 'navegador', youtube: 'navegador' };
+  var LEGACY = { conectada: 'ok', sesion_caida: 'warn' };
+  var M = window.__coMotor = { ok: false, cid: CID, c: null, marca: null, comps: [], db: null, sample: null };
+  if (CID) window.__coReal = true;
+  if (CID && !window.__coNets) {
+    window.__coNets = {};
+    REDES.forEach(function (r) { window.__coNets[r] = { estado: 'sin_conectar', st: 'off', handle: null, metricasAt: null, fuente: FUENTE[r] }; });
+  }
+  var cp = function () { return 'clientes/' + CID; };
+  var nid = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); };
+  var esc = function (s) { return String(s == null ? '' : s); };
+
+  function wto(p) { return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej({ code: 'timeout' }); }, 20000); })]); }
+  function setDoc(p, d) { return wto(M.db.doc(p).set(d)); }
+  function updDoc(p, d) { return wto(M.db.doc(p).update(d)); }
+
+  // ---------- redes ----------
+  function syncNets(c) {
+    var R = (c && c.redes) || {};
+    var nets = window.__coNets || (window.__coNets = {});
+    REDES.forEach(function (r) {
+      var x = R[r] || {}; var est = x.estado || 'sin_conectar';
+      if (est === 'pedida') est = 'conectando';
+      nets[r] = Object.assign({}, nets[r] || {}, {
+        estado: est, st: LEGACY[est] || 'off', handle: x.cuenta || (est === 'conectada' ? (c.handle || null) : null),
+        metricasAt: x.metricasAt || (c.metricas_al && c.metricas_al[r]) || null, fuente: x.fuente || FUENTE[r]
+      });
+    });
+    try { window.dispatchEvent(new CustomEvent('co-nets', { detail: nets })); } catch (e) {}
+  }
+  M.conectar = function (red) {
+    var c = M.c || {};
+    if ((red === 'instagram' || red === 'facebook') && c.meta_conectar && /^https:\/\//.test(c.meta_conectar)) {
+      window.open(c.meta_conectar, '_blank', 'noopener');
+    }
+    var X = Object.assign({}, c.redes || {}); X[red] = Object.assign({}, X[red] || {}, { estado: 'conectando', at: new Date().toISOString(), fuente: FUENTE[red] });
+    return updDoc(cp(), { redes: X });
+  };
+  M.desconectar = function (red) {
+    var c = M.c || {}; var X = Object.assign({}, c.redes || {}); X[red] = Object.assign({}, X[red] || {}, { estado: 'desconectar', at: new Date().toISOString() });
+    return updDoc(cp(), { redes: X });
+  };
+
+  // ---------- agentes ----------
+  function agentes() { return (M.c && Array.isArray(M.c.equipo) && M.c.equipo.length) ? M.c.equipo : []; }
+  function agente(id) { return agentes().filter(function (a) { return a.id === id; })[0]; }
+  function ctxMarca(c) {
+    var cb = c.cerebro || {}; var out = [];
+    Object.keys(cb).forEach(function (k) { var v = String(cb[k] || '').trim(); if (v && !/^#/.test(v)) out.push(k + ': ' + v); });
+    var ap = Array.isArray(c.aprendido) ? c.aprendido : [];
+    var md = String(c.md || '').slice(0, 12000);
+    return (out.length ? 'Cerebro de marca:\n' + out.join('\n') : '') +
+      (ap.length ? '\n\nLo que el cliente nos enseñó (obligatorio):\n' + ap.slice(-40).map(function (x) { return '- ' + x.t; }).join('\n') : '') +
+      (md ? '\n\nMD de la marca:\n<<<MD\n' + md + '\nMD>>>' : '');
+  }
+  function prompt(a, txt) {
+    var c = M.c || {};
+    return (a.sys || ('Eres ' + a.n + ' del equipo de contenido.')) + '\nTrabajas solo para la marca ' + esc(c.nombre) + '. Respeta su cerebro de marca.\n\n' + ctxMarca(c) +
+      '\n\nPedido: ' + txt + '\n\nResponde en español, corto y claro, sin asteriscos ni markdown, máximo 180 palabras.';
+  }
+  function oficina(a) { return !a || a.modo === 'cola' || a.modo === 'oficina'; }
+
+  var RECETAS = '- Ideas o «quiero subir más contenido»: analista → estratega → guion\n- Editar un video: editor\n- Carrusel o pieza gráfica: carruseles → calidad\n- Guion: guion → calidad\n- Historias: historias\n- Programar o publicar: redes\n- Comentarios o mensajes: comunidad\n- Métricas / cómo me fue: analista → estratega\n- Repetir un ganador: estratega → carruseles → calidad';
+
+  async function plan(q) {
+    var A = agentes().filter(function (x) { return x.id !== 'director'; });
+    var cat = A.map(function (x) { return '- ' + x.id + ': ' + x.n + ' · ' + (x.hace || ''); }).join('\n');
+    var pr = 'Eres el Director del equipo de contenido de ' + esc((M.c || {}).nombre) + '. El cliente solo habla contigo; tú decides qué agentes trabajan y en qué orden.\n\nAgentes:\n' + cat +
+      '\n\nRecetas:\n' + RECETAS + '\n\nReglas: usa una receta si encaja; si no, la cadena más corta (máx. 5). Si es un saludo o una duda simple, plan vacío y contesta tú en "respuesta". Cada instrucción es una frase concreta.\n\nMensaje del cliente: ' + q +
+      '\n\nResponde SOLO JSON: {"plan":[{"agente":"id","instruccion":"..."}],"aviso":"frase corta y cercana con un emoji","respuesta":"solo si el plan está vacío"}';
+    try {
+      var r = await M.sample(pr, { modelTier: 'quick', cache: false });
+      var m = String(r.text || '').match(/\{[\s\S]*\}/); var P = m ? JSON.parse(m[0]) : {};
+      var ids = A.map(function (x) { return x.id; });
+      P.plan = (Array.isArray(P.plan) ? P.plan : []).filter(function (s) { return s && ids.indexOf(s.agente) >= 0; }).slice(0, 5);
+      return P;
+    } catch (e) { return { plan: [], respuesta: null, error: true }; }
+  }
+
+  async function correr(comp, q, P) {
+    var seq = P.plan.map(function (s) { return s.agente; }).concat(['director']);
+    var ins = P.plan.map(function (s) { return s.instruccion || ''; }).concat(['Cuéntale al cliente en 2 o 3 frases cortas, sin asteriscos ni listas, qué hizo el equipo y qué sigue. Si hay algo para aprobar, dile que está en su Bandeja.']);
+    var prevId = null, prevRes = '', prevName = '';
+    for (var i = 0; i < seq.length; i++) {
+      var a = agente(seq[i]) || { id: seq[i], n: seq[i] };
+      var txt = i === 0 ? ('Tu parte: ' + ins[0] + '\n\nPedido del cliente: ' + q) :
+        ((ins[i] ? 'Tu parte: ' + ins[i] + '\n\n' : '') + 'Viene de ' + prevName + ':\n' + prevRes + '\n\nPedido original del cliente: ' + q);
+      var id = nid(); var rest = seq.slice(i + 1), restIns = ins.slice(i + 1);
+      if (oficina(a) || !M.sample) {
+        await setDoc(cp() + '/pedidos/' + id, { agente: a.id, texto: txt, pedido: txt, resumen: txt.slice(0, 140), estado: 'nuevo', destino: 'oficina', cadena: rest, instrucciones: restIns, origen: prevId, creado: new Date().toISOString() });
+        comp.addMsg({ dir: true, text: a.n + ' lo hace en tu oficina. Te aviso cuando esté 👍' });
+        comp.setFloor && comp.setFloor('produccion', true, 'Trabajando en tu pedido');
+        return;
+      }
+      await setDoc(cp() + '/pedidos/' + id, { agente: a.id, texto: txt, pedido: txt, resumen: txt.slice(0, 140), estado: 'curso', cadena: rest, instrucciones: restIns, origen: prevId, creado: new Date().toISOString() });
+      if (i > 0 && comp.walk) comp.walk(seq[i - 1], a.id);
+      var r;
+      try { r = await M.sample(prompt(a, txt), { modelTier: 'quick', cache: false }); }
+      catch (e) { await updDoc(cp() + '/pedidos/' + id, { estado: 'error', respuesta: 'La IA no respondió.' }); comp.addMsg({ dir: true, text: 'Se me cruzaron los cables 😅 Inténtalo otra vez.' }); return; }
+      var res = String(r.text || '').slice(0, 20000);
+      await updDoc(cp() + '/pedidos/' + id, { estado: 'hecho', respuesta: res, resumen: res.slice(0, 140) });
+      prevId = id; prevRes = res; prevName = a.n;
+    }
+    comp.addMsg({ dir: true, text: prevRes.replace(/[*#_`]+/g, '').trim() || 'Listo 👍' });
+  }
+
+  // ---------- aprendizaje ----------
+  var APR = /\b(no me gusta|no uses|nunca|no digas|no pongas|prefiero|siempre|mejor (usa|pon|haz)|evita|odio|cambia|me gusta m[aá]s|no quiero|deja de|horrible|muy largo|muy corto|no va conmigo|quítale|quitale|no me convence|demasiad[oa])\b/i;
+  async function aprender(q, origen) {
+    if (!M.sample || !APR.test(q)) return;
+    var ap = Array.isArray((M.c || {}).aprendido) ? M.c.aprendido : [];
+    try {
+      var r = await M.sample('Eres el agente de aprendizaje de la marca ' + esc((M.c || {}).nombre) + '. Si el mensaje del cliente expresa una preferencia o corrección que debe valer para siempre, escríbela como una regla corta en tercera persona (máx. 15 palabras). Si es de una sola vez o ya la sabemos, responde NADA.\nYa sabemos:\n' +
+        ap.slice(-40).map(function (x) { return '- ' + x.t; }).join('\n') + '\n\nMensaje: ' + q, { modelTier: 'quick', cache: false });
+      var t = String(r.text || '').trim().replace(/^[-*•"\s]+|["\s]+$/g, '');
+      if (!t || /^nada\b/i.test(t) || t.length > 160) return;
+      await updDoc(cp(), { aprendido: ap.concat([{ t: t, at: new Date().toISOString(), origen: origen || 'chat' }]).slice(-40) });
+      try { window.dispatchEvent(new CustomEvent('co-learn', { detail: { text: t, from: origen || 'chat' } })); } catch (e) {}
+    } catch (e) {}
+  }
+  M.aprender = aprender;
+
+  // ---------- Director (reemplaza las respuestas de la demo) ----------
+  M.reply = function (comp, texto) {
+    if (!M.ok) return false;
+    aprender(texto, 'chat');
+    comp.setState({ dirTyping: true });
+    plan(texto).then(function (P) {
+      if (!P.plan.length) { comp.setState({ dirTyping: false }); comp.addMsg({ dir: true, text: P.respuesta || (P.error ? 'Se me cruzaron los cables 😅 Inténtalo otra vez.' : '¿Me cuentas un poco más?') }); return; }
+      comp.addMsg({ dir: true, text: P.aviso || 'Ya estoy en eso 👍' });
+      if (comp.walk) comp.walk('director', P.plan[0].agente);
+      return correr(comp, texto, P).finally(function () { comp.setState({ dirTyping: false }); });
+    });
+    return true;
+  };
+
+  // ---------- conectar la pantalla ----------
+  M.attach = function (comp) {
+    M.comps.push(comp);
+    if (M.c) pintar(comp);
+  };
+  function pintar(comp) {
+    var c = M.c || {}; var nombre = String(c.nombre || '').trim();
+    var primero = nombre.replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').split(/\s+/)[0] || '';
+    comp.setState(function (s) {
+      var chat = s.chat && s.chat.length === 1 && s.chat[0].dir ? [{ dir: true, text: 'Hola' + (primero ? ', ' + primero : '') + ' 👋 ¿Qué hacemos hoy?' }] : s.chat;
+      return { chat: chat, marca: nombre };
+    });
+  }
+
+  async function init() {
+    if (!CID || !window.claude || !window.claude.use) return;
+    var db = null;
+    try { db = await window.claude.use('db'); } catch (e) {}
+    if (!db) return;
+    M.db = db;
+    try { M.sample = await window.claude.use('sample'); } catch (e) { M.sample = null; }
+    db.collection('clientes').onSnapshot(function (snap) {
+      var d = snap.docs.filter(function (x) { return x.id === CID; })[0];
+      if (!d) return;
+      M.c = Object.assign({ id: CID }, d.data());
+      M.marca = M.c.nombre || null; M.ok = true;
+      syncNets(M.c);
+      M.comps.forEach(pintar);
+    }, function () {});
+  }
+  init();
+})();

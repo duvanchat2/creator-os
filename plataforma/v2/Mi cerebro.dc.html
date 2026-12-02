@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..600,0..1,-25..0&display=block">
+<style>
+html,body{font-family:'Inter',system-ui,sans-serif}
+html,body{margin:0;background:#000000}
+button{font-family:inherit;color:inherit}
+a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
+@keyframes cb-beat{0%,100%{opacity:.35}50%{opacity:.7}}
+@keyframes cb-dash{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes cb-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes cb-side{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes cb-pop{from{opacity:0;transform:translateX(-50%) scale(.96)}to{opacity:1;transform:translateX(-50%)}}
+@keyframes cb-spark{0%{left:50%;top:104%;opacity:0;transform:translate(-50%,-50%) scale(.5)}12%{opacity:1}100%{left:var(--ex);top:var(--ey);opacity:1;transform:translate(-50%,-50%) scale(1.1)}}
+@keyframes cb-core{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes cb-flash{0%{box-shadow:0 0 0 0 rgba(61,217,168,.8)}100%{box-shadow:0 0 0 16px rgba(61,217,168,0)}}
+@media (prefers-reduced-motion: reduce){*{animation-duration:120ms!important;animation-iteration-count:1!important;animation-delay:0ms!important;transition-duration:120ms!important}@keyframes cb-in{from{opacity:0}to{opacity:1}}@keyframes cb-pop{from{opacity:0}to{opacity:1}}}
+input::placeholder{color:#8a8a8a;opacity:1}
+::selection{background:color-mix(in srgb, var(--acc,#FFFFFF) 32%, transparent);color:#FFFFFF}
+*{caret-color:var(--acc,#FFFFFF);scrollbar-width:thin;scrollbar-color:#2E3647 transparent}
+</style>
+</helmet>
+<div style="--acc: {{ accent }}; position:relative; height:100%; min-height:{{ L.minH }}; display:flex; flex-direction:column; gap:16px; color:#FFFFFF; font-family:'Inter',system-ui,sans-serif; font-size:16px; box-sizing:border-box">
+  <sc-if value="{{ notCapas }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap">
+      <div style="display:flex; align-items:baseline; gap:10px">
+        <span style="font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.05em; font-size:{{ L.pctSize }}; line-height:1; color:var(--acc,#FFFFFF)">{{ pct }}%</span>
+        <span style="font-size:16px; color:#8a8a8a; font-weight:600">completo</span>
+      </div>
+      <button onClick="{{ openCore }}" style="display:flex; align-items:center; gap:8px; height:44px; padding:0 16px; border:0; border-radius:999px; background:rgba(61,217,168,.14); color:#3DD9A8; font-weight:700; font-size:14px; white-space:nowrap; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(61,217,168,.22)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">
+        <span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">auto_awesome</span><span>Aprendió {{ count }} cosas de ti</span>
+      </button>
+    </div>
+  </sc-if>
+
+  <div style="flex:1; min-height:0; display:grid; grid-template-columns:{{ L.stageCols }}; column-gap:{{ L.gap }}; row-gap:16px; transition:grid-template-columns .35s cubic-bezier(.2,.8,.2,1)">
+    <div ref="{{ boxRef }}" style="position:relative; min-width:0; min-height:0; overflow:hidden; display:{{ L.boxDisplay }}; grid-template-columns:{{ L.capasCols }}; gap:16px; align-items:center; justify-content:center">
+      <sc-for list="{{ panels }}" as="pn" hint-placeholder-count="1">
+        <div style="display:flex; flex-direction:column; gap:12px; align-items:center; min-width:0; width:100%">
+          <div style="position:relative; width:{{ pn.w }}; aspect-ratio:640 / 600; flex:none; border-radius:{{ pn.radius }}; background:{{ pn.bg }}">
+            <sc-if value="{{ pn.main }}">
+              <div ref="{{ brainRef }}" style="position:absolute; inset:0"></div>
+            </sc-if>
+            <svg viewBox="0 0 640 600" aria-label="Cerebro de tu marca" style="position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none">
+              <sc-if value="{{ pn.ring }}">
+                <circle cx="320" cy="300" r="285" fill="none" style="stroke:#232A38; stroke-width:6"></circle>
+                <circle cx="320" cy="300" r="285" fill="none" pathLength="100" transform="rotate(-90 320 300)" style="stroke:var(--acc,#FFFFFF); stroke-width:6; stroke-linecap:round; stroke-dasharray:{{ ringDash }}; transition:stroke-dasharray .6s cubic-bezier(.2,.8,.2,1)"></circle>
+              </sc-if>
+              <g transform="translate(18 60)" style="opacity:{{ pn.svgOp }}; transition:opacity 400ms cubic-bezier(.2,.8,.2,1)">
+                <sc-if value="{{ pn.outline }}">
+                  <g style="fill:none; stroke:var(--acc,#FFFFFF); stroke-width:8; filter:blur(4px); opacity:.3; animation:cb-beat 2.6s ease-in-out infinite">
+                    <path d="M120,315 C80,280 78,190 120,130 C160,70 250,40 340,45 C430,48 510,95 535,170 C555,230 540,290 500,315 C470,335 430,330 400,338 C360,350 300,345 260,335 C220,345 160,340 120,315 Z"></path>
+                    <path d="M430,330 C470,325 520,320 525,350 C528,380 490,398 455,390 C425,384 410,355 430,330 Z"></path>
+                  </g>
+                  <g style="fill:none; stroke:var(--acc,#FFFFFF); stroke-width:3; stroke-linejoin:round; stroke-linecap:round">
+                    <path d="M120,315 C80,280 78,190 120,130 C160,70 250,40 340,45 C430,48 510,95 535,170 C555,230 540,290 500,315 C470,335 430,330 400,338 C360,350 300,345 260,335 C220,345 160,340 120,315 Z" style="fill:rgba(255,255,255,.05)"></path>
+                    <path d="M430,330 C470,325 520,320 525,350 C528,380 490,398 455,390 C425,384 410,355 430,330 Z" style="fill:rgba(255,255,255,.05)"></path>
+                    <path d="M398,342 C404,372 410,404 406,436 M378,346 C386,376 388,406 384,436"></path>
+                  </g>
+                </sc-if>
+                <sc-if value="{{ pn.folds }}">
+                  <g style="fill:none; stroke:var(--acc,#FFFFFF); stroke-opacity:.5; stroke-width:2; stroke-linecap:round">
+                    <path d="M330,52 C320,110 345,160 320,220 C305,255 320,290 300,330"></path>
+                    <path d="M170,300 C230,270 300,265 380,255 C420,250 450,235 470,215"></path>
+                    <path d="M150,130 C190,140 200,180 170,210"></path>
+                    <path d="M200,80 C230,110 220,150 250,170 C275,185 260,220 230,235"></path>
+                    <path d="M118,232 C160,236 190,250 210,280"></path>
+                    <path d="M390,70 C380,110 410,140 400,180"></path>
+                    <path d="M452,98 C430,140 470,170 450,210"></path>
+                    <path d="M502,160 C470,190 500,230 470,250"></path>
+                    <path d="M262,312 C300,296 340,300 380,290"></path>
+                    <path d="M440,282 C470,286 500,280 522,265"></path>
+                    <path d="M524,200 C496,206 490,230 506,246"></path>
+                    <path d="M442,346 C470,340 500,345 515,356 M446,366 C470,362 494,368 508,376"></path>
+                  </g>
+                </sc-if>
+              </g>
+              <sc-if value="{{ pn.syn }}">
+                <sc-for list="{{ synapses }}" as="sy" hint-placeholder-count="9">
+                  <path d="{{ sy.d }}" fill="none" style="stroke:var(--acc,#FFFFFF); stroke-opacity:.55; stroke-width:1.6; stroke-dasharray:2 6; stroke-linecap:round"></path>
+                  <sc-if value="{{ pulses }}">
+                    <path d="{{ sy.d }}" fill="none" pathLength="100" style="stroke:#00bfff; stroke-width:4; stroke-linecap:round; stroke-dasharray:2 98; animation:cb-dash {{ sy.dur }} linear infinite; animation-delay:{{ sy.delay }}"></path>
+                  </sc-if>
+                </sc-for>
+              </sc-if>
+              <sc-if value="{{ pn.nodesSvg }}">
+                <sc-for list="{{ nodes }}" as="nd" hint-placeholder-count="6">
+                  <circle cx="{{ nd.x }}" cy="{{ nd.y }}" r="30" style="fill:#141414; stroke:{{ nd.svgStroke }}; stroke-width:2.5"></circle>
+                  <circle cx="{{ nd.x }}" cy="{{ nd.y }}" r="7" style="fill:{{ nd.svgStroke }}"></circle>
+                </sc-for>
+              </sc-if>
+            </svg>
+            <sc-if value="{{ pn.main }}">
+              <sc-for list="{{ nodes }}" as="n" hint-placeholder-count="6">
+                <button data-zone="{{ n.k }}" data-l="{{ n.left }}" data-t="{{ n.top }}" onClick="{{ n.onClick }}" onMouseEnter="{{ n.onEnter }}" onMouseLeave="{{ n.onLeave }}" aria-label="{{ n.name }}" style="position:absolute; left:{{ n.left }}; top:{{ n.top }}; transform:translate(-50%, {{ n.half }}) scale({{ n.scale }}); transform-origin:50% {{ n.orig }}; border:0; padding:0; background:none; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:6px; z-index:{{ n.z }}; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">
+                  <span style="width:{{ n.size }}; height:{{ n.size }}; flex:none; border-radius:50%; background:{{ n.bg }}; color:{{ n.fg }}; display:flex; align-items:center; justify-content:center; box-shadow:{{ n.shadow }}; animation:{{ n.anim }}; transition:box-shadow 160ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1)">
+                    <span style="font-family:'Material Symbols Rounded'; font-size:{{ n.iconPx }}; width:{{ n.iconPx }}; height:{{ n.iconPx }}; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">{{ n.icon }}</span>
+                  </span>
+                  <span style="display:flex; flex-direction:column; align-items:center; gap:4px">
+                    <sc-if value="{{ n.showName }}"><span style="font-size:12px; font-weight:700; color:#FFFFFF; white-space:nowrap; text-shadow:0 1px 8px rgba(0,0,0,.95)">{{ n.name }}</span></sc-if>
+                    <span style="display:flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; background:rgba(10,10,10,.7); box-shadow:inset 0 0 0 1px rgba(255,255,255,.10); color:#FFFFFF; font-size:12px; font-weight:600; white-space:nowrap"><span style="width:6px; height:6px; flex:none; border-radius:50%; background:{{ n.dot }}"></span>{{ n.state }}</span>
+                  </span>
+                </button>
+              </sc-for>
+              {{ spark }}
+              <sc-if value="{{ hasToast }}">
+                <div role="status" style="position:absolute; left:50%; top:8px; z-index:6; display:flex; align-items:center; gap:10px; padding:8px 18px 8px 8px; border-radius:999px; background:#141414; border:1px solid rgba(61,217,168,.45); box-shadow:0 16px 40px rgba(0,0,0,.45); max-width:calc(100% - 16px); box-sizing:border-box; white-space:nowrap; animation:cb-pop 220ms cubic-bezier(.2,.8,.2,1) forwards" aria-live="polite">
+                  <span style="width:32px; height:32px; border-radius:50%; background:rgba(61,217,168,.18); color:#3DD9A8; display:flex; align-items:center; justify-content:center"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">auto_awesome</span></span>
+                  <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; font-size:16px; font-weight:600">{{ toast }}</span>
+                  <sc-if value="{{ hasUndo }}"><span style="flex:none; color:#8a8a8a">·</span><button data-undo="1" onClick="{{ doUndo }}" style="flex:none; height:44px; margin:-6px -6px -6px 0; padding:0 14px; border:0; border-radius:999px; background:transparent; color:#FFFFFF; font-weight:700; font-size:16px; text-decoration:underline; cursor:pointer" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">Deshacer</button></sc-if>
+                </div>
+              </sc-if>
+            </sc-if>
+          </div>
+          <sc-if value="{{ pn.caption }}">
+            <div style="display:flex; flex-direction:column; align-items:center; gap:4px; text-align:center">
+              <span style="font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:20px">{{ pn.title }}</span>
+              <span style="font-family:'Inter',system-ui,sans-serif; font-weight:600; font-size:12px; color:#8a8a8a; font-size:12px; color:var(--acc,#FFFFFF)">{{ pn.code }}</span>
+              <span style="font-size:14px; color:#8a8a8a">{{ pn.note }}</span>
+            </div>
+          </sc-if>
+        </div>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{ hasSel }}">
+      <aside style="min-width:0; min-height:0; overflow:auto; background:#141414; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); border-radius:24px; padding:20px; display:flex; flex-direction:column; gap:16px; animation:{{ L.panelAnim }}">
+        <div style="display:flex; align-items:center; gap:12px">
+          <span style="width:48px; height:48px; flex:none; border-radius:12px; background:{{ cur.tileBg }}; color:{{ cur.tileFg }}; display:flex; align-items:center; justify-content:center"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">{{ cur.icon }}</span></span>
+          <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:2px">
+            <span style="font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:28px; line-height:1.1">{{ cur.name }}</span>
+            <span style="font-size:14px; color:#8a8a8a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ cur.sub }}</span>
+          </div>
+          <span style="padding:4px 12px; border-radius:999px; background:#1F1F1F; font-weight:700; font-size:14px; color:{{ cur.countFg }}">{{ cur.count }}</span>
+          <sc-if value="{{ cur.isCore }}">
+            <button data-menu-btn="1" onClick="{{ toggleMenu }}" aria-label="Más acciones" title="Más acciones" aria-expanded="{{ menuOpen }}" style="width:44px; height:44px; flex:none; border:0; border-radius:50%; background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:center; color:#8a8a8a; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.05);color:#FFFFFF" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">more_horiz</span></button>
+          </sc-if>
+          <button onClick="{{ closeSel }}" aria-label="Cerrar" style="width:44px; height:44px; flex:none; border:0; border-radius:50%; background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:center; color:#8a8a8a; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.05)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">close</span></button>
+        </div>
+
+        <sc-if value="{{ menuShown }}">
+          <div role="group" aria-label="Más acciones" onKeyDown="{{ onMenuKey }}" style="display:flex; flex-direction:column; gap:2px; padding:6px 8px; border-radius:16px; background:#000000; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); animation:cb-in .2s cubic-bezier(.2,.8,.2,1)">
+            <sc-for list="{{ switches }}" as="sw" hint-placeholder-count="2">
+              <div style="display:flex; align-items:center; gap:12px; min-height:44px">
+                <span style="flex:1; min-width:0; font-weight:600">{{ sw.label }}</span>
+                <button role="switch" aria-checked="{{ sw.on }}" aria-label="{{ sw.label }}" data-switch="{{ sw.k }}" onClick="{{ sw.onToggle }}" style="width:56px; height:44px; flex:none; border:0; border-radius:12px; background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">
+                  <span style="position:relative; width:44px; height:26px; border-radius:999px; background:{{ sw.track }}; transition:background-color 160ms cubic-bezier(.2,.8,.2,1)"><span style="position:absolute; left:3px; top:3px; width:20px; height:20px; border-radius:50%; background:#FFFFFF; transform:translateX({{ sw.knob }}); transition:transform 160ms cubic-bezier(.2,.8,.2,1)"></span></span>
+                </button>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ cur.isEmpty }}">
+          <div style="display:flex; flex-direction:column; align-items:center; gap:14px; padding:40px 12px; border:1px dashed rgba(255,255,255,.16); border-radius:16px; text-align:center">
+            <span style="width:72px; height:72px; border-radius:50%; background:#1F1F1F; color:#666666; display:flex; align-items:center; justify-content:center"><span style="font-family:'Material Symbols Rounded'; font-size:40px; width:40px; height:40px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 300,'GRAD' -25,'opsz' 40">{{ cur.icon }}</span></span>
+            <span style="font-size:16px; font-weight:600">Lo aprendo contigo pronto</span>
+            <button onClick="{{ askChat }}" style="height:44px; padding:0 20px; border:0; border-radius:20px; background:#FFFFFF; color:#000000; font-weight:700; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)" style-hover="background:#e6e6e6">Contárselo al Director</button>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ show.identidad }}">
+          <div style="display:flex; flex-direction:column; gap:12px">
+            <div style="padding:16px; border-radius:16px; background:#000000; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); display:flex; flex-direction:column; gap:6px"><span style="font-size:12px; font-weight:600; color:#8a8a8a">Vendes</span><span style="font-size:16px; font-weight:600">Diseño de sonrisa y blanqueamiento</span></div>
+            <div style="padding:16px; border-radius:16px; background:#000000; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); display:flex; flex-direction:column; gap:6px"><span style="font-size:12px; font-weight:600; color:#8a8a8a">Le hablas a</span><span style="font-size:16px; font-weight:600">Personas de 25 a 45 que no sonríen en fotos</span></div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ show.voz }}">
+          <div style="display:flex; flex-direction:column; gap:16px">
+            <div style="display:flex; flex-direction:column; gap:10px"><span style="font-size:12px; font-weight:600; color:#8a8a8a">Cómo hablas</span>
+              <div style="display:flex; flex-wrap:wrap; gap:8px">
+                <span style="padding:6px 14px; border-radius:999px; border:1px solid color-mix(in oklch, var(--acc,#FFFFFF) 50%, transparent); color:var(--acc,#FFFFFF); font-size:14px; font-weight:600">De tú</span>
+                <span style="padding:6px 14px; border-radius:999px; border:1px solid color-mix(in oklch, var(--acc,#FFFFFF) 50%, transparent); color:var(--acc,#FFFFFF); font-size:14px; font-weight:600">Cercana</span>
+                <span style="padding:6px 14px; border-radius:999px; border:1px solid color-mix(in oklch, var(--acc,#FFFFFF) 50%, transparent); color:var(--acc,#FFFFFF); font-size:14px; font-weight:600">Tranquila</span>
+                <span style="padding:6px 14px; border-radius:999px; border:1px solid color-mix(in oklch, var(--acc,#FFFFFF) 50%, transparent); color:var(--acc,#FFFFFF); font-size:14px; font-weight:600">Sin palabras técnicas</span>
+              </div>
+            </div>
+            <div style="padding:14px 16px; border-radius:16px; background:#000000; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:20px">«Tu sonrisa no tiene que ser perfecta, tiene que ser tuya.»</div>
+            <div style="display:flex; flex-direction:column; gap:10px"><span style="font-size:12px; font-weight:600; color:#8a8a8a">Nunca dices</span>
+              <div style="display:flex; flex-wrap:wrap; gap:8px">
+                <sc-for list="{{ banned }}" as="b" hint-placeholder-count="4">
+                  <span style="display:flex; align-items:center; gap:6px; padding:6px 14px 6px 10px; border-radius:999px; background:rgba(242,84,91,.12); color:#FF8A90; font-size:14px; font-weight:600; animation:{{ b.anim }}"><span style="font-family:'Material Symbols Rounded'; font-size:16px; width:16px; height:16px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">block</span>{{ b.text }}</span>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ show.contenido }}">
+          <div style="display:flex; flex-direction:column; gap:16px">
+            <div style="display:flex; flex-direction:column; gap:10px"><span style="font-size:12px; font-weight:600; color:#8a8a8a">Pilares</span>
+              <div style="display:flex; height:10px; border-radius:999px; overflow:hidden; gap:3px"><span style="flex:35; background:#FFFFFF"></span><span style="flex:25; background:#5B8CFF"></span><span style="flex:25; background:#A47BFF"></span><span style="flex:15; background:#3DD9A8"></span></div>
+              <div style="display:flex; flex-wrap:wrap; gap:8px">
+                <span style="display:flex; align-items:center; gap:8px; padding:6px 14px 6px 8px; border-radius:999px; background:rgba(255,255,255,.14); color:#FFFFFF; font-size:14px; font-weight:600"><span style="width:12px; height:12px; border-radius:50%; background:#FFFFFF"></span>Mitos de la sonrisa · 35 %</span>
+                <span style="display:flex; align-items:center; gap:8px; padding:6px 14px 6px 8px; border-radius:999px; background:rgba(91,140,255,.14); color:#A9C1FF; font-size:14px; font-weight:600"><span style="width:12px; height:12px; border-radius:50%; background:#5B8CFF"></span>Detrás del consultorio · 25 %</span>
+                <span style="display:flex; align-items:center; gap:8px; padding:6px 14px 6px 8px; border-radius:999px; background:rgba(164,123,255,.14); color:#CDB8FF; font-size:14px; font-weight:600"><span style="width:12px; height:12px; border-radius:50%; background:#A47BFF"></span>Casos reales · 25 %</span>
+                <span style="display:flex; align-items:center; gap:8px; padding:6px 14px 6px 8px; border-radius:999px; background:rgba(61,217,168,.14); color:#8BEBCB; font-size:14px; font-weight:600"><span style="width:12px; height:12px; border-radius:50%; background:#3DD9A8"></span>Hábitos · 15 %</span>
+              </div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:10px"><span style="font-size:12px; font-weight:600; color:#8a8a8a">Formatos</span>
+              <div style="display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:12px; background:#000000; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; color:var(--acc,#FFFFFF); font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">movie</span><span style="font-weight:600">Reels verticales hablando a cámara</span></div>
+              <div style="display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:12px; background:#000000; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; color:var(--acc,#FFFFFF); font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">view_carousel</span><span style="font-weight:600">Carruseles de mitos</span></div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:10px"><span style="font-size:12px; font-weight:600; color:#8a8a8a">Llamado a la acción</span>
+              <span style="align-self:flex-start; display:flex; align-items:center; gap:8px; padding:8px 16px; border-radius:999px; background:var(--acc,#FFFFFF); color:#000000; font-weight:700"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">chat</span>Escríbeme SONRISA</span>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ show.kit }}">
+          <div style="display:flex; flex-direction:column; gap:16px">
+            <div style="display:flex; flex-direction:column; gap:10px"><span style="font-size:12px; font-weight:600; color:#8a8a8a">Colores</span>
+              <div style="display:flex; gap:16px">
+                <div style="display:flex; flex-direction:column; align-items:center; gap:6px"><span style="width:52px; height:52px; border-radius:50%; background:#0b0f14; border:2px solid #333333"></span><span style="font-family:'Inter',system-ui,sans-serif; font-weight:600; font-size:12px; color:#8a8a8a; font-size:12px; color:#8a8a8a">#0B0F14</span></div>
+                <div style="display:flex; flex-direction:column; align-items:center; gap:6px"><span style="width:52px; height:52px; border-radius:50%; background:#eef2f6"></span><span style="font-family:'Inter',system-ui,sans-serif; font-weight:600; font-size:12px; color:#8a8a8a; font-size:12px; color:#8a8a8a">#EEF2F6</span></div>
+                <div style="display:flex; flex-direction:column; align-items:center; gap:6px"><span style="width:52px; height:52px; border-radius:50%; background:#2bb6a3"></span><span style="font-family:'Inter',system-ui,sans-serif; font-weight:600; font-size:12px; color:#8a8a8a; font-size:12px; color:#8a8a8a">#2BB6A3</span></div>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:16px; padding:12px 16px; border-radius:12px; background:#000000; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)">
+              <span style="'Inter',system-ui,sans-serif; font-weight:700; font-size:40px; line-height:1; letter-spacing:-.05em">Aa</span>
+              <div style="display:flex; flex-direction:column; gap:2px"><span style="font-size:12px; font-weight:600; color:#8a8a8a">Letra</span><span style="'Inter',system-ui,sans-serif; font-weight:600">Inter</span></div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:10px"><span style="font-size:12px; font-weight:600; color:#8a8a8a">Lámina de ejemplo</span>
+              <div style="width:220px; aspect-ratio:4 / 5; border-radius:12px; background:#0b0f14; border:1px solid #222c38; padding:18px; box-sizing:border-box; display:flex; flex-direction:column; justify-content:space-between; font-family:'Inter',system-ui,sans-serif">
+                <span style="align-self:flex-start; padding:4px 10px; border-radius:999px; background:#2bb6a3; color:#0b0f14; font-size:12px; font-weight:700">Mito #1</span>
+                <span style="color:#eef2f6; font-size:20px; font-weight:700; line-height:1.15">El blanqueamiento daña el esmalte</span>
+                <span style="color:#2bb6a3; font-size:12px; font-weight:700">{{ cuentaTxt }}</span>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:12px; border:1px dashed rgba(255,255,255,.16); color:#8a8a8a"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">image</span><span style="font-weight:600">Logo · Lo aprendo contigo pronto</span></div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ show.video }}">
+          <div style="display:flex; flex-direction:column; gap:10px">
+            <div style="display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:12px; background:#000000; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; color:var(--acc,#FFFFFF); font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">photo_camera</span><span style="color:#8a8a8a; font-weight:600; width:96px">Cámara</span><span style="font-weight:600">Celular</span></div>
+            <div style="display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:12px; border:1px dashed rgba(255,255,255,.16); color:#8a8a8a"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">contrast</span><span style="font-weight:600; width:96px">Color</span><span style="font-weight:600">Lo aprendo contigo pronto</span></div>
+            <div style="display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:12px; background:#000000; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; color:var(--acc,#FFFFFF); font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">subtitles</span><span style="color:#8a8a8a; font-weight:600; width:96px">Subtítulos</span><span style="font-weight:600">Blancos, abajo, 2 líneas</span></div>
+            <div style="display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:12px; background:#000000; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; color:var(--acc,#FFFFFF); font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">music_note</span><span style="color:#8a8a8a; font-weight:600; width:96px">Música</span><span style="font-weight:600">Suave, sin letra</span></div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ show.aprendi }}">
+          <div style="display:flex; flex-direction:column; gap:16px">
+            <sc-if value="{{ saveError }}">
+              <div role="alert" style="display:flex; align-items:center; gap:10px; padding:6px 8px 6px 14px; border-radius:12px; background:rgba(242,84,91,.12); box-shadow:inset 0 0 0 1px rgba(242,84,91,.45)">
+                <span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; flex:none; overflow:hidden; line-height:1; color:#FF8A90; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">error</span>
+                <span style="flex:1; min-width:0; display:flex; align-items:center; flex-wrap:wrap; color:#FF8A90; font-weight:600">No pude guardarlo · <button onClick="{{ retrySave }}" style="height:44px; padding:0 8px; border:0; background:transparent; color:#FFFFFF; font-weight:700; font-size:16px; text-decoration:underline; cursor:pointer; border-radius:8px" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">Reintentar</button></span>
+              </div>
+            </sc-if>
+            <div style="display:flex; align-items:center; gap:8px">
+              <input data-teach-input="1" value="{{ teach }}" onChange="{{ onTeach }}" onKeyDown="{{ onTeachKey }}" placeholder="{{ teachPh }}" aria-label="{{ teachPh }}" style="flex:1; min-width:0; height:44px; padding:0 14px; border-radius:999px; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); background:#000000; font-size:16px; color:#FFFFFF" style-focus-visible="outline:none; box-shadow:inset 0 0 0 2px #fff"></input>
+              <button onClick="{{ sendTeach }}" aria-label="Enviar" title="Enviar" aria-disabled="{{ sendDis }}" style="opacity:{{ sendOp }}; width:44px; height:44px; flex:none; border:0; border-radius:50%; background:#FFFFFF; color:#000000; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:#e6e6e6" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">send</span></button>
+            </div>
+            <div role="radiogroup" aria-label="Filtrar por zona" style="display:flex; flex-wrap:wrap; gap:8px">
+              <sc-for list="{{ filters }}" as="f" hint-placeholder-count="6">
+                <button role="radio" aria-checked="{{ f.on }}" onClick="{{ f.onPick }}" style="height:44px; padding:0 16px; border:0; border-radius:999px; background:{{ f.bg }}; color:{{ f.fg }}; font-weight:700; font-size:14px; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">{{ f.label }}</button>
+              </sc-for>
+            </div>
+            <sc-if value="{{ coreEmpty }}">
+              <div style="display:flex; flex-direction:column; align-items:center; gap:14px; padding:32px 12px; border:1px dashed rgba(255,255,255,.16); border-radius:16px; text-align:center">
+                <span style="width:56px; height:56px; border-radius:50%; background:#1F1F1F; color:#666666; display:flex; align-items:center; justify-content:center"><span style="font-family:'Material Symbols Rounded'; font-size:28px; width:28px; height:28px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 300,'GRAD' -25,'opsz' 24">auto_awesome</span></span>
+                <span style="font-size:16px; font-weight:600; text-wrap:balance">Todavía no aprendí nada. Cuando me corrijas, lo guardo aquí</span>
+              </div>
+            </sc-if>
+            <sc-for list="{{ conflicts }}" as="cf" hint-placeholder-count="1">
+              <div role="group" aria-label="{{ cf.q }}" style="display:flex; flex-direction:column; gap:10px; padding:12px 14px; border-radius:12px; background:#000000; border:1px solid rgba(245,165,36,.55)">
+                <span style="display:flex; align-items:flex-start; gap:10px">
+                  <span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; flex:none; overflow:hidden; line-height:1; color:#F5A524; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">help</span>
+                  <span style="flex:1; min-width:0; display:flex; flex-direction:column; gap:2px"><span style="font-weight:700; text-wrap:pretty">{{ cf.q }}</span><span style="font-size:12px; color:#8a8a8a">{{ cf.text }}</span></span>
+                </span>
+                <span style="display:flex; gap:8px">
+                  <button onClick="{{ cf.onNew }}" style="flex:1; min-width:0; height:44px; border:0; border-radius:20px; background:#FFFFFF; color:#000000; font-weight:700; font-size:14px; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:#e6e6e6" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">La nueva</button>
+                  <button onClick="{{ cf.onOld }}" style="flex:1; min-width:0; height:44px; border:0; border-radius:20px; background:rgba(255,255,255,.10); color:#FFFFFF; font-weight:700; font-size:14px; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.16)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">La de antes</button>
+                </span>
+              </div>
+            </sc-for>
+            <div style="display:flex; flex-direction:column; gap:8px">
+              <sc-for list="{{ items }}" as="it" hint-placeholder-count="5">
+                <div style="display:flex; align-items:center; gap:4px; padding:6px 6px 6px 14px; border-radius:12px; background:#000000; border:1px solid {{ it.border }}; animation:{{ it.anim }}">
+                  <span style="flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; padding:4px 0">
+                    <sc-if value="{{ it.pending }}"><span style="font-size:12px; font-weight:700; color:#F5A524">¿Guardo esto?</span></sc-if>
+                    <sc-if value="{{ it.editing }}"><input data-edit-input="1" value="{{ editVal }}" onChange="{{ onEditChange }}" onKeyDown="{{ it.onEditKey }}" aria-label="Editar" style="width:100%; box-sizing:border-box; height:44px; padding:0 12px; border-radius:12px; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.3); background:#141414; font-size:16px; color:#FFFFFF" style-focus-visible="outline:none; box-shadow:inset 0 0 0 2px #fff"></input></sc-if>
+                    <sc-if value="{{ it.notEditing }}"><span style="font-weight:600; text-wrap:pretty">{{ it.t }}</span></sc-if>
+                    <span style="font-size:12px; color:#8a8a8a">{{ it.d }}</span>
+                  </span>
+                  <button data-edit-btn="{{ it.id }}" onClick="{{ it.onEdit }}" aria-label="Editar" title="Editar" style="width:44px; height:44px; flex:none; border:0; border-radius:50%; background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:center; color:#8a8a8a; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.05);color:#FFFFFF" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">edit</span></button>
+                  <sc-if value="{{ it.notPending }}">
+                    <button onClick="{{ it.onPin }}" aria-label="Fijar" title="Fijar" aria-pressed="{{ it.pinned }}" style="width:44px; height:44px; flex:none; border:0; border-radius:50%; background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:center; color:{{ it.pinFg }}; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.05);color:#FFFFFF" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' {{ it.pinFill }},'wght' 400,'GRAD' -25,'opsz' 20">push_pin</span></button>
+                  </sc-if>
+                  <sc-if value="{{ it.pending }}">
+                    <button onClick="{{ it.onSave }}" aria-label="Guardar" title="Guardar" style="width:44px; height:44px; flex:none; border:0; border-radius:50%; background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:center; color:#3DD9A8; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(61,217,168,.12)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">check</span></button>
+                  </sc-if>
+                  <button onClick="{{ it.onForget }}" aria-label="Olvidar" title="Olvidar" style="width:44px; height:44px; flex:none; border:0; border-radius:50%; background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:center; color:#8a8a8a; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.05);color:#F2545B" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">close</span></button>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ cur.hasRules }}">
+          <div style="display:flex; flex-direction:column; gap:8px">
+            <span style="font-size:12px; font-weight:600; color:#8a8a8a">Lo que me enseñaste</span>
+            <sc-for list="{{ zoneRules }}" as="zr" hint-placeholder-count="2">
+              <div style="display:flex; align-items:center; gap:12px; padding:10px 14px; border-radius:12px; background:#000000; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)">
+                <span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; flex:none; overflow:hidden; line-height:1; color:#3DD9A8; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">auto_awesome</span>
+                <span style="flex:1; min-width:0; display:flex; flex-direction:column; gap:2px"><span style="font-weight:600">{{ zr.t }}</span><span style="font-size:12px; color:#8a8a8a">{{ zr.d }}</span></span>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{ cur.isZone }}">
+          <div style="display:flex; flex-direction:column; gap:8px; margin-top:auto">
+            <sc-if value="{{ cur.missing }}">
+              <button onClick="{{ askFill }}" style="height:44px; padding:0 20px; border:0; border-radius:20px; background:#FFFFFF; color:#000000; font-weight:700; font-size:14px; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)" style-hover="background:#e6e6e6">Completar con el Director</button>
+            </sc-if>
+            <button onClick="{{ askChange }}" style="height:44px; padding:0 20px; border:0; border-radius:20px; background:rgba(255,255,255,.10); color:#FFFFFF; font-weight:700; font-size:14px; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)" style-hover="background:rgba(255,255,255,.16)">Cambiar esto</button>
+          </div>
+        </sc-if>
+      </aside>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:760},&quot;frame&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;live&quot;,&quot;options&quot;:[&quot;live&quot;,&quot;reposo&quot;,&quot;hover&quot;,&quot;abierto&quot;,&quot;aprendi&quot;,&quot;vacio&quot;,&quot;capas&quot;,&quot;vacio-aprendi&quot;,&quot;error-guardar&quot;,&quot;conflicto&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Vista&quot;},&quot;device&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;auto&quot;,&quot;options&quot;:[&quot;auto&quot;,&quot;desktop&quot;,&quot;mobile&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Vista&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#FFFFFF&quot;,&quot;options&quot;:[&quot;#FFFFFF&quot;,&quot;#2BB6A3&quot;,&quot;#F2795B&quot;,&quot;#9B8CFF&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Marca&quot;}}">
+const h = React.createElement;
+const NODES = [
+  { k: 'identidad', name: 'Identidad', icon: 'fingerprint', x: 165, y: 262, have: 2, total: 2, sub: 'Qué vendes y a quién le hablas' },
+  { k: 'contenido', name: 'Contenido', icon: 'lightbulb', x: 330, y: 150, have: 3, total: 3, sub: 'Pilares, formatos y llamados' },
+  { k: 'aprendi', name: 'Lo que aprendí', icon: 'auto_awesome', x: 338, y: 262, learned: true, sub: 'Lo que tú me corregiste' },
+  { k: 'kit', name: 'Kit visual', icon: 'palette', x: 520, y: 265, have: 2, total: 3, sub: 'Colores, letra y logo' },
+  { k: 'video', name: 'Video', icon: 'movie', x: 490, y: 420, have: 3, total: 4, sub: 'Cámara, color, subtítulos y música' },
+  { k: 'voz', name: 'Voz', icon: 'record_voice_over', x: 290, y: 372, have: 2, total: 2, sub: 'Cómo hablas y qué nunca dices' }
+];
+const LINKS = [['identidad', 'contenido'], ['contenido', 'aprendi'], ['aprendi', 'kit'], ['kit', 'video'], ['video', 'voz'], ['voz', 'identidad'], ['identidad', 'aprendi'], ['contenido', 'video'], ['aprendi', 'voz']];
+// Zona de cada regla por palabras clave (demo): música/video/subtítulo → video; color/logo/letra → kit; palabra/decir/tono → voz; el resto → contenido
+const zoneOf = (t) => { const x = String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); return /musica|video|subtitulo/.test(x) ? 'video' : /color|logo|letra/.test(x) ? 'kit' : /palabra|decir|tono/.test(x) ? 'voz' : 'contenido'; };
+const ASK_CHANGE = { identidad: 'Quiero cambiar mi identidad: ', contenido: 'Quiero cambiar mi contenido: ', voz: 'Quiero cambiar mi voz: ', kit: 'Quiero cambiar mi kit visual: ', video: 'Quiero cambiar mi video: ' };
+const ASK_FILL = { identidad: 'Te paso lo que falta de mi identidad: ', contenido: 'Te paso lo que falta de mi contenido: ', voz: 'Te paso lo que falta de mi voz: ', kit: 'Te paso lo que falta de mi kit visual: ', video: 'Te paso lo que falta de mi video: ' };
+const Q = '"';
+const RULES = [
+  { z: 'video', t: 'Nada de música con letra', d: 'Lo dijiste en el chat · hace 2 días' },
+  { z: 'contenido', t: 'Mostrar el consultorio real, no fotos de banco', d: 'Lo dijiste en el chat · hace 4 días' },
+  { z: 'voz', t: 'Decir «tu sonrisa», no «tus dientes»', d: 'Lo dijiste en el chat · hace 1 semana' },
+  { z: 'video', t: 'Subtítulos siempre abajo', d: 'Al pedir cambios en ' + Q + '¿Duele el blanqueamiento?' + Q + ' · hace 2 semanas' },
+  { z: 'voz', t: 'Sin emojis', d: 'Lo dijiste en el chat · hace 4 días' },
+  { z: 'voz', t: 'Hablar de tú, nunca de usted', d: 'Lo dijiste en el chat · hace 3 semanas' },
+  { z: 'voz', t: 'Frases cortas, sin palabras técnicas', d: 'Al pedir cambios en ' + Q + 'Mito: el blanqueamiento daña el esmalte' + Q + ' · hace 5 días' },
+  { z: 'voz', t: 'Tono tranquilo, nunca de urgencia', d: 'Al pedir cambios en ' + Q + 'Antes y después de Ana' + Q + ' · hace 2 semanas' },
+  { z: 'voz', t: 'Decir «consulta», no «cita médica»', d: 'Lo dijiste en el chat · hace 1 mes' },
+  { z: 'video', t: 'Subtítulos blancos, de 2 líneas como máximo', d: 'Al pedir cambios en ' + Q + 'Caso real: la sonrisa de Ana' + Q + ' · hace 3 semanas' },
+  { z: 'video', t: 'Cortes rápidos al inicio, nunca más de 3 segundos sin cambio', d: 'Lo dijiste en el chat · hace 1 mes' },
+  { z: 'video', t: 'Grabar con luz natural, cerca de la ventana', d: 'Lo dijiste en el chat · hace 6 días' },
+  { z: 'video', t: 'Terminar con tu llamado a la acción en pantalla', d: 'Al pedir cambios en ' + Q + 'Mito: el blanqueamiento daña el esmalte' + Q + ' · hace 1 semana' },
+  { z: 'video', t: 'Música suave de fondo, a volumen bajo', d: 'Lo dijiste en el chat · hace 3 semanas' },
+  { z: 'contenido', t: 'Un solo mito por video, no tres', d: 'Al pedir cambios en ' + Q + '3 mitos del blanqueamiento' + Q + ' · hace 9 días' },
+  { z: 'contenido', t: 'No prometer resultados exactos', d: 'Lo dijiste en el chat · hace 2 semanas' },
+  { z: 'contenido', t: 'Los casos reales, siempre con permiso de la paciente', d: 'Lo dijiste en el chat · hace 3 semanas' },
+  { z: 'contenido', t: 'Cerrar con «Escríbeme SONRISA»', d: 'Lo dijiste en el chat · hace 1 mes' },
+  { z: 'contenido', t: 'Publicar los martes y jueves en la tarde', d: 'Lo dijiste en el chat · hace 5 semanas' },
+  { z: 'kit', t: 'Verde agua #2BB6A3 como color principal', d: 'Al pedir cambios en ' + Q + 'Portada: Mito #1' + Q + ' · hace 2 semanas' },
+  { z: 'kit', t: 'Letra Inter en todos los textos', d: 'Lo dijiste en el chat · hace 3 semanas' },
+  { z: 'kit', t: 'El logo siempre abajo a la derecha', d: 'Lo dijiste en el chat · hace 1 mes' },
+  { z: 'identidad', t: 'Le hablo a personas de 25 a 45 que no sonríen en fotos', d: 'Lo dijiste en el chat · hace 6 semanas' }
+];
+const NEG = /^(sin|no|nunca|evita|evitar|nada de)\b/;
+const norm = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+// Demo: una regla con «emoji» choca con otra de signo contrario (usar vs. sin)
+const conflictOf = (text, list) => { const n = norm(text); if (!n.includes('emoji')) return null; const neg = NEG.test(n); return list.find(x => norm(x.t).includes('emoji') && NEG.test(norm(x.t)) !== neg) || null; };
+const FILTERS = [['todo', 'Todo'], ['voz', 'Voz'], ['video', 'Video'], ['contenido', 'Contenido'], ['kit', 'Kit visual'], ['identidad', 'Identidad']];
+const TEACH_PH = 'Enséñale algo: ' + Q + 'nunca uses…' + Q;
+const BANNED = ['Resultados exactos', 'Sangre', 'Hablar mal de colegas', 'Precios en videos'];
+
+class Component extends DCLogic {
+  state = {
+    sel: null, hover: null, w: window.innerWidth, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    learnN: 0, sparking: false, flash: false, toast: null, partner: false,
+    learned: RULES.map((r, i) => ({ id: i + 1, ...r })), auto: true, askFirst: false, filter: 'todo', editId: null, editVal: '', teach: '', menu: false, undo: null, saveError: null, av: [], localConf: []
+  };
+  timers = []; boxRef = React.createRef(); brainRef = React.createRef();
+  later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
+  componentDidMount() {
+    this.onR = () => this.setState({ w: window.innerWidth }); window.addEventListener('resize', this.onR);
+    this.ro = new ResizeObserver(() => { const el = this.boxRef.current; if (!el) return; const w = el.clientWidth, hh = el.clientHeight; if (!this.state.box || Math.abs(this.state.box.w - w) > 1 || Math.abs(this.state.box.h - hh) > 1) this.setState({ box: { w, h: hh } }); });
+    if (this.boxRef.current) this.ro.observe(this.boxRef.current);
+    this.onLearn = (e) => { if (!this.state.auto) return; this.learn((e.detail && e.detail.text) || 'No usar la palabra «partner»', false, false, e.detail && e.detail.from); };
+    const f = this.props.frame;
+    this.onAv = () => { const st = window.__coAvisos; if (st) this.setState({ av: st.items }); }; window.addEventListener('co-avisos', this.onAv); this.onAv();
+    this.onResolve = (e) => { const d = e.detail || {}; this.resolveConflict(d.id, d.answer, d.conflict); };
+    if (!f || f === 'live') {
+      window.addEventListener('co-learn-resolve', this.onResolve);
+      const keep = window.__coBrainState, q = window.__coBrainQueue || []; window.__coBrainQueue = [];
+      const run = () => q.forEach(it => it.type === 'learn' ? this.intake(it.text, false, it.from) : this.resolveConflict(it.id, it.answer, it.conflict));
+      if (keep) this.setState({ learned: keep.learned, auto: keep.auto, askFirst: keep.askFirst }, run); else run();
+    }
+    if (f === 'conflicto') this.setState({ localConf: [{ id: 'cx', conflict: { text: 'Usar emojis', oldId: 5, oldText: 'Sin emojis', z: 'voz' } }] });
+    if (f === 'vacio-aprendi') this.setState({ learned: [] });
+    if (f === 'error-guardar') this.setState({ saveError: { text: 'No usar la palabra «partner»' } });
+    if (!f || f === 'live') window.addEventListener('co-learn', this.onLearn);
+    this.onEsc = (e) => { if (e.key !== 'Escape' || e.defaultPrevented) return; if (f && f !== 'live') return; const k = this.state.sel; if (!k || k === '__none') return; this.setState({ sel: null, menu: false }); this.focusSel('[data-zone="' + k + '"]', 60); };
+    window.addEventListener('keydown', this.onEsc);
+    this.later(() => this.sync3d(), 60);
+    if (f === 'aprendi') { const loop = () => { this.learn('No usar la palabra «partner»', true); }; this.later(loop, 600); this.iv = setInterval(loop, 5200); }
+  }
+  componentDidUpdate() { const f = this.props.frame; if (!f || f === 'live') window.__coBrainState = { learned: this.state.learned, auto: this.state.auto, askFirst: this.state.askFirst }; this.sync3d(); }
+  applyAnchors(a) {
+    const root = this.brainRef.current && this.brainRef.current.parentNode; if (!root) return;
+    root.querySelectorAll('[data-zone]').forEach(b => {
+      const k = b.getAttribute('data-zone'), l = a && a[k] ? a[k][0].toFixed(2) + '%' : b.getAttribute('data-l'), t = a && a[k] ? a[k][1].toFixed(2) + '%' : b.getAttribute('data-t'), o = a && a[k] && a[k][2] < .05 ? '.35' : '';
+      if (b.style.left !== l) b.style.left = l; if (b.style.top !== t) b.style.top = t; if (b.style.opacity !== o) b.style.opacity = o;
+    });
+  }
+  sync3d() {
+    const el = this.brainRef.current;
+    if (el && this.el3d !== el) {
+      this.el3d = el; if (this.b3d) { this.b3d.destroy(); this.b3d = null; }
+      const tok = el, t0 = performance.now();
+      import(new URL('cerebro3d.js', document.baseURI).href).then(mod => mod.mountBrain(el, { accent: this.acc3d, onAnchors: (a) => this.applyAnchors(a) })).then(b => {
+        if (this.el3d !== tok) { b.destroy(); return; }
+        this.b3d = b; this.lastHl = undefined; window.__coBrainMs = Math.round(performance.now() - t0); this.setState({ ready3d: true });
+      }).catch(e => { console.warn('Cerebro 3D no disponible, se queda el dibujo', e); this.el3d = tok; this.setState({ ready3d: false }); });
+    } else if (!el && this.el3d) { this.el3d = null; if (this.b3d) { this.b3d.destroy(); this.b3d = null; } if (this.state.ready3d) this.setState({ ready3d: false }); }
+    else if (this.b3d) {
+      if (this.hl3d !== this.lastHl) { this.lastHl = this.hl3d; this.b3d.select(this.hl3d); }
+      this.b3d.emit();
+      if (this.acc3d !== this.lastAcc) { this.lastAcc = this.acc3d; this.b3d.setAccent(this.acc3d); }
+    }
+  }
+  componentWillUnmount() { if (this.b3d) { this.b3d.destroy(); this.b3d = null; } this.el3d = null; this.ro && this.ro.disconnect(); window.removeEventListener('resize', this.onR); window.removeEventListener('co-learn', this.onLearn); window.removeEventListener('co-learn-resolve', this.onResolve); window.removeEventListener('co-avisos', this.onAv); window.removeEventListener('keydown', this.onEsc); clearTimeout(this.ut); this.timers.forEach(clearTimeout); clearInterval(this.iv); }
+  focusSel(sel, ms) { this.later(() => { const el = document.querySelector(sel); if (el) el.focus(); }, ms || 50); }
+  // Entrada de una regla nueva: la guarda, la deja pendiente o, si choca con otra, la manda a «Te preguntan»
+  intake(text, manual, from) {
+    const zone = zoneOf(text), st = this.state, hit = conflictOf(text, st.learned.filter(x => !x.pending));
+    if (hit) {
+      const c = { text, oldId: hit.id, oldText: hit.t, z: zone };
+      if (window.__coAvisos && window.__coAvisos.conflict) window.__coAvisos.conflict(c); else this.setState(x => ({ localConf: [...x.localConf, { id: 'c' + Date.now(), conflict: c }] }));
+      return null;
+    }
+    /* PROPUESTA (A20): con «Preguntarme antes de guardar» la regla queda pendiente con la pregunta «¿Guardo esto?» */
+    const pend = st.askFirst && !manual, rule = { id: Date.now(), t: text, d: from ? from + ' · ahora' : 'Ahora', isNew: true, z: zone, ...(pend ? { pending: true } : {}) };
+    this.setState(x => ({ partner: /partner/i.test(text) || x.partner, learned: [rule, ...x.learned.filter(y => y.t !== text)] }));
+    return pend ? null : rule;
+  }
+  learn(text, demo, manual, from) {
+    if (this.state.sparking) return;
+    const zone = zoneOf(text);
+    this.setState(s => ({ learnN: s.learnN + 1, sparking: true }));
+    this.later(() => {
+      this.setState({ flash: true });
+      const rule = this.intake(text, manual, from);
+      if (rule) { clearTimeout(this.ut); this.setState({ undo: { kind: 'learn', id: rule.id, text } }); this.ut = setTimeout(() => this.setState({ undo: null }), 5000); }
+    }, 1100);
+    this.later(() => { if (this.b3d) this.b3d.pulse(zone); }, 1100);
+    this.later(() => this.setState({ flash: false }), 2000);
+    this.later(() => this.setState(s => ({ sparking: false, ...(demo ? { learned: s.learned.filter(x => !x.isNew), partner: false, undo: null } : {}) })), 4200);
+  }
+  resolveConflict(id, answer, c) {
+    if (!c) return; if (window.__coAvisos && window.__coAvisos.drop) window.__coAvisos.drop(id);
+    this.setState(st => ({
+      localConf: st.localConf.filter(x => x.id !== id),
+      learned: answer === 'La nueva' ? [{ id: Date.now(), t: c.text, d: 'Ahora', isNew: true, z: c.z }, ...st.learned.filter(y => y.id !== c.oldId)] : st.learned
+    }));
+  }
+  forget(x) {
+    const idx = this.state.learned.findIndex(y => y.id === x.id); clearTimeout(this.ut);
+    this.setState(st => ({ learned: st.learned.filter(y => y.id !== x.id), undo: { rule: x, idx, text: x.t } }));
+    this.ut = setTimeout(() => this.setState({ undo: null }), 5000); this.focusSel('[data-undo]', 60);
+  }
+  doUndo() {
+    const u = this.state.undo; if (!u) return; clearTimeout(this.ut);
+    if (u.kind === 'learn') {
+      // se quita la regla (el contador baja solo) y la chispa se apaga
+      this.setState(st => ({ learned: st.learned.filter(y => y.id !== u.id), undo: null, flash: false, sparking: false })); if (this.b3d) this.b3d.calm(); return;
+    }
+    this.setState(st => { const l = [...st.learned]; l.splice(Math.min(u.idx, l.length), 0, u.rule); return { learned: l, undo: null }; });
+    this.focusSel('[data-edit-btn="' + u.rule.id + '"]', 60);
+  }
+  commitEdit(id) {
+    const v = this.state.editVal.trim();
+    this.setState(st => ({ learned: st.learned.map(y => y.id === id ? { ...y, t: v || y.t } : y), editId: null })); this.focusSel('[data-edit-btn="' + id + '"]', 40);
+  }
+  cancelEdit(id) { this.setState({ editId: null }); this.focusSel('[data-edit-btn="' + id + '"]', 40); }
+  teachNow() {
+    const raw = this.state.teach.trim(); if (!raw) return;
+    this.setState({ teach: '' }); this.learn(raw.charAt(0).toUpperCase() + raw.slice(1), false, true);
+  }
+  renderVals() {
+    const s = this.state, p = this.props;
+    const frame = p.frame ?? 'live';
+    const dev = p.device ?? 'auto';
+    const m = dev === 'mobile' || (dev !== 'desktop' && s.w < 760);
+    const accent = p.accent ?? '#FFFFFF';
+    const capas = frame === 'capas';
+    const videoEmpty = frame === 'vacio';
+    const sel = s.sel ?? (frame === 'abierto' ? 'contenido' : frame === 'vacio' ? 'video' : (frame === 'vacio-aprendi' || frame === 'error-guardar' || frame === 'conflicto') ? 'aprendi' : null);
+    const hover = s.hover ?? (frame === 'hover' ? 'voz' : null);
+    const saved = s.learned.filter(x => !x.pending), count = saved.length;
+    const nodes0 = NODES.map(n => n.k === 'video' && videoEmpty ? { ...n, have: 0 } : n);
+    const known = nodes0.filter(n => !n.learned);
+    const pct = Math.floor(known.reduce((a, n) => a + n.have, 0) / known.reduce((a, n) => a + n.total, 0) * 100);
+    const byK = Object.fromEntries(nodes0.map(n => [n.k, n]));
+    this.hl3d = byK[hover] ? hover : byK[sel] ? sel : null; this.acc3d = accent;
+
+    const nodes = nodes0.map(n => {
+      const empty = !n.learned && n.have === 0, act = sel === n.k, hov = hover === n.k, fl = s.flash && n.k === 'aprendi';
+      const compact = m || (s.box && !capas && Math.min(s.box.w, s.box.h * 640 / 600) < 560);
+      const miss = n.learned ? 0 : n.total - n.have, size = n.learned ? 56 : 44, ring = act || hov ? '0 0 0 2px #FFFFFF, ' : '';
+      const paused = n.learned && !s.auto, flat = 'rgba(255,255,255,.06)';
+      const glass = paused ? flat : n.learned ? 'rgba(61,217,168,.16)' : 'rgba(255,255,255,.08)', hair = n.learned && !paused ? 'inset 0 0 0 1px rgba(61,217,168,.55), 0 0 24px rgba(61,217,168,.25)' : 'inset 0 0 0 1px rgba(255,255,255,.18)';
+      return {
+        ...n, left: (n.x / 640 * 100).toFixed(2) + '%', top: (n.y / 600 * 100).toFixed(2) + '%',
+        scale: hov ? 1.08 : 1, z: hov || act ? 3 : 2, size: size + 'px', half: (-size / 2) + 'px', orig: (size / 2) + 'px', iconPx: n.learned ? '24px' : '20px',
+        bg: `linear-gradient(${glass}, ${glass}), rgba(10,10,10,.55)`, fg: paused || empty ? '#8a8a8a' : n.learned ? '#3DD9A8' : '#FFFFFF',
+        shadow: ring + hair,
+        anim: fl ? 'cb-flash .9s cubic-bezier(.2,.8,.2,1) 2' : (n.learned && !s.reduce && s.auto ? 'cb-core 2.4s ease-in-out infinite' : 'none'),
+        showName: !compact || hov || act,
+        state: n.learned ? (s.auto ? String(count) : 'En pausa') : miss === 0 ? 'Completo' : miss === 1 ? 'Falta 1 cosa' : 'Faltan ' + miss + ' cosas',
+        dot: n.learned ? (s.auto ? '#3DD9A8' : '#8a8a8a') : miss === 0 ? '#3DD9A8' : '#F5A524',
+        svgStroke: empty ? '#3a3a3a' : n.learned ? '#3DD9A8' : accent,
+        onClick: () => this.setState(x => ({ sel: (x.sel ?? sel) === n.k ? (frame === 'live' ? null : '__none') : n.k })),
+        onEnter: () => this.setState({ hover: n.k }), onLeave: () => this.setState({ hover: '__none' })
+      };
+    });
+    const synapses = LINKS.map(([a, b], i) => {
+      const A = byK[a], B = byK[b], mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2, dx = B.x - A.x, dy = B.y - A.y;
+      const cx = mx - dy * .18, cy = my + dx * .18;
+      return { d: `M${A.x},${A.y} Q${cx.toFixed(1)},${cy.toFixed(1)} ${B.x},${B.y}`, dur: (2.2 + (i % 4) * .5) + 's', delay: (-i * .7) + 's' };
+    });
+
+    const ap = this.b3d && this.b3d.anchorPct && this.b3d.anchorPct.aprendi, ex = ap ? ap[0] + '%' : (byK.aprendi.x / 640 * 100) + '%', ey = ap ? ap[1] + '%' : (byK.aprendi.y / 600 * 100) + '%';
+    const spark = s.sparking ? h('div', { key: s.learnN, style: { position: 'absolute', zIndex: 5, width: 18, height: 18, borderRadius: '50%', background: '#FFFFFF', boxShadow: '0 0 12px 4px #3DD9A8, 0 0 16px 10px rgba(61,217,168,.5)', '--ex': ex, '--ey': ey, animation: 'cb-spark 1.1s cubic-bezier(.5,0,.3,1) forwards', pointerEvents: 'none' } }) : null;
+
+    const selN = sel && byK[sel];
+    const cur = selN ? {
+      ...selN, name: selN.learned ? 'Lo que aprendí de ti' : selN.name, isCore: !!selN.learned, isEmpty: !selN.learned && selN.have === 0,
+      count: selN.learned ? String(count) : (selN.total - selN.have === 0 ? 'Completo' : selN.total - selN.have === 1 ? 'Falta 1 cosa' : 'Faltan ' + (selN.total - selN.have) + ' cosas'),
+      isZone: !selN.learned && selN.have > 0, missing: !selN.learned && selN.have < selN.total && selN.have > 0, hasRules: !selN.learned && saved.some(x => x.z === selN.k),
+      tileBg: selN.learned ? 'rgba(61,217,168,.16)' : (selN.have === 0 ? '#1F1F1F' : `color-mix(in oklch, ${accent} 18%, transparent)`),
+      tileFg: selN.learned ? '#3DD9A8' : (selN.have === 0 ? '#666666' : accent),
+      countFg: selN.learned ? '#3DD9A8' : (selN.have === 0 ? '#8a8a8a' : accent)
+    } : {};
+    const zoneRules = selN && !selN.learned ? saved.filter(x => x.z === selN.k) : [];
+    const showK = (k) => !!selN && sel === k && !cur.isEmpty;
+
+    const full = { main: true, ring: true, outline: true, folds: true, syn: true, nodesSvg: true, w: '100%', radius: '0', bg: 'transparent' };
+    const panels = capas ? [
+      { ring: false, outline: true, title: 'Contorno', code: '#contorno', note: 'Late con brillo cada 2,6 s' },
+      { ring: false, folds: true, title: 'Pliegues', code: '#pliegues', note: 'Líneas finas, 50 % de opacidad' },
+      { ring: false, syn: true, title: 'Sinapsis', code: '#sinapsis', note: 'Pulsos de luz que viajan' },
+      { ring: false, nodesSvg: true, title: 'Nodos', code: '#nodos', note: '6 zonas que se pueden tocar' },
+      { ring: true, outline: true, folds: true, syn: true, nodesSvg: true, title: 'Todas juntas', code: '#cerebro', note: 'Con el anillo de progreso' }
+    ].map(x => ({ main: false, caption: true, svgOp: 1, w: '100%', radius: '16px', bg: '#0a0a0a', ...x })) : [full];
+
+    const L = {
+      minH: m || capas ? 'auto' : '480px', gap: selN && !m && !capas ? '24px' : '0px', pctSize: m ? '36px' : '44px',
+      stageCols: capas || m ? 'minmax(0,1fr)' : (selN ? 'minmax(0,1fr) 440px' : 'minmax(0,1fr) 0px'),
+      ct: capas || m ? 'normal' : 'size', boxDisplay: capas ? 'grid' : 'flex', capasCols: capas ? 'repeat(5,minmax(0,1fr))' : 'none',
+      nodeSize: m ? '44px' : '54px', iconSize: m ? '22px' : '26px', nodeHalf: m ? '-22px' : '-27px', nodeOrigin: m ? '22px' : '27px',
+      panelAnim: m ? 'cb-in .28s cubic-bezier(.2,.8,.2,1)' : 'cb-side .3s cubic-bezier(.2,.8,.2,1)'
+    };
+    full.svgOp = s.ready3d ? 0 : 1; full.syn = !s.ready3d; full.nodesSvg = !s.ready3d; full.ring = false;
+    if (!capas && !m && s.box) full.w = Math.max(200, Math.floor(Math.min(s.box.w, (s.box.h - 4) * 640 / 600))) + 'px';
+
+    const banned = [...BANNED.map(t => ({ text: t, anim: 'none' })), ...(s.partner ? [{ text: '«Partner»', anim: 'cb-in .3s cubic-bezier(.2,.8,.2,1)' }] : [])];
+    const order = (x, y) => (y.pending ? 1 : 0) - (x.pending ? 1 : 0) || (y.pinned ? 1 : 0) - (x.pinned ? 1 : 0);
+    const items = [...(s.filter === 'todo' ? s.learned : s.learned.filter(x => x.z === s.filter))].sort(order).map(x => ({
+      ...x, editing: s.editId === x.id, notEditing: s.editId !== x.id, notPending: !x.pending, pinFill: x.pinned ? 1 : 0, pinFg: x.pinned ? '#FFFFFF' : '#8a8a8a',
+      border: x.pending ? 'rgba(245,165,36,.55)' : x.isNew ? 'rgba(61,217,168,.5)' : '#232A38', anim: x.isNew ? 'cb-in .3s cubic-bezier(.2,.8,.2,1)' : 'none',
+      onEdit: () => { this.setState({ editId: x.id, editVal: x.t }); this.focusSel('[data-edit-input]', 40); },
+      onPin: () => this.setState(st => ({ learned: st.learned.map(y => y.id === x.id ? { ...y, pinned: !y.pinned } : y) })),
+      onSave: () => this.setState(st => ({ learned: st.learned.map(y => y.id === x.id ? { ...y, pending: false, isNew: true } : y) })),
+      onForget: () => this.forget(x),
+      onEditKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.commitEdit(x.id); } else if (e.key === 'Escape') { e.stopPropagation(); this.cancelEdit(x.id); } }
+    }));
+    const conflicts = [...(s.av || []).filter(x => x.conflict), ...s.localConf].map(x => ({ id: x.id, q: 'Esto choca con ' + Q + x.conflict.oldText + Q + '. ¿Cuál vale?', text: x.conflict.text, onNew: () => this.resolveConflict(x.id, 'La nueva', x.conflict), onOld: () => this.resolveConflict(x.id, 'La de antes', x.conflict) }));
+    const filters = FILTERS.map(([k, label]) => ({ label, on: s.filter === k, bg: s.filter === k ? '#FFFFFF' : 'rgba(255,255,255,.10)', fg: s.filter === k ? '#000000' : '#FFFFFF', onPick: () => this.setState({ filter: k }) }));
+    const switches = [['auto', 'Aprender solo', s.auto], ['askFirst', 'Preguntarme antes de guardar', s.askFirst]].map(([k, label, on]) => ({ k, label, on, track: on ? '#3DD9A8' : 'rgba(255,255,255,.18)', knob: on ? '18px' : '0px', onToggle: () => this.setState(st => ({ [k]: !st[k] })) }));
+
+
+    return {
+      boxRef: this.boxRef, brainRef: this.brainRef, accent, L, pct, count, notCapas: !capas, panels, nodes, synapses, pulses: !s.reduce && (frame === 'live' || frame === 'aprendi' || frame === 'capas'),
+      ringDash: `${pct} 100`, spark, hasToast: !!s.undo, toast: s.undo ? (s.undo.kind === 'learn' ? 'Aprendí: ' + s.undo.text.charAt(0).toLowerCase() + s.undo.text.slice(1) : Q + s.undo.text + Q) : '',
+      cuentaTxt: window.__coDatos ? window.__coDatos.handleDe('instagram') : '@dralaura', hasSel: !!selN && !capas, cur, closeSel: () => this.setState({ sel: frame === 'live' ? null : '__none' }),
+      show: { identidad: showK('identidad'), voz: showK('voz'), contenido: showK('contenido'), kit: showK('kit'), video: showK('video'), aprendi: showK('aprendi') },
+      banned,
+      toggleMenu: () => this.setState(st => ({ menu: !st.menu })), menuShown: !!selN && !!selN.learned && s.menu, menuOpen: s.menu, switches,
+      onMenuKey: (e) => { if (e.key === 'Escape') { e.stopPropagation(); this.setState({ menu: false }); this.focusSel('[data-menu-btn]', 40); } },
+      teach: s.teach, teachPh: TEACH_PH, onTeach: (e) => this.setState({ teach: e.target.value }), onTeachKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.teachNow(); } }, sendOp: s.teach.trim() ? 1 : .5, sendDis: s.teach.trim() ? 'false' : 'true', sendTeach: () => { if (!this.state.teach.trim()) { this.focusSel('[data-teach-input]', 0); return; } this.teachNow(); },
+      conflicts, hasConflicts: conflicts.length > 0, filters, items, coreEmpty: s.learned.length === 0, editVal: s.editVal, onEditChange: (e) => this.setState({ editVal: e.target.value }),
+      saveError: !!s.saveError, retrySave: () => this.setState(st => st.saveError ? { saveError: null, learned: [{ id: Date.now(), t: st.saveError.text, d: 'Ahora', isNew: true, z: zoneOf(st.saveError.text) }, ...st.learned] } : null),
+      hasUndo: !!s.undo, doUndo: () => this.doUndo(),
+      askChat: () => window.dispatchEvent(new CustomEvent('co-focus-chat')),
+      openCore: () => this.setState({ sel: 'aprendi' }), zoneRules,
+      askFill: () => window.dispatchEvent(new CustomEvent('co-focus-chat', { detail: { text: ASK_FILL[sel] } })),
+      askChange: () => window.dispatchEvent(new CustomEvent('co-focus-chat', { detail: { text: ASK_CHANGE[sel] } }))
+    };
+  }
+}
+</script>
+</body>
+</html>

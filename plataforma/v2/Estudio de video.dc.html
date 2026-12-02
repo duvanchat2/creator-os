@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..600,0..1,-25..0&display=block">
+<style>
+html,body{font-family:'Inter',system-ui,sans-serif}
+body{--glare:1}
+html,body{margin:0;background:#000000}
+button,input,textarea{font-family:inherit;color:inherit}
+a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
+@keyframes ev-shine{from{background-position:100% 0}to{background-position:-100% 0}}
+@keyframes ev-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes ev-pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes ev-glow{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.4)}50%{box-shadow:0 0 0 5px rgba(255,255,255,0)}}
+@keyframes ev-live{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes ev-drop{from{opacity:0;transform:translate(-50%,-8px) scale(.96)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes ev-confetti{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r))}}
+@keyframes ev-eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+@keyframes ev-stripes{from{background-position:0 0}to{background-position:28px 0}}
+@keyframes ev-toast{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes ev-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){*{animation-duration:120ms!important;animation-iteration-count:1!important;animation-delay:0ms!important;transition-duration:120ms!important}@keyframes ev-in{from{opacity:0}to{opacity:1}}@keyframes ev-pop{from{opacity:0}to{opacity:1}}@keyframes ev-drop{from{opacity:0}to{opacity:1}}@keyframes ev-shine{from,to{background-position:100% 0}}body{--glare:0}}
+::selection{background:color-mix(in srgb, var(--acc,#FFFFFF) 32%, transparent);color:#FFFFFF}
+*{caret-color:var(--acc,#FFFFFF);scrollbar-width:thin;scrollbar-color:#2E3647 transparent}
+</style>
+</helmet>
+<div ref="{{ rootRef }}" style="--acc: {{ accent }}; position:relative; height:100%; min-width:0; display:flex; flex-direction:column; gap:16px; color:#FFFFFF; font-family:'Inter',system-ui,sans-serif; font-size:16px; box-sizing:border-box; min-height:{{ L.rootMin }}">
+  <div style="position:absolute; inset:0; z-index:0; pointer-events:none; border-radius:16px; background:radial-gradient(900px 500px at 0% 0%, color-mix(in srgb, var(--acc,#FFFFFF) 8%, transparent), transparent 60%)"></div>
+
+  <sc-if value="{{ isList }}" hint-placeholder-val="{{ true }}">
+    <section data-screen-label="Tus videos" style="position:relative; z-index:1; display:flex; flex-direction:column; gap:20px; animation:ev-in 220ms cubic-bezier(.2,.8,.2,1)">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap">
+        <h2 style="margin:0; font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em;  font-size:{{ L.h2 }}">Tus videos</h2>
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap">
+        <div style="display:flex; gap:4px; padding:4px; background:#141414; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); border-radius:999px; overflow-x:auto; max-width:100%">
+          <sc-for list="{{ filters }}" as="f" hint-placeholder-count="4">
+            <button onClick="{{ f.onClick }}" style="height:40px; padding:0 14px; border:0; border-radius:999px; background:{{ f.bg }}; color:{{ f.fg }}; font-weight:700; font-size:14px; cursor:pointer; white-space:nowrap; display:flex; align-items:center; gap:6px; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">{{ f.label }}<span style="font-family:'Inter',system-ui,sans-serif; font-size:12px; opacity:.7">{{ f.count }}</span></button>
+          </sc-for>
+        </div>
+        <button type="button" onClick="{{ openEditor }}" style="height:44px; padding:0 20px 0 16px; border:0; border-radius:20px; background:#FFFFFF; color:#000000; font-weight:700; font-size:14px; cursor:pointer; white-space:nowrap; display:flex; align-items:center; gap:8px; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:#e6e6e6" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">movie_edit</span>Abrir editor</button>
+        </div>
+      </div>
+
+      <sc-if value="{{ hasVideos }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex; flex-direction:{{ L.listDir }}; gap:16px; align-items:stretch">
+          <div onClick="{{ onCardClick }}" onDragOver="{{ onDragOver }}" onDragLeave="{{ onDragLeave }}" onDrop="{{ onDrop }}" style="flex:none; align-self:flex-start; cursor:pointer; width:{{ L.uploadW }}; box-sizing:border-box; display:flex; flex-direction:column; gap:12px; padding:20px; border-radius:16px; border:2px dashed {{ dropBorder }}; background:{{ dropBg }}; transition:background .2s, border-color .2s">
+            <div style="display:flex; align-items:center; gap:12px">
+              <span style="width:56px; height:56px; flex:none; border-radius:50%; background:color-mix(in oklch, var(--acc,#FFFFFF) 18%, transparent); color:var(--acc,#FFFFFF); display:flex; align-items:center; justify-content:center"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">attach_file</span></span>
+              <div style="display:flex; flex-direction:column; gap:2px; min-width:0">
+                <span style="font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:20px; line-height:1.1">Subir video nuevo</span>
+                <span style="font-size:14px; color:#8a8a8a">Arrastra y suelta aquí</span>
+              </div>
+            </div>
+            <label style="display:flex; flex-direction:column; gap:6px; flex:none; cursor:default">
+              <span style="font-family:'Inter',system-ui,sans-serif; font-size:12px;   color:#8a8a8a">¿Qué quieres que hagamos?</span>
+              <textarea value="{{ ask }}" onChange="{{ onAsk }}" rows="3" placeholder="Clip de 30 s con la mejor parte, subtítulos y música tranquila" style="flex:none; height:84px; min-height:84px; resize:none; padding:12px 14px; border-radius:12px; border:1px solid #232A38; background:#000000; font-size:16px; line-height:1.4; " style-focus-visible=" box-shadow:inset 0 0 0 2px #fff; border-radius:12px"></textarea>
+            </label>
+            <button onClick="{{ pickFile }}" style="height:48px; border:0; border-radius:20px; background:#FFFFFF; color:#000000; font-weight:700; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)" style-hover="background:#e6e6e6"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">upload</span>Elegir video</button>
+            <input ref="{{ fileRef }}" type="file" accept="video/*" onChange="{{ onFile }}" style="display:none" style-focus-visible=" box-shadow:inset 0 0 0 2px #fff; border-radius:12px">
+          </div>
+          <div style="position:relative; flex:1; min-width:0">
+            <div ref="{{ railRef }}" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:16px; padding-bottom:8px">
+              <sc-for list="{{ cards }}" as="c" hint-placeholder-count="5">
+                <button onClick="{{ c.onOpen }}" aria-label="{{ c.title }}" style="position:relative; min-width:0; width:100%; aspect-ratio:9 / 16; border-radius:16px; overflow:hidden; border:1px solid {{ c.border }}; padding:0; background:radial-gradient(70% 55% at 22% 6%, {{ c.t1 }}, transparent 72%), radial-gradient(60% 45% at 85% 92%, {{ c.t2 }}, transparent 70%), linear-gradient(160deg, #1F1F1F, #141414); cursor:pointer; scroll-snap-align:start; text-align:left; animation:{{ c.anim }}; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="transform:scale(1.02)" style-active="transform:scale(.98)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><img src="{{ c.poster }}" alt="" aria-hidden="true" loading="lazy" decoding="async" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none"></img>
+                  <span aria-hidden="true" style="position:absolute; inset:0; z-index:2; background:linear-gradient(115deg, transparent 40%, rgba(255,255,255,.10) 50%, transparent 60%); background-size:250% 100%; background-position:120% 0; opacity:var(--glare,1); transition:background-position 700ms cubic-bezier(.2,.8,.2,1)" style-hover="background-position:-20% 0"></span>
+                  <span style="position:absolute; left:10%; right:10%; top:16%; display:flex; justify-content:center"><span style="display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; padding:4px 8px; border-radius:8px; background:#FFFFFF; color:#000000; font-weight:700; font-size:14px; line-height:1.25; text-align:center; text-wrap:balance">{{ c.title }}</span></span>
+                  <span style="position:absolute; top:10px; left:10px; display:flex; align-items:center; gap:6px; padding:4px 8px; border-radius:999px; background:rgba(38,38,38,.8); font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:600; "><span style="font-family:'Material Symbols Rounded'; font-size:16px; width:16px; height:16px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">movie</span>Video {{ c.n }}</span>
+                  
+                  <span style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:40px; height:40px; border-radius:50%; background:#1F1F1F; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.16); color:#FFFFFF; display:flex; align-items:center; justify-content:center"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; animation:{{ c.iconAnim }}; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">{{ c.icon }}</span></span>
+                  <span style="position:absolute; left:0; right:0; bottom:0; height:70%; background:linear-gradient(to top, rgba(0,0,0,.88) 0%, rgba(0,0,0,.6) 40%, transparent 70%); pointer-events:none"></span>
+                  <span style="position:absolute; left:12px; right:12px; bottom:12px; display:flex; flex-direction:column; gap:8px">
+                    <span style="display:flex; align-items:center; gap:6px; font-size:16px; font-weight:600; color:{{ c.color }}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis"><span style="font-family:'Material Symbols Rounded'; font-size:16px; width:16px; height:16px; flex:none; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">{{ c.sIcon }}</span><span style="min-width:0; overflow:hidden; text-overflow:ellipsis; background:linear-gradient(90deg,#a6a6a6 0%,#FFFFFF 45%,#a6a6a6 90%); background-size:200% 100%; -webkit-background-clip:text; background-clip:text; color:{{ c.liveTxt }}; animation:{{ c.liveAnim }}">{{ c.label }}</span></span>
+                    <span style="height:6px; border-radius:999px; background:#262626; overflow:hidden"><span style="display:block; height:100%; width:{{ c.pw }}; border-radius:999px; background:{{ c.color }}; background-image:{{ c.stripes }}; background-size:28px 100%; animation:{{ c.barAnim }}"></span></span>
+                    
+                  </span>
+                  {{ c.confetti }}
+                </button>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ noVideos }}">
+        <div style="display:flex; flex-direction:column; align-items:center; gap:18px; padding:64px 16px; border:1px dashed rgba(255,255,255,.16); border-radius:16px; text-align:center">
+          <div style="position:relative; width:120px; height:120px; display:flex; align-items:center; justify-content:center">
+            <span style="position:absolute; inset:0; border-radius:50%; border:2px dashed color-mix(in oklch, var(--acc,#FFFFFF) 45%, transparent)"></span>
+            <span style="width:88px; height:88px; border-radius:50%; background:color-mix(in oklch, var(--acc,#FFFFFF) 16%, transparent); color:var(--acc,#FFFFFF); display:flex; align-items:center; justify-content:center"><span style="font-family:'Material Symbols Rounded'; font-size:40px; width:40px; height:40px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 300,'GRAD' -25,'opsz' 40">video_library</span></span>
+          </div>
+          <div style="font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:28px">Sube tu primer video y lo editamos por ti</div>
+          <button onClick="{{ pickFile }}" style="height:48px; padding:0 24px; border:0; border-radius:20px; background:#FFFFFF; color:#000000; font-weight:700; font-size:16px; cursor:pointer; display:flex; align-items:center; gap:8px; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)" style-hover="background:#e6e6e6"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">attach_file</span>Subir video</button>
+          <input ref="{{ fileRef }}" type="file" accept="video/*" onChange="{{ onFile }}" style="display:none" style-focus-visible=" box-shadow:inset 0 0 0 2px #fff; border-radius:12px">
+        </div>
+      </sc-if>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{ isEstados }}">
+    <section style="position:relative; z-index:1; display:flex; gap:24px; flex-wrap:wrap; align-items:flex-start">
+      <sc-for list="{{ stateCards }}" as="c" hint-placeholder-count="5">
+        <div style="display:flex; flex-direction:column; gap:12px; align-items:center">
+          <div style="position:relative; width:220px; aspect-ratio:9 / 16; border-radius:16px; overflow:hidden; border:1px solid {{ c.border }}; background:radial-gradient(90% 70% at 25% 0%, rgba(255,255,255,.10), transparent 70%), linear-gradient(165deg, {{ c.t1 }} 0%, {{ c.t2 }} 100%)">
+            <span style="position:absolute; top:10px; left:10px; padding:4px 8px; border-radius:8px; background:rgba(0,0,0,.75); font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:600; ">Video {{ c.n }}</span>
+            <span style="position:absolute; left:50%; top:42%; transform:translate(-50%,-50%); width:56px; height:56px; border-radius:50%; background:rgba(244,241,234,.9); color:#000000; display:flex; align-items:center; justify-content:center"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; animation:{{ c.iconAnim }}; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">{{ c.icon }}</span></span>
+            <span style="position:absolute; left:0; right:0; bottom:0; padding:40px 12px 12px; background:linear-gradient(180deg, transparent, rgba(0,0,0,.95) 45%); display:flex; flex-direction:column; gap:8px">
+              <span style="font-weight:700; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ c.title }}</span>
+              <span style="height:6px; border-radius:999px; background:#262626; overflow:hidden"><span style="display:block; height:100%; width:{{ c.pw }}; border-radius:999px; background:{{ c.color }}; background-image:{{ c.stripes }}; background-size:28px 100%; animation:{{ c.barAnim }}"></span></span>
+              <span style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:{{ c.color }}; white-space:nowrap"><span style="font-family:'Material Symbols Rounded'; font-size:16px; width:16px; height:16px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">{{ c.sIcon }}</span><span style="min-width:0; overflow:hidden; text-overflow:ellipsis; background:linear-gradient(90deg,#a6a6a6 0%,#FFFFFF 45%,#a6a6a6 90%); background-size:200% 100%; -webkit-background-clip:text; background-clip:text; color:{{ c.liveTxt }}; animation:{{ c.liveAnim }}">{{ c.label }}</span></span>
+            </span>
+            {{ c.confetti }}
+          </div>
+          <span style="font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:20px">{{ c.caption }}</span>
+        </div>
+      </sc-for>
+      <div style="display:flex; flex-direction:column; gap:12px; align-items:center">
+        <div style="width:220px; aspect-ratio:9 / 16; box-sizing:border-box; border-radius:16px; border:2px dashed #333333; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:20px; text-align:center">
+          <span style="width:72px; height:72px; border-radius:50%; background:color-mix(in oklch, var(--acc,#FFFFFF) 16%, transparent); color:var(--acc,#FFFFFF); display:flex; align-items:center; justify-content:center"><span style="font-family:'Material Symbols Rounded'; font-size:40px; width:40px; height:40px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 300,'GRAD' -25,'opsz' 40">video_library</span></span>
+          <span style="font-weight:600; font-size:16px">Sube tu primer video y lo editamos por ti</span>
+          <span style="height:44px; padding:0 18px; border-radius:999px; background:var(--acc,#FFFFFF); color:#000000; font-weight:700; display:flex; align-items:center">Subir video</span>
+        </div>
+        <span style="font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:20px">Vacío</span>
+      </div>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{ isEditor }}">
+    <section data-screen-label="Mini editor" style="position:relative; z-index:1; flex:1; min-height:0; display:flex; flex-direction:column; background:rgba(20,20,20,.94); border:0; border-radius:{{ L.winR }}; overflow:hidden; animation:ev-in 220ms cubic-bezier(.2,.8,.2,1); box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)">
+      <div style="flex:none; height:56px; display:flex; align-items:center; gap:12px; padding:0 {{ L.barPad }}; border-bottom:1px solid #262626">
+        <sc-if value="{{ d }}"><span style="display:flex; gap:6px"><span style="width:12px; height:12px; border-radius:50%; background:#F2545B; opacity:.8"></span><span style="width:12px; height:12px; border-radius:50%; background:#F5A524; opacity:.8"></span><span style="width:12px; height:12px; border-radius:50%; background:#3DD9A8; opacity:.8"></span></span></sc-if>
+        <button onClick="{{ back }}" aria-label="Volver a tus videos" style="height:44px; min-width:44px; padding:0 {{ L.backPad }}; border:0; border-radius:20px; background:rgba(255,255,255,.10); cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; font-weight:700; font-size:14px; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.16)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">arrow_back</span>{{ backLabel }}</button>
+        <span style="font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:600;  color:#8a8a8a; white-space:nowrap">Video {{ v.n }}</span>
+        <span style="flex:1; min-width:0; font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:{{ L.edTitle }}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ v.title }}</span>
+        <sc-if value="{{ v.isLive }}">
+          <span style="display:flex; align-items:center; gap:8px; flex:none">
+            <span style="display:flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.10); color:#FFFFFF; font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:600; "><span style="width:8px; height:8px; border-radius:50%; background:#F2545B; animation:ev-live 1.2s ease-in-out infinite"></span>En vivo</span>
+            <sc-if value="{{ d }}"><span style="display:flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.10); color:#FFFFFF; font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:600; white-space:nowrap"><span style="width:6px; height:6px; flex:none; border-radius:50%; background:#F5A524"></span>Editando</span></sc-if>
+          </span>
+        </sc-if>
+        <sc-if value="{{ v.isReady }}"><span style="flex:none; display:flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.10); color:#FFFFFF; font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:600; white-space:nowrap"><span style="width:6px; height:6px; flex:none; border-radius:50%; background:#3DD9A8"></span>{{ readyLabel }}</span></sc-if>
+      </div>
+
+      <div style="flex:1; min-height:0; display:grid; grid-template-columns:{{ L.cols }}; grid-template-rows:{{ L.rows }}; grid-template-areas:{{ L.areas }}; grid-auto-rows:max-content; align-content:{{ L.alignC }}; gap:16px; padding:28px 20px 32px; overflow:{{ L.bodyOverflow }}; overscroll-behavior:contain">
+        <div style="grid-area:player; display:flex; flex-direction:column; align-items:center; gap:12px; min-height:0">
+          <div onClick="{{ loadPlay }}" style="position:relative; flex:none; width:{{ L.playerW }}; aspect-ratio:9 / 16; border-radius:16px; overflow:hidden; cursor:pointer; background:radial-gradient(90% 70% at 25% 0%, rgba(255,255,255,.10), transparent 70%), linear-gradient(165deg, {{ v.t1 }} 0%, {{ v.t2 }} 100%); box-shadow:0 0 0 1px #262626, 0 16px 40px rgba(0,0,0,.4)">
+            <video ref="{{ edVideo }}" preload="none" playsInline="playsInline" aria-label="Video: {{ v.title }}" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000" poster="posters/demo-1.jpg"></video>
+            <sc-if value="{{ notLoaded }}">
+              <span style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px"><span style="width:68px; height:68px; border-radius:50%; background:rgba(244,241,234,.92); color:#000000; display:flex; align-items:center; justify-content:center"><span style="font-family:'Material Symbols Rounded'; font-size:40px; width:40px; height:40px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 300,'GRAD' -25,'opsz' 40">play_arrow</span></span><span style="font-size:14px; font-weight:700; padding:4px 12px; border-radius:999px; background:rgba(0,0,0,.7)">Toca para ver</span></span>
+            </sc-if>
+            <span style="position:absolute; left:8%; right:8%; bottom:14%; text-align:center; font-family:'Inter',system-ui,sans-serif; font-weight:700; font-size:{{ L.subSize }}; line-height:1.2; color:#fff; text-shadow:0 2px 8px rgba(0,0,0,.85), 0 0 2px rgba(0,0,0,.9); text-wrap:balance">{{ curSub }}</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px">
+            <button onClick="{{ togglePlay }}" aria-label="{{ playLabel }}" style="width:44px; height:44px; border:0; border-radius:50%; background:#FFFFFF; color:#000000; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)" style-hover="background:#e6e6e6"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">{{ playIcon }}</span></button>
+            <span style="font-family:'Inter',system-ui,sans-serif; font-size:16px; font-weight:600; font-variant-numeric:tabular-nums">{{ tc }}</span>
+            <span style="font-family:'Inter',system-ui,sans-serif; font-size:12px; color:#8a8a8a">/ 00:00:32</span>
+          </div>
+        </div>
+
+        <div style="grid-area:stages; min-width:0; position:relative; padding:18px 12px 14px; background:#000000; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); border-radius:16px; overflow:visible">
+          <div style="position:relative; display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); min-width:0">
+            <div style="position:absolute; left:calc(100% / 14); right:calc(100% / 14); top:17px; height:3px; border-radius:999px; background:#262626"></div>
+            <div style="position:absolute; left:calc(100% / 14); top:17px; height:3px; border-radius:999px; width:{{ stageFill }}; background:linear-gradient(90deg, #3DD9A8, var(--acc,#FFFFFF)); transition:width .5s cubic-bezier(.2,.8,.2,1)"></div>
+            <sc-for list="{{ stages }}" as="st" hint-placeholder-count="7">
+              <div style="position:relative; display:flex; flex-direction:column; align-items:center; gap:6px">
+                <span style="width:36px; height:36px; border-radius:50%; background:{{ st.bg }}; border:2px solid {{ st.border }}; color:{{ st.fg }}; display:flex; align-items:center; justify-content:center; animation:{{ st.anim }}; transition:background .3s"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">{{ st.icon }}</span></span>
+                <span style="font-size:12px; font-weight:700; color:{{ st.labelFg }};  letter-spacing:-.01em; text-align:center; line-height:1.2; text-wrap:balance; padding:0 2px">{{ st.label }}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="grid-area:timeline; min-width:0; padding:12px 16px 14px; background:#000000; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); border-radius:16px; display:flex; flex-direction:column; gap:10px">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px">
+            <span style="font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:600;  color:#8a8a8a">Línea de tiempo</span>
+            <span style="font-family:'Inter',system-ui,sans-serif; font-size:20px; font-weight:600; color:var(--acc,#FFFFFF); font-variant-numeric:tabular-nums">{{ tc }}</span>
+          </div>
+          <div style="display:grid; grid-template-columns:{{ L.labelW }} minmax(0,1fr); column-gap:10px">
+            <div style="display:grid; grid-template-rows:24px 40px 40px 34px; row-gap:6px">
+              <span></span>
+              <span style="display:flex; align-items:center; gap:6px; font-family:'Inter',system-ui,sans-serif; font-size:12px; color:#8a8a8a"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">movie</span>{{ L.lVideo }}</span>
+              <span style="display:flex; align-items:center; gap:6px; font-family:'Inter',system-ui,sans-serif; font-size:12px; color:#8a8a8a"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">graphic_eq</span>{{ L.lAudio }}</span>
+              <span style="display:flex; align-items:center; gap:6px; font-family:'Inter',system-ui,sans-serif; font-size:12px; color:#8a8a8a"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">title</span>{{ L.lText }}</span>
+            </div>
+            <div onClick="{{ seek }}" style="position:relative; display:grid; grid-template-rows:24px 40px 40px 34px; row-gap:6px; cursor:pointer; min-width:0">
+              <div style="position:relative; border-bottom:1px solid #262626">
+                <sc-for list="{{ ticks }}" as="tk" hint-placeholder-count="7">
+                  <span style="position:absolute; left:{{ tk.left }}; bottom:0; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:2px"><span style="font-family:'Inter',system-ui,sans-serif; font-size:12px; color:#8a8a8a">{{ tk.label }}</span><span style="width:1px; height:5px; background:#3a3a3a"></span></span>
+                </sc-for>
+              </div>
+              <div style="position:relative; border-radius:8px; background:#141414">
+                <sc-for list="{{ clips }}" as="cl" hint-placeholder-count="4">
+                  <span style="position:absolute; top:3px; bottom:3px; left:{{ cl.left }}; width:{{ cl.width }}; border-radius:8px; background:radial-gradient(90% 70% at 25% 0%, rgba(255,255,255,.10), transparent 70%), linear-gradient(165deg, #2A3550 0%, #24304A 100%); border:1px solid #3D4C6E; box-sizing:border-box"></span>
+                </sc-for>
+                <sc-for list="{{ cuts }}" as="ct" hint-placeholder-count="3">
+                  <span style="position:absolute; top:50%; left:{{ ct.left }}; transform:translate(-50%,-50%); width:20px; height:20px; border-radius:50%; background:#000000; border:1px solid #3D4C6E; display:flex; align-items:center; justify-content:center; color:#8a8a8a"><span style="font-family:'Material Symbols Rounded'; font-size:16px; width:16px; height:16px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">content_cut</span></span>
+                </sc-for>
+              </div>
+              <div style="position:relative; border-radius:8px; background:#141414; overflow:hidden">
+                <div style="position:absolute; inset:4px 4px; display:flex; align-items:center; gap:1px">
+                  <sc-for list="{{ wave }}" as="wv" hint-placeholder-count="40">
+                    <span style="flex:1; min-width:0; height:{{ wv.h }}; border-radius:1px; background:{{ wv.bg }}"></span>
+                  </sc-for>
+                </div>
+                <span style="position:absolute; right:6px; top:4px; padding:1px 8px; border-radius:8px; background:rgba(61,217,168,.16); color:#3DD9A8; font-size:12px; font-weight:700; white-space:nowrap">{{ musicName }}</span>
+              </div>
+              <div style="position:relative; border-radius:8px; background:#141414">
+                <sc-for list="{{ subBlocks }}" as="sb" hint-placeholder-count="7">
+                  <span style="position:absolute; top:3px; bottom:3px; left:{{ sb.left }}; width:{{ sb.width }}; padding:0 6px; box-sizing:border-box; border-radius:8px; background:{{ sb.bg }}; border:1px solid {{ sb.border }}; color:{{ sb.fg }}; font-size:12px; font-weight:600; display:flex; align-items:center; overflow:hidden; white-space:nowrap; text-overflow:ellipsis">{{ sb.short }}</span>
+                </sc-for>
+              </div>
+              <sc-for list="{{ pins }}" as="pn">
+                <span onClick="{{ pn.onClick }}" title="{{ pn.text }}" style="position:absolute; top:-6px; left:{{ pn.left }}; transform:translateX(-50%); z-index:3; display:flex; flex-direction:column; align-items:center; animation:{{ pn.anim }}">
+                  <span style="width:26px; height:26px; border-radius:50% 50% 50% 4px; transform:rotate(-45deg); background:var(--acc,#FFFFFF); display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,.4)"><span style="transform:rotate(45deg); font-family:'Material Symbols Rounded'; font-size:16px; width:16px; height:16px; overflow:hidden; line-height:1; color:#000000; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">chat_bubble</span></span>
+                  <span style="width:2px; height:150px; background:linear-gradient(180deg, var(--acc,#FFFFFF), transparent); opacity:.5"></span>
+                </span>
+              </sc-for>
+              <span style="position:absolute; top:0; bottom:0; left:{{ playLeft }}; width:2px; transform:translateX(-1px); background:#FFFFFF; z-index:4; pointer-events:none"><span style="position:absolute; top:-2px; left:50%; transform:translateX(-50%); width:12px; height:12px; border-radius:8px; background:#FFFFFF"></span></span>
+            </div>
+          </div>
+        </div>
+
+        <aside style="grid-area:notes; min-width:0; min-height:0; display:flex; flex-direction:column; gap:12px; padding:16px; background:#000000; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); border-radius:24px">
+          <div style="display:flex; align-items:center; gap:10px">
+            <h3 style="margin:0; flex:1; font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em;  font-size:20px">Cambios pedidos</h3>
+            <span style="min-width:28px; height:28px; padding:0 8px; box-sizing:border-box; border-radius:999px; background:color-mix(in oklch, var(--acc,#FFFFFF) 18%, transparent); color:var(--acc,#FFFFFF); font-weight:700; font-size:14px; display:flex; align-items:center; justify-content:center">{{ notesCount }}</span>
+          </div>
+          <div style="flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:8px">
+            <sc-for list="{{ notes }}" as="nt" hint-placeholder-count="2">
+              <div style="display:flex; align-items:center; gap:10px; padding:6px 4px 6px 6px; border-radius:12px; background:#141414; border:1px solid {{ nt.border }}; animation:{{ nt.anim }}">
+                <button onClick="{{ nt.onSeek }}" style="flex:none; height:32px; padding:0 10px; border:0; border-radius:8px; background:color-mix(in oklch, var(--acc,#FFFFFF) 16%, transparent); color:var(--acc,#FFFFFF); font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:600; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">{{ nt.tc }}</button>
+                <span style="flex:1; min-width:0; font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ nt.text }}</span>
+                <button onClick="{{ nt.onDelete }}" aria-label="Borrar nota" style="width:44px; height:44px; flex:none; border:0; border-radius:50%; background:transparent; cursor:pointer; color:#8a8a8a; display:flex; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.05);color:#F2545B" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">delete</span></button>
+              </div>
+            </sc-for>
+            <sc-if value="{{ noNotes }}">
+              <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:20px 8px; text-align:center; color:#8a8a8a">
+                <span style="font-family:'Material Symbols Rounded'; font-size:40px; width:40px; height:40px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 300,'GRAD' -25,'opsz' 40">add_comment</span>
+                <span style="font-size:14px; font-weight:600">Toca «Comentar aquí» para pedir un cambio</span>
+              </div>
+            </sc-if>
+          </div>
+          <span style="font-size:12px; color:#8a8a8a">Se mandan al tocar «Pedir cambios»</span>
+        </aside>
+
+        <div style="grid-area:dock; min-width:0; display:flex; flex-direction:column; gap:12px; padding:{{ L.dockPad }}; position:{{ L.dockPos }}; bottom:0; z-index:5; background:{{ L.dockBg }}; border-top:{{ L.dockBorder }}; margin:{{ L.dockMargin }}">
+          <sc-if value="{{ hasTool }}">
+            <div style="padding:12px; background:#000000; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); border-radius:16px; display:flex; flex-direction:column; gap:10px; animation:ev-in 220ms cubic-bezier(.2,.8,.2,1)">
+              <sc-if value="{{ tool.comentar }}">
+                <div style="display:flex; flex-direction:column; gap:10px">
+                  <div style="display:flex; gap:8px; align-items:center">
+                    <span style="flex:none; height:44px; padding:0 12px; border-radius:12px; background:color-mix(in oklch, var(--acc,#FFFFFF) 16%, transparent); color:var(--acc,#FFFFFF); font-family:'Inter',system-ui,sans-serif; font-size:14px; font-weight:600; display:flex; align-items:center">{{ tcShort }}</span>
+                    <input ref="{{ noteRef }}" value="{{ draft }}" onChange="{{ onDraft }}" onKeyDown="{{ onDraftKey }}" placeholder="¿Qué cambiamos aquí?" aria-label="Nota" style="flex:1; min-width:0; height:44px; padding:0 14px; border-radius:12px; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); background:#141414; font-size:16px" style-focus-visible=" box-shadow:inset 0 0 0 2px #fff; border-radius:12px">
+                    <button onClick="{{ addDraft }}" style="flex:none; height:44px; padding:0 16px; border:0; border-radius:12px; background:#FFFFFF; color:#000000; font-weight:700; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)" style-hover="background:#e6e6e6">Dejar nota</button>
+                  </div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap">
+                    <sc-for list="{{ quick }}" as="q" hint-placeholder-count="3">
+                      <button onClick="{{ q.onClick }}" style="height:40px; padding:0 14px; border:0; border-radius:20px; background:rgba(255,255,255,.10); font-size:14px; font-weight:600; cursor:pointer; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.16)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">{{ q.text }}</button>
+                    </sc-for>
+                  </div>
+                </div>
+              </sc-if>
+              <sc-if value="{{ tool.subtitulos }}">
+                <div style="display:flex; flex-direction:column; gap:6px; max-height:{{ L.subListMax }}; overflow:auto">
+                  <sc-for list="{{ subRows }}" as="sr" hint-placeholder-count="4">
+                    <div style="display:flex; align-items:center; gap:8px">
+                      <span style="flex:none; width:44px; font-family:'Inter',system-ui,sans-serif; font-size:12px; color:#8a8a8a">{{ sr.tc }}</span>
+                      <sc-if value="{{ sr.editing }}">
+                        <input ref="{{ subRef }}" value="{{ subDraft }}" onChange="{{ onSubDraft }}" onKeyDown="{{ onSubKey }}" aria-label="Corregir subtítulo" style="flex:1; min-width:0; height:40px; padding:0 12px; border-radius:8px; border:1px solid var(--acc,#FFFFFF); background:#141414; font-size:16px; " style-focus-visible=" box-shadow:inset 0 0 0 2px #fff; border-radius:12px">
+                        <button onClick="{{ saveSub }}" style="flex:none; height:40px; padding:0 14px; border:0; border-radius:8px; background:#FFFFFF; color:#000000; font-weight:700; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)" style-hover="background:#e6e6e6">Guardar</button>
+                      </sc-if>
+                      <sc-if value="{{ sr.idle }}">
+                        <button onClick="{{ sr.onEdit }}" style="flex:1; min-width:0; min-height:40px; padding:0 12px; border:1px solid {{ sr.border }}; border-radius:8px; background:{{ sr.bg }}; text-align:left; font-size:16px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="border-color:#3a3a3a" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ sr.text }}</span><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; flex:none; overflow:hidden; line-height:1; color:#8a8a8a; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">edit</span></button>
+                      </sc-if>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <sc-if value="{{ tool.musica }}">
+                <div style="display:grid; grid-template-columns:{{ L.musicCols }}; gap:8px">
+                  <sc-for list="{{ musics }}" as="mu" hint-placeholder-count="3">
+                    <div style="display:flex; align-items:center; gap:10px; padding:10px; border-radius:12px; border:2px solid {{ mu.border }}; background:#141414">
+                      <button onClick="{{ mu.onPreview }}" aria-label="Escuchar" style="width:44px; height:44px; flex:none; border:0; border-radius:50%; background:{{ mu.playBg }}; color:#000000; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">{{ mu.playIcon }}</span></button>
+                      <span style="flex:1; min-width:0; display:flex; flex-direction:column; gap:2px"><span style="font-weight:700; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ mu.name }}</span><span style="font-size:12px; color:#8a8a8a">{{ mu.mood }}</span></span>
+                      {{ mu.eq }}
+                      <button onClick="{{ mu.onPick }}" style="flex:none; height:36px; padding:0 12px; border:0; border-radius:999px; background:{{ mu.pickBg }}; color:{{ mu.pickFg }}; font-weight:700; font-size:12px; cursor:pointer; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">{{ mu.pickLabel }}</button>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <sc-if value="{{ tool.duracion }}">
+                <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap">
+                  <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; padding:4px; border-radius:999px; background:#141414; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); flex:1; min-width:240px">
+                    <sc-for list="{{ durs }}" as="du" hint-placeholder-count="3">
+                      <button onClick="{{ du.onClick }}" style="height:44px; border:0; border-radius:999px; background:{{ du.bg }}; color:{{ du.fg }}; font-weight:700; font-size:16px; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">{{ du.label }}</button>
+                    </sc-for>
+                  </div>
+                  <span style="font-size:14px; color:#8a8a8a; white-space:nowrap">Ahora dura 32 s</span>
+                </div>
+              </sc-if>
+            </div>
+          </sc-if>
+          <div style="display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px">
+            <sc-for list="{{ tools }}" as="tl" hint-placeholder-count="4">
+              <button onClick="{{ tl.onClick }}" style="height:{{ L.toolH }}; border:2px solid {{ tl.border }}; border-radius:16px; background:{{ tl.bg }}; color:{{ tl.fg }}; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font-weight:700; font-size:{{ L.toolFont }}; white-space:nowrap; min-width:0; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.05)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">
+                <span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">{{ tl.icon }}</span>{{ tl.label }}
+              </button>
+            </sc-for>
+          </div>
+          <div style="display:flex; gap:10px; align-items:center; justify-content:flex-end; padding-bottom:{{ L.actionsPb }}">
+            <button onClick="{{ requestChanges }}" disabled="{{ noNotes }}" style="flex:{{ L.btnFlex }}; height:52px; padding:0 22px; border:2px solid var(--acc,#FFFFFF); border-radius:999px; background:transparent; color:var(--acc,#FFFFFF); font-weight:700; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; opacity:{{ changesOpacity }}; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">edit</span>Pedir cambios</button>
+            <button onClick="{{ approve }}" disabled="{{ cantApprove }}" style="flex:{{ L.btnFlex }}; height:52px; padding:0 26px; border:0; border-radius:20px; background:#3DD9A8; color:#000000; font-weight:700; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; opacity:{{ approveOpacity }}; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">check</span>Aprobar</button>
+          </div>
+        </div>
+      </div>
+
+      <sc-if value="{{ approved }}">
+        <div style="position:absolute; inset:0; z-index:20; background:rgba(0,0,0,.78); backdrop-filter:blur(4px); display:flex; align-items:center; justify-content:center; padding:24px; animation:ev-in 220ms ease-out">
+          <div style="position:relative; display:flex; flex-direction:column; align-items:center; gap:14px; text-align:center; padding:32px; border-radius:16px; background:#141414; border:0; animation:ev-pop .4s cubic-bezier(.2,.8,.2,1); box-shadow:inset 0 0 0 1px rgba(255,255,255,.12), 0 30px 80px rgba(0,0,0,.5)">
+            {{ bigConfetti }}
+            <span style="width:96px; height:96px; border-radius:50%; background:#3DD9A8; color:#000000; display:flex; align-items:center; justify-content:center; animation:ev-pop .5s .1s cubic-bezier(.2,.8,.2,1) both"><span style="font-family:'Material Symbols Rounded'; font-size:40px; width:40px; height:40px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 300,'GRAD' -25,'opsz' 40">check</span></span>
+            <span style="font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.05em; font-size:40px; line-height:1">¡Aprobado!</span>
+            <span style="display:flex; align-items:center; gap:8px; font-size:16px; color:#8a8a8a"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">schedule</span>Sale el jueves a las 7:00 pm</span>
+            <button onClick="{{ back }}" style="height:48px; padding:0 22px; border:0; border-radius:20px; background:#FFFFFF; color:#000000; font-weight:700; font-size:16px; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)" style-hover="background:#e6e6e6">Volver a tus videos</button>
+          </div>
+        </div>
+      </sc-if>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{ hasToast }}">
+    <div role="status" style="position:absolute; z-index:30; left:50%; top:{{ L.toastTop }}; display:flex; align-items:center; gap:10px; padding:8px 18px 8px 8px; border-radius:999px; background:#141414; border:0; white-space:nowrap; animation:ev-toast .3s cubic-bezier(.2,.8,.2,1) forwards; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)" aria-live="polite">
+      <span style="width:32px; height:32px; border-radius:50%; background:{{ toast.bg }}; color:{{ toast.color }}; display:flex; align-items:center; justify-content:center"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">{{ toast.icon }}</span></span>
+      <span style="font-size:16px; font-weight:600">{{ toast.text }}</span>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:800},&quot;frame&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;live&quot;,&quot;options&quot;:[&quot;live&quot;,&quot;lista&quot;,&quot;editor&quot;,&quot;estados&quot;,&quot;vacio&quot;,&quot;anim-etapas&quot;,&quot;anim-comentario&quot;,&quot;anim-aprobar&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Vista&quot;},&quot;device&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;auto&quot;,&quot;options&quot;:[&quot;auto&quot;,&quot;desktop&quot;,&quot;mobile&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Vista&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#FFFFFF&quot;,&quot;options&quot;:[&quot;#FFFFFF&quot;,&quot;#2BB6A3&quot;,&quot;#F2795B&quot;,&quot;#9B8CFF&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Marca&quot;},&quot;open&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;onFullscreen&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;(on: boolean) =&gt; void&quot;}}">
+const h = React.createElement;
+const DUR = 32;
+const SUBS = [[0, 3, '¿Te da miedo sonreír en fotos?'], [3, 7, 'A Ana le pasaba lo mismo'], [7, 12, 'Hicimos su diseño de sonrisa'], [12, 17, 'En dos citas y sin dolor'], [17, 23, 'Hoy sonríe sin pensarlo'], [23, 28, 'Tu sonrisa es tuya'], [28, 32, 'Escríbeme SONRISA']];
+const CLIPS = [[0, 6.5], [6.8, 14], [14.3, 22], [22.4, 32]];
+const STAGES = [['psychology', 'Entender'], ['ads_click', 'Elegir momento'], ['content_cut', 'Cortar'], ['closed_caption', 'Subtítulos'], ['music_note', 'Música'], ['palette', 'Color'], ['check_circle', 'Listo']];
+const MUSIC = [['Piano suave', 'Tranquila'], ['Guitarra acústica', 'Cálida'], ['Lo-fi suave', 'Moderna']];
+const WAVE = Array.from({ length: 96 }, (_, i) => Math.round(18 + 78 * Math.abs(Math.sin(i * .62) * Math.cos(i * .21)) * (i % 9 === 0 ? .4 : 1)));
+const HUES = [205, 285, 35, 165, 15, 250, 120];
+const tone = (i) => ({ t1: `oklch(0.32 0.045 ${HUES[i % 7]})`, t2: `oklch(0.27 0.045 ${HUES[i % 7]})` });
+const pad = (n) => String(Math.floor(n)).padStart(2, '0');
+const tc = (t) => `00:00:${pad(t)}`;
+const tcs = (t) => `0:${pad(t)}`;
+const QUICK = ['Corta antes', 'Más rápido', 'Quita esta parte'];
+const INITIAL = () => [
+  { id: 'v5', n: '05', title: 'Un día en el consultorio', status: 'subiendo', p: 42, stage: 0 },
+  { id: 'v3', n: '03', title: 'Caso real: la sonrisa de Ana', status: 'poraprobar', p: 100, stage: 6 },
+  { id: 'v2', n: '02', title: '3 hábitos para una sonrisa sana', status: 'editando', p: 60, stage: 3 },
+  { id: 'v4', n: '04', title: 'Mito: el blanqueamiento daña el esmalte', status: 'programado', p: 100, stage: 6, when: 'Jue · 7:00 pm' },
+  { id: 'v1', n: '01', title: 'Tu sonrisa es tuya', status: 'publicado', p: 100, stage: 6 }];
+
+class Component extends DCLogic {
+  edVideo = React.createRef();
+  syncEd() {
+    const el = this.edVideo.current; if (!el) return; el.playsInline = true;
+    if (el.__co !== this.state.open) { el.__co = this.state.open; el.src = 'demo.mp4#t=' + (this.state.t || 0); if (!el.__bound) { el.__bound = true; el.addEventListener('timeupdate', () => { if (!el.paused) this.setState({ t: Math.min(DUR, el.currentTime) }); if (el.currentTime >= DUR) { el.currentTime = 0; } }); el.addEventListener('ended', () => this.setState({ playing: false })); } }
+    if (Math.abs(el.currentTime - this.state.t) > .6 && el.readyState > 0) el.currentTime = this.state.t;
+    if (this.state.playing && el.paused) el.play().catch(() => { el.muted = true; el.play().catch(() => this.setState({ playing: false })); });
+    else if (!this.state.playing && !el.paused) el.pause();
+  }
+  ensureRO() {
+    const el = this.rootRef.current; if (!el || this.roEl === el) return;
+    if (!this.ro) this.ro = new ResizeObserver(() => { const e = this.roEl; if (!e) return; const w = e.clientWidth; if (w > 200 && Math.abs((this.state.bw || 0) - w) > 2) this.setState({ bw: w }); });
+    if (this.roEl) this.ro.unobserve(this.roEl);
+    this.roEl = el; this.ro.observe(el);
+    const w = el.clientWidth; if (w > 200 && Math.abs((this.state.bw || 0) - w) > 2) this.setState({ bw: w });
+  }
+  state = {
+    videos: INITIAL(), filter: 'todos', open: null, tool: 'comentar', t: 12, playing: false, loaded: false,
+    notes: { v3: [{ id: 1, t: 4, text: 'Corta antes' }, { id: 2, t: 18, text: 'Más rápido aquí' }] },
+    draft: '', ask: '', subs: SUBS.map(s => s[2]), editSub: null, subDraft: '', music: 0, preview: null, dur: 30,
+    toast: null, approved: false, confN: 0, drag: false, w: window.innerWidth, nid: 10
+  };
+  rootRef = React.createRef(); fileRef = React.createRef(); noteRef = React.createRef(); subRef = React.createRef(); railRef = React.createRef();
+  timers = []; later(fn, ms) { const id = setTimeout(fn, ms); this.timers.push(id); return id; }
+  isM() { const dev = this.props.device ?? 'auto'; return dev === 'mobile' || (dev !== 'desktop' && this.state.w < 760); }
+
+  componentDidMount() {
+    this.onR = () => this.setState({ w: window.innerWidth }); window.addEventListener('resize', this.onR);
+    this.ensureRO();
+    const f = this.props.frame ?? 'live';
+    const open = this.props.open || (f === 'editor' || f === 'anim-comentario' || f === 'anim-aprobar' ? 'v3' : f === 'anim-etapas' ? 'v2' : null);
+    if (open) this.setState({ open });
+    if (f === 'vacio') this.setState({ videos: [] });
+    if (f === 'anim-etapas') this.setState(s => ({ videos: s.videos.map(v => v.id === 'v2' ? { ...v, p: 0, stage: 0 } : v), tool: null }));
+    if (f === 'anim-comentario') { this.setState({ notes: { v3: [] }, tool: 'comentar' }); let k = 0; const ts = [5, 12, 19, 26]; const loop = () => { const t = ts[k % 4]; this.setState({ t }); this.later(() => { this.addNote(QUICK[k % 3] === 'Quita esta parte' ? 'Quita esta parte' : QUICK[k % 3], t); k++; this.setState(s => ({ notes: { v3: s.notes.v3.slice(-3) } })); }, 700); }; this.later(loop, 500); this.iv2 = setInterval(loop, 3200); }
+    if (f === 'anim-aprobar') { const loop = () => { this.later(() => this.approve(), 900); this.later(() => this.setState(s => ({ approved: false, videos: s.videos.map(v => v.id === 'v3' ? { ...v, status: 'poraprobar', when: null } : v) })), 4600); }; loop(); this.iv2 = setInterval(loop, 5600); }
+    if (f === 'estados') this.iv2 = setInterval(() => this.setState(s => ({ confN: s.confN + 1 })), 2600);
+    const fast = f === 'anim-etapas';
+    if (f === 'live' || f === 'editor' || fast || f === 'lista') this.iv = setInterval(() => this.tick(fast), fast ? 140 : 450);
+    this.pv = setInterval(() => { if (this.state.playing && !this.edVideo.current) this.setState(s => ({ t: s.t + .1 >= DUR ? 0 : s.t + .1 })); }, 100);
+  }
+  componentWillUnmount() { this.ro && this.ro.disconnect(); window.removeEventListener('resize', this.onR); clearInterval(this.iv); clearInterval(this.iv2); clearInterval(this.pv); this.timers.forEach(clearTimeout); if (this.lastFull) this.props.onFullscreen && this.props.onFullscreen(false); }
+  componentDidUpdate() { this.syncEd();
+    this.ensureRO();
+    const full = !!this.state.open && this.isM();
+    if (full !== !!this.lastFull) { this.lastFull = full; this.props.onFullscreen && this.props.onFullscreen(full); }
+  }
+  tick(fast) {
+    let done = null;
+    const videos = this.state.videos.map(v => {
+      if (v.status === 'subiendo') { const p = v.p + 7; return p >= 100 ? { ...v, status: 'editando', p: 5, stage: 0 } : { ...v, p }; }
+      if (v.status === 'editando') {
+        const p = Math.min(100, v.p + (fast ? 1.6 : 1));
+        if (p >= 100) { done = v; return { ...v, status: 'poraprobar', p: 100, stage: 6, isNew: true }; }
+        return { ...v, p, stage: Math.min(5, Math.floor(p / 100 * 6)) };
+      }
+      return v;
+    });
+    this.setState({ videos });
+    if (done) {
+      if (fast) this.later(() => this.setState(s => ({ videos: s.videos.map(v => v.id === done.id ? { ...v, status: 'editando', p: 0, stage: 0, isNew: false } : v) })), 1800);
+      else this.toast('movie', '#3DD9A8', `Listo para revisar: video ${done.n}`);
+    }
+  }
+  toast(icon, color, text) { clearTimeout(this.tt); this.setState({ toast: { icon, color, text } }); this.tt = this.later(() => this.setState({ toast: null }), 3600); }
+  vid() { return this.state.videos.find(v => v.id === this.state.open); }
+  addNote(text, at) {
+    const id = this.state.open; if (!id || !text.trim()) return;
+    const n = { id: this.state.nid + 1, t: Math.floor(at ?? this.state.t), text: text.trim(), isNew: true };
+    this.setState(s => ({ nid: s.nid + 1, draft: '', notes: { ...s.notes, [id]: [...(s.notes[id] || []).map(x => ({ ...x, isNew: false })), n].sort((a, b) => a.t - b.t) } }));
+  }
+  requestChanges() {
+    const id = this.state.open; const list = this.state.notes[id] || []; if (!list.length) return;
+    this.setState(s => ({ notes: { ...s.notes, [id]: [] }, approved: false, videos: s.videos.map(v => v.id === id ? { ...v, status: 'editando', p: 34, stage: 2, isNew: true } : v) }));
+    this.toast('movie', '#F5A524', 'Tu editor ya está en eso 🎬');
+  }
+  approve() {
+    const id = this.state.open; const v = this.vid(); if (!v || v.status !== 'poraprobar') return;
+    this.setState(s => ({ approved: true, confN: s.confN + 1, playing: false, videos: s.videos.map(x => x.id === id ? { ...x, status: 'aprobado', isNew: true } : x) }));
+    this.later(() => this.setState(s => ({ videos: s.videos.map(x => x.id === id && x.status === 'aprobado' ? { ...x, status: 'programado', when: 'Jue · 7:00 pm' } : x) })), 1800);
+  }
+  addUpload(name) {
+    const n = pad(this.state.videos.length + 1);
+    const title = (name || 'Tu video nuevo').replace(/\.[a-z0-9]+$/i, '').slice(0, 40);
+    this.setState(s => ({ filter: 'todos', ask: '', videos: [{ id: 'u' + Date.now(), n, title, status: 'subiendo', p: 0, stage: 0, isNew: true }, ...s.videos] }));
+    this.toast('upload', '#5EB8FF', 'Subiendo tu video…');
+    if (this.railRef.current) this.railRef.current.scrollLeft = 0;
+  }
+  confetti(key, n, spread) {
+    const cols = ['#FFFFFF', '#3DD9A8', '#F2795B', '#5EB8FF', '#B9A7FF', '#FFFFFF'];
+    return h('div', { key, style: { position: 'absolute', left: '50%', top: '40%', width: 0, height: 0, pointerEvents: 'none', zIndex: 3 } },
+      ...Array.from({ length: n }, (_, i) => {
+        const a = (i / n) * Math.PI * 2 + (i % 3) * .3, r = spread * (.6 + (i % 5) * .12);
+        return h('span', { key: i, style: { position: 'absolute', width: i % 2 ? 8 : 6, height: i % 2 ? 12 : 6, borderRadius: i % 3 ? 2 : '50%', background: cols[i % 6], '--dx': Math.cos(a) * r + 'px', '--dy': Math.sin(a) * r + (spread * .3) + 'px', '--r': (i * 47 % 360) + 'deg', animation: `ev-confetti 1.3s ${(i % 4) * .03}s cubic-bezier(.2,.8,.2,1) forwards` } });
+      }));
+  }
+  eq(on) {
+    return h('span', { style: { display: 'flex', alignItems: 'flex-end', gap: 2, height: 18, width: 22, flex: 'none' } },
+      ...[0, 1, 2, 3].map(i => h('span', { key: i, style: { width: 3, height: '100%', borderRadius: 1, background: on ? '#3DD9A8' : '#3a3a3a', transformOrigin: 'bottom', transform: on ? undefined : 'scaleY(.35)', animation: on ? `ev-eq ${.5 + i * .12}s ease-in-out infinite` : 'none' } })));
+  }
+  cardVals(v, idx, opts = {}) {
+    const S = {
+      subiendo: ['#5EB8FF', `Subiendo ${Math.round(v.p)}%`, 'upload', 'progress_activity'],
+      editando: ['#F5A524', `En edición ${Math.round(v.p)}%`, 'movie_edit', 'play_arrow'],
+      poraprobar: [this.accent, 'Por aprobar', 'pending_actions', 'play_arrow'],
+      aprobado: ['#3DD9A8', 'Aprobado', 'check_circle', 'check'],
+      programado: ['#3DD9A8', `Programado · ${v.when || ''}`, 'schedule', 'play_arrow'],
+      publicado: ['#3DD9A8', 'Publicado', 'public', 'play_arrow']
+    }[v.status];
+    const live = v.status === 'subiendo' || v.status === 'editando';
+    return {
+      ...v, ...tone(parseInt(v.n, 10) || idx), color: S[0], label: S[1], sIcon: S[2] === 'movie_edit' ? 'auto_fix_high' : S[2], icon: S[3],
+      iconAnim: v.status === 'subiendo' ? 'ev-spin 1.2s linear infinite' : 'none', liveTxt: live ? 'transparent' : S[0], liveAnim: live ? 'ev-shine 2.4s ease-in-out infinite' : 'none',
+      pw: (v.status === 'subiendo' || v.status === 'editando' ? v.p : 100) + '%',
+      stripes: live ? 'linear-gradient(90deg, rgba(255,255,255,.0) 0 50%, rgba(255,255,255,.28) 50% 100%)' : 'none',
+      barAnim: live ? 'ev-stripes .8s linear infinite' : 'none',
+      border: v.status === 'poraprobar' ? this.accent : '#232A38',
+      anim: v.isNew ? 'ev-pop .4s cubic-bezier(.2,.8,.2,1)' : 'none',
+      confetti: v.status === 'aprobado' || opts.confetti ? this.confetti('c' + this.state.confN + v.id, 18, 90) : null
+    };
+  }
+
+  renderVals() {
+    const s = this.state, p = this.props;
+    const frame = p.frame ?? 'live';
+    const m = this.isM(), d = !m;
+    const accent = this.accent = p.accent ?? '#FFFFFF';
+    const isEstados = frame === 'estados';
+    const v0 = this.vid();
+    const isEditor = !!v0 && !isEstados;
+
+    const groups = { todos: () => true, proceso: v => v.status === 'subiendo' || v.status === 'editando', aprobar: v => v.status === 'poraprobar', listos: v => ['aprobado', 'programado', 'publicado'].includes(v.status) };
+    const filters = [['todos', 'Todos'], ['proceso', 'En proceso'], ['aprobar', 'Por aprobar'], ['listos', 'Listos']].map(([k, label]) => ({ label, count: s.videos.filter(groups[k]).length, onClick: () => this.setState({ filter: k }), bg: s.filter === k ? '#FFFFFF' : 'transparent', fg: s.filter === k ? '#000000' : '#8a8a8a' }));
+    const openEditor = () => { const v = s.videos.find(x => x.status === 'poraprobar') || s.videos.find(x => x.status !== 'subiendo'); if (!v) { this.toast('upload', '#5EB8FF', 'Sube un video para editarlo'); return; } this.setState({ open: v.id, tool: d ? 'comentar' : null, loaded: false, playing: false, t: 12, approved: false, editSub: null }); };
+    const cards = s.videos.filter(groups[s.filter]).map((v, i) => ({ ...this.cardVals(v, i), vSrc: `demo.mp4#t=${((i * 5) % 30) + 1}`, poster: `posters/demo-${((i * 5) % 30) + 1}.jpg`, onOpen: () => { if (v.status === 'subiendo') { this.toast('upload', '#5EB8FF', 'Espera a que termine de subir'); return; } this.setState({ open: v.id, tool: d ? 'comentar' : null, loaded: false, playing: false, t: 12, approved: false, editSub: null }); } }));
+
+    const stateDefs = [
+      [{ n: '06', title: 'Un día en el consultorio', status: 'subiendo', p: 42 }, 'Subiendo'],
+      [{ n: '02', title: '3 hábitos para una sonrisa sana', status: 'editando', p: 60 }, 'En edición'],
+      [{ n: '03', title: 'Caso real: la sonrisa de Ana', status: 'poraprobar', p: 100 }, 'Por aprobar'],
+      [{ n: '04', title: 'Mito: el blanqueamiento', status: 'aprobado', p: 100 }, 'Aprobado'],
+      [{ n: '05', title: 'Tu sonrisa es tuya', status: 'programado', p: 100, when: 'Jue · 7:00 pm' }, 'Programado']];
+    const stateCards = isEstados ? stateDefs.map(([v, caption], i) => ({ ...this.cardVals({ id: 's' + i, ...v }, i), caption })) : [];
+
+    let editor = {};
+    if (isEditor) {
+      const v = this.cardVals(v0, 0);
+      const ready = v0.status !== 'editando' && v0.status !== 'subiendo';
+      const stage = ready ? 7 : v0.stage;
+      const stages = STAGES.map(([icon, label], i) => {
+        const done = i < stage, cur = i === stage;
+        return { icon: done ? 'check' : icon, label, bg: done ? '#3DD9A8' : cur ? accent : '#1F1F1F', border: done ? '#3DD9A8' : cur ? accent : '#2E3647', fg: done || cur ? '#000000' : '#666666', labelFg: done ? '#FFFFFF' : cur ? accent : '#8a8a8a', anim: cur ? 'ev-glow 1.6s ease-in-out  infinite' : 'none' };
+      });
+      const sub = SUBS.findIndex(([a, b]) => s.t >= a && s.t < b);
+      const notes = (s.notes[v0.id] || []);
+      const toolKeys = [['comentar', 'chat_bubble', 'Comentar aquí'], ['subtitulos', 'closed_caption', 'Subtítulos'], ['musica', 'music_note', 'Música'], ['duracion', 'timer', 'Duración']];
+      editor = {
+        v: { ...v, isLive: !ready, isReady: ready },
+        readyLabel: v0.status === 'poraprobar' ? 'Listo para revisar' : 'Aprobado',
+        backLabel: m ? '' : 'Tus videos',
+        stages, stageFill: `calc((100% - 100% / 7) * ${Math.min(6, stage) / 6})`,
+        notLoaded: !s.loaded, curSub: s.loaded || true ? (s.subs[sub] ?? '') : '',
+        edVideo: this.edVideo, loadPlay: () => this.setState(x => ({ loaded: true, playing: !x.loaded ? true : !x.playing })),
+        togglePlay: () => this.setState(x => ({ loaded: true, playing: !x.playing })),
+        playIcon: s.playing ? 'pause' : 'play_arrow', playLabel: s.playing ? 'Pausar' : 'Reproducir',
+        tc: tc(s.t), tcShort: tcs(s.t), playLeft: (s.t / DUR * 100) + '%',
+        seek: (e) => { const r = e.currentTarget.getBoundingClientRect(); const t = Math.max(0, Math.min(DUR - .1, (e.clientX - r.left) / r.width * DUR)); this.setState({ t, loaded: true }); },
+        ticks: [0, 5, 10, 15, 20, 25, 30].map(t => ({ left: (t / DUR * 100) + '%', label: tcs(t) })),
+        clips: CLIPS.map(([a, b]) => ({ left: (a / DUR * 100) + '%', width: ((b - a) / DUR * 100) + '%' })),
+        cuts: CLIPS.slice(1).map(([a]) => ({ left: (a / DUR * 100) + '%' })),
+        wave: WAVE.map((hh, i) => ({ h: hh + '%', bg: i / WAVE.length * DUR <= s.t ? '#3DD9A8' : '#2E4A45' })),
+        musicName: MUSIC[s.music][0],
+        subBlocks: SUBS.map(([a, b], i) => ({ left: (a / DUR * 100 + .3) + '%', width: ((b - a) / DUR * 100 - .6) + '%', short: s.subs[i], bg: i === sub ? `color-mix(in oklch, ${accent} 22%, #141414)` : '#1F1F1F', border: i === sub ? accent : '#2E3647', fg: i === sub ? '#FFFFFF' : '#8a8a8a' })),
+        pins: notes.map(n => ({ left: (n.t / DUR * 100) + '%', text: n.text, anim: n.isNew ? 'ev-drop .5s cubic-bezier(.2,.8,.2,1)' : 'none', onClick: (e) => { e.stopPropagation(); this.setState({ t: n.t }); } })),
+        notes: notes.map(n => ({ ...n, tc: tcs(n.t), border: n.isNew ? accent : '#232A38', anim: n.isNew ? 'ev-in .3s cubic-bezier(.2,.8,.2,1)' : 'none', onSeek: () => this.setState({ t: n.t }), onDelete: () => this.setState(x => ({ notes: { ...x.notes, [v0.id]: x.notes[v0.id].filter(y => y.id !== n.id) } })) })),
+        notesCount: notes.length, noNotes: notes.length === 0,
+        hasTool: !!s.tool, tool: { comentar: s.tool === 'comentar', subtitulos: s.tool === 'subtitulos', musica: s.tool === 'musica', duracion: s.tool === 'duracion' },
+        tools: toolKeys.map(([k, icon, label]) => ({ icon, label: m && k === 'comentar' ? 'Comentar' : label, onClick: () => this.setState(x => ({ tool: x.tool === k ? null : k })), border: s.tool === k ? accent : '#232A38', bg: s.tool === k ? `color-mix(in oklch, ${accent} 14%, #000000)` : '#000000', fg: s.tool === k ? accent : '#FFFFFF' })),
+        draft: s.draft, noteRef: this.noteRef, onDraft: (e) => this.setState({ draft: e.target.value }), onDraftKey: (e) => { if (e.key === 'Enter') this.addNote(this.state.draft); }, addDraft: () => this.addNote(this.state.draft),
+        quick: QUICK.map(t => ({ text: t, onClick: () => this.addNote(t) })),
+        subRows: SUBS.map(([a], i) => ({ tc: tcs(a), text: s.subs[i], editing: s.editSub === i, idle: s.editSub !== i, border: i === sub ? accent : '#232A38', bg: i === sub ? `color-mix(in oklch, ${accent} 10%, #141414)` : '#141414', onEdit: () => { this.setState({ editSub: i, subDraft: s.subs[i], t: a + .1 }); setTimeout(() => this.subRef.current && this.subRef.current.focus(), 30); } })),
+        subRef: this.subRef, subDraft: s.subDraft, onSubDraft: (e) => this.setState({ subDraft: e.target.value }),
+        onSubKey: (e) => { if (e.key === 'Enter') this.saveSub(); if (e.key === 'Escape') this.setState({ editSub: null }); }, saveSub: () => this.saveSub(),
+        musics: MUSIC.map(([name, mood], i) => ({ name, mood, eq: this.eq(s.preview === i), playIcon: s.preview === i ? 'pause' : 'play_arrow', playBg: s.preview === i ? '#3DD9A8' : '#FFFFFF', border: s.music === i ? accent : '#232A38', pickBg: s.music === i ? accent : '#1F1F1F', pickFg: s.music === i ? '#000000' : '#FFFFFF', pickLabel: s.music === i ? 'Elegida' : 'Elegir', onPreview: () => this.setState(x => ({ preview: x.preview === i ? null : i })), onPick: () => { if (s.music !== i) { this.setState({ music: i }); this.addNote('Música: ' + name.toLowerCase(), 0); } } })),
+        durs: [15, 30, 60].map(n => ({ label: n + ' s', bg: s.dur === n ? accent : 'transparent', fg: s.dur === n ? '#000000' : '#FFFFFF', onClick: () => { if (s.dur !== n) { this.setState({ dur: n }); this.addNote('Duración: ' + n + ' s', 0); } } })),
+        requestChanges: () => this.requestChanges(), approve: () => this.approve(),
+        cantApprove: !(v0.status === 'poraprobar'), approveOpacity: v0.status === 'poraprobar' ? 1 : .4, changesOpacity: notes.length ? 1 : .4,
+        approved: s.approved, bigConfetti: s.approved ? this.confetti('big' + s.confN, 28, 170) : null,
+        back: () => this.setState({ open: null, approved: false, playing: false, editSub: null })
+      };
+    }
+
+    const tight = d && s.bw && s.bw < 1100;
+    const L = {
+      rootMin: isEditor ? (m ? '100%' : '640px') : 'auto', h2: m ? '26px' : '28px',
+      listDir: m ? 'column' : 'row', uploadW: m ? '100%' : (s.bw && s.bw < 900 ? '260px' : '300px'), cardW: m ? '168px' : '196px',
+      winR: m ? '0px' : '20px', barPad: m ? '12px' : '16px', backPad: m ? '0' : '14px', edTitle: m ? '18px' : '22px',
+      cols: m ? 'minmax(0,1fr)' : tight ? '220px minmax(0,1fr)' : '280px minmax(0,1fr) 300px',
+      alignC: m ? 'start' : 'stretch', rows: m ? 'max-content' : tight ? 'auto auto auto auto' : 'auto auto auto',
+      areas: m ? '"stages" "player" "timeline" "notes" "dock"' : tight ? '"player stages" "player timeline" "player dock" "notes notes"' : '"player stages notes" "player timeline notes" "player dock notes"',
+      bodyOverflow: 'auto', playerW: m ? '230px' : tight ? '200px' : '248px', subSize: m ? '16px' : '18px',
+      labelW: m ? '28px' : '72px', lVideo: m ? '' : 'Video', lAudio: m ? '' : 'Audio', lText: m ? '' : 'Texto',
+      dockPad: m ? '12px 16px' : '0', dockPos: m ? 'sticky' : 'relative', dockBg: m ? '#141414' : 'transparent', dockBorder: m ? '1px solid #232A38' : '0', dockMargin: m ? '0 -16px' : '0',
+      toolH: m ? '64px' : '68px', toolFont: m ? '12px' : '14px', btnFlex: m ? '1' : '0 0 auto', actionsPb: m ? '0' : '16px',
+      musicCols: m ? 'minmax(0,1fr)' : 'repeat(3,minmax(0,1fr))', subListMax: m ? '160px' : '150px',
+      toastTop: m ? '64px' : '12px'
+    };
+
+    return { openEditor,
+      accent, L, d, m, isList: !isEditor && !isEstados, isEstados, isEditor,
+      filters, cards, hasVideos: s.videos.length > 0, noVideos: s.videos.length === 0, stateCards,
+      railRef: this.railRef, fileRef: this.fileRef,
+      pickFile: () => this.fileRef.current && this.fileRef.current.click(),
+      onCardClick: (e) => { if (e.target && e.target.closest && e.target.closest('textarea,button,label,input')) return; this.fileRef.current && this.fileRef.current.click(); },
+      onFile: (e) => { const f = e.target.files && e.target.files[0]; if (f) this.addUpload(f.name); e.target.value = ''; },
+      onDragOver: (e) => { e.preventDefault(); if (!this.state.drag) this.setState({ drag: true }); },
+      onDragLeave: () => this.setState({ drag: false }),
+      onDrop: (e) => { e.preventDefault(); const f = e.dataTransfer.files && e.dataTransfer.files[0]; this.setState({ drag: false }); this.addUpload(f ? f.name : null); },
+      dropBorder: s.drag ? accent : '#2E3647', dropBg: s.drag ? `color-mix(in oklch, ${accent} 10%, #141414)` : 'rgba(20,20,20,.75)',
+      ask: s.ask, onAsk: (e) => this.setState({ ask: e.target.value }),
+      hasToast: !!s.toast, toast: s.toast ? { ...s.toast, bg: `color-mix(in oklch, ${s.toast.color} 18%, transparent)` } : {},
+      ...editor
+    };
+  }
+  saveSub() {
+    const i = this.state.editSub; if (i == null) return; const t = this.state.subDraft.trim();
+    const old = this.state.subs[i];
+    this.setState(s => ({ editSub: null, subs: s.subs.map((x, j) => j === i && t ? t : x) }));
+    if (t && t !== old) this.addNote(`Subtítulo: «${t}»`, SUBS[i][0]);
+  }
+}
+</script>
+</body>
+</html>

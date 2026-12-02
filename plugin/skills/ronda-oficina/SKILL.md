@@ -63,6 +63,16 @@ g. **Escribir el resultado** (en el `batch` del paso 4, más):
 
 Mide el tiempo de cada etapa (leer pedido, transcribir, elegir, validar, editar, vista previa, subir, escribir) y dilo al terminar.
 
+## Redes por API oficial (Instagram y Facebook)
+Solo si `<motor>/creator-os.env` tiene `CREATOROS_META_URL` y `CREATOROS_META_KEY`. Toda llamada lleva la cabecera `X-CreatorOS-Key: <CREATOROS_META_KEY>`; nunca muestres la clave.
+1. **Estado (cada ronda):** `GET {URL}/v1/{cid}/redes`. Para `instagram` y `facebook` escribe en `clientes/{cid}.redes.<red>` `{estado, cuenta, at, fuente: "api"}` (estados: `conectada`, `sesion_caida`, `sin_conectar`). Si la plataforma dejó `estado: "conectando"` y el servicio aún dice `sin_conectar`, déjalo en `conectando` hasta 15 min; después, `sin_conectar`. Si una red pasa a `sesion_caida`, avisa en `vivo/actividad`: «Tu Instagram se desconectó: toca Volver a entrar en Mis redes».
+2. **Desconectar:** si la plataforma dejó `estado: "desconectar"`, llama `DELETE {URL}/v1/{cid}/redes/{red}` y deja `sin_conectar`.
+3. **Publicar (solo lo aprobado):** cuando una pieza aprobada llega a su `fechaHora` y su red es `instagram` o `facebook` y está `conectada`, llama `POST {URL}/v1/{cid}/publicar` con `{id_pieza, red, tipo, texto, media}`. `media` son URL públicas https: sube antes cada archivo (de `CONTENIDO/Listos` o del almacén de la plataforma) con `POST {URL}/v1/{cid}/media` (multipart, campo `archivo`) y usa la `url` que devuelve. Se borra sola a las 48 h. No cambies red, cuenta, fecha, texto ni archivos: van congelados desde la aprobación. Con la respuesta guarda en la pieza `estado: "publicada"`, `url` y `external_id`; si falla, `estado: "fallida"` y `error` en una frase, y avísalo. Repetir la llamada con el mismo `id_pieza` no duplica.
+4. **Métricas (una vez al día):** `GET {URL}/v1/{cid}/metricas?red=instagram` (y `facebook`) y guárdalas en `vivo/metricas.<red>` con `fuente: "api"` y `al` (ms).
+5. Errores 409 = hay que volver a entrar (marca `sesion_caida`); 401 = clave mal puesta (avisa al equipo); 5xx = reintenta en la próxima ronda.
+
+TikTok y YouTube siguen por el navegador hasta que sus apps estén aprobadas.
+
 ## Señal de oficina encendida
 En cada ronda, aunque no haya pedidos, actualiza `clientes/{cid}/vivo/resumen` con `at` (milisegundos) y deja el resto de sus campos como estaban (`if_version`). Una vez cada 6 horas (mira `vivo/resumen.actualizacion_revisada`), revisa si hay versión nueva **en el repo público**: en la carpeta de Creator OS (la que tiene `plugin/`) corre `git fetch -q origin` y lee `git show origin/main:plugin/.claude-plugin/plugin.json` (`version`); guarda `actualizacion_revisada` (ms). Compárala con `clientes/{cid}.plantilla_version`: si son distintas, guarda en el mismo `vivo/resumen` `actualizacion: {version, at}` (la plataforma muestra en la campana «Hay una actualización»); si son iguales, no escribas nada nuevo. Nunca actualices sola: eso se hace con `/creator-os:actualizar`. La plataforma usa ese `at` para mostrar «Tu oficina está encendida» en «Antes de empezar» (si pasan más de 3 horas sin ronda, la marca como apagada).
 

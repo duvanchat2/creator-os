@@ -846,9 +846,17 @@ function score(m){return [m.seguidores,m.compartidos,m.guardados,m.likes+m.comen
 function cmpScore(a,b){var x=score(a.m),y=score(b.m);for(var i=0;i<4;i++){if(y[i]!==x[i])return y[i]-x[i]}return 0}
 function fmtN(n){return n>=10000?(Math.round(n/100)/10+"k").replace(".",","):String(n).replace(/\B(?=(\d{3})+(?!\d))/g,".")}
 function topMetric(m){if(m.seguidores)return fmtN(m.seguidores)+" seguidores";if(m.compartidos)return fmtN(m.compartidos)+" compartidos";if(m.guardados)return fmtN(m.guardados)+" guardados";if(m.likes)return fmtN(m.likes)+" me gusta";if(m.vistas)return fmtN(m.vistas)+" vistas";return ""}
-var REDES=[["instagram","Instagram","ig"],["tiktok","TikTok","video"],["youtube","YouTube","play"]];
+var REDES=[["instagram","Instagram","ig"],["facebook","Facebook","users"],["tiktok","TikTok","video"],["youtube","YouTube","play"]];
+var REDES_API={instagram:1,facebook:1};
 function redesCard(c){var R=c.redes||{};var box=el("div",{class:"card grid",style:"gap:12px"},[el("div",{class:"row between"},[el("h2",{text:"Tus redes"}),el("span",{class:"muted small",text:"Las conecta tu equipo KENNY&CO."})])]);var g=el("div",{class:"redes"});
- REDES.forEach(function(r){var st=(R[r[0]]||{}).estado||"";var act;
+ REDES.forEach(function(r){var st=(R[r[0]]||{}).estado||"";var act;var api=REDES_API[r[0]]&&c.meta_conectar&&/^https:\/\//.test(c.meta_conectar);
+  if(api){var info=R[r[0]]||{};
+   function abrir(){window.open(c.meta_conectar,"_blank","noopener");var X=Object.assign({},c.redes||{});X[r[0]]=Object.assign({},info,{estado:"conectando",at:new Date().toISOString(),fuente:"api"});updDoc(cp(),{redes:X}).then(function(){toast("Se abrió Meta: da el permiso y vuelve aquí")}).catch(function(){})}
+   if(st==="conectada")act=el("span",{class:"row",style:"gap:6px"},[pill((info.cuenta||"Conectada")+" · API oficial","ok"),el("button",{class:"btn sm ghost",type:"button",text:"Desconectar",onclick:function(){dos("desc_"+r[0],"¿Desconectar "+r[1]+"? Dejamos de publicar y medir, y olvidamos tu sesión",function(){var X=Object.assign({},c.redes||{});X[r[0]]=Object.assign({},info,{estado:"desconectar",at:new Date().toISOString()});updDoc(cp(),{redes:X}).then(function(){toast(r[1]+": tu oficina la desconecta en la próxima ronda")})})}})]);
+   else if(st==="sesion_caida")act=el("button",{class:"btn sm primary",type:"button",text:"Volver a entrar",onclick:abrir});
+   else if(st==="conectando")act=el("span",{class:"row",style:"gap:6px"},[pill("Conectando…","warn"),el("button",{class:"btn sm ghost",type:"button",text:"Abrir otra vez",onclick:abrir})]);
+   else act=el("button",{class:"btn sm primary",type:"button",text:"Conectar con Meta",onclick:abrir});
+   g.appendChild(el("div",{class:"red"+(st==="conectada"?" on":"")},[sico(r[2],st==="conectada"?"var(--ok)":st==="sesion_caida"?"var(--warn)":"var(--mute)",22),el("b",{text:r[1],style:"flex:1"}),act]));return}
   if(st==="conectada")act=team()?el("button",{class:"btn sm ghost",type:"button",text:"Desconectar",onclick:function(){setRed(c,r,"")}}):pill("Conectada","ok");
   else if(st==="pedida")act=team()?el("button",{class:"btn sm primary",type:"button",text:"Marcar conectada",onclick:function(){setRed(c,r,"conectada")}}):pill("La estamos conectando","warn");
   else act=el("button",{class:"btn sm primary",type:"button",text:"Conectar",onclick:function(){setRed(c,r,team()?"conectada":"pedida")}});

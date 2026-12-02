@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<script src="datos-demo.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..600,0..1,-25..0&display=block">
+<style>
+html,body{font-family:'Inter',system-ui,sans-serif}
+html,body{margin:0;background:#000000}
+button{font-family:inherit;color:inherit}
+a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
+@keyframes mt-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes mt-in2{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes mt-live{0%,100%{opacity:1}50%{opacity:.35}}
+@media (prefers-reduced-motion: reduce){*{animation-duration:120ms!important;animation-iteration-count:1!important;animation-delay:0ms!important;transition-duration:120ms!important}@keyframes mt-in{from{opacity:0}to{opacity:1}}@keyframes mt-in2{from{opacity:0}to{opacity:1}}}
+::selection{background:color-mix(in srgb, var(--acc,#FFFFFF) 32%, transparent);color:#FFFFFF}
+*{caret-color:var(--acc,#FFFFFF);scrollbar-width:thin;scrollbar-color:#2E3647 transparent}
+</style>
+</helmet>
+<div ref="{{ rootRef }}" style="--acc: {{ accent }}; display:flex; flex-direction:column; gap:20px; color:#FFFFFF; font-family:'Inter',system-ui,sans-serif; font-size:16px; min-width:0">
+  <sc-if value="{{ noNets }}">
+    <div style="display:flex; flex-direction:column; align-items:center; gap:18px; padding:64px 16px; border:1px dashed rgba(255,255,255,.16); border-radius:16px; text-align:center">
+      <span style="width:88px; height:88px; border-radius:50%; background:color-mix(in oklch, var(--acc,#FFFFFF) 16%, transparent); color:var(--acc,#FFFFFF); display:flex; align-items:center; justify-content:center"><span style="font-family:'Material Symbols Rounded'; font-size:40px; width:40px; height:40px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 300,'GRAD' -25,'opsz' 40">monitoring</span></span>
+      <div style="font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:28px">Conecta una red y verás tus números aquí</div>
+      <button onClick="{{ goRedes }}" style="height:48px; padding:0 24px; border:0; border-radius:20px; background:#FFFFFF; color:#000000; font-weight:700; font-size:16px; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)" style-hover="background:#e6e6e6">Ir a Mis redes</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ hasNets }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex; align-items:flex-start; gap:16px; flex-wrap:wrap">
+      <div style="flex:1 1 420px; min-width:0; display:flex; flex-direction:column; gap:6px">
+        <span style="font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:600;  color:var(--acc,#FFFFFF); ">{{ handleLine }}</span>
+        <h2 style="margin:0; font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em;  font-size:{{ L.h2 }}; line-height:1.1">Dra. Laura · Métricas</h2>
+        <button type="button" onClick="{{ askBest }}" style="align-self:flex-start; order:3; display:flex; align-items:center; gap:8px; height:40px; padding:0 16px 0 12px; margin-top:6px; border:0; border-radius:20px 20px 20px 6px; background:rgba(255,255,255,.10); color:#FFFFFF; font-size:14px; font-weight:600; cursor:pointer; transition:background-color 160ms cubic-bezier(.2,.8,.2,1), transform 150ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.16)" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">chat_bubble</span>¿Cuál fue mi mejor video?</button>
+        <p style="margin:0; font-size:16px; line-height:1.5; color:#a6a6a6; text-wrap:pretty">{{ lead1 }} <strong style="color:#FFFFFF">{{ lead1b }}</strong> {{ lead1c }} <strong style="color:#FFFFFF">{{ lead1d }}</strong> {{ lead1e }} <strong style="color:#FFFFFF">{{ lead1f }}</strong>. {{ lead2 }} <strong style="color:#FFFFFF">{{ lead2b }}</strong> {{ lead2c }} <strong style="color:#FFFFFF">{{ lead2d }}</strong> {{ lead2e }}.</p>
+      </div>
+      <div style="display:flex; flex-direction:column; align-items:{{ L.rightAlign }}; gap:10px">
+        <span style="display:flex; align-items:center; gap:8px; font-size:12px; color:#8a8a8a; font-weight:600; white-space:nowrap"><span style="width:8px; height:8px; border-radius:50%; background:{{ net.dot }}; animation:mt-live 2s ease-in-out infinite"></span>{{ net.updated }}</span>
+        <div role="tablist" style="display:flex; gap:4px; padding:4px; background:#141414; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); border-radius:999px; overflow-x:auto; max-width:100%">
+          <sc-for list="{{ tabs }}" as="tb" hint-placeholder-count="3">
+            <button role="tab" aria-selected="{{ tb.on }}" onClick="{{ tb.onClick }}" style="height:40px; flex:none; display:flex; align-items:center; gap:8px; padding:0 14px 0 6px; border:1px dashed {{ tb.dash }}; border-radius:999px; background:{{ tb.bg }}; color:{{ tb.fg }}; font-weight:700; font-size:14px; cursor:pointer; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">
+              <span style="width:28px; height:28px; border-radius:8px; background:{{ tb.brand }}; box-shadow:{{ tb.ring }}; color:#fff; display:flex; align-items:center; justify-content:center; opacity:{{ tb.iconOp }}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="display:block"><path d="{{ tb.logo }}" fill="{{ tb.logoFill }}"></path></svg></span>{{ tb.label }}
+              <sc-if value="{{ tb.warn }}"><span style="width:8px; height:8px; border-radius:50%; background:#F5A524"></span></sc-if>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+
+    <sc-if value="{{ net.isWarn }}">
+      <button onClick="{{ goRedes }}" style="display:flex; align-items:center; gap:10px; padding:12px 16px; border-radius:12px; border:1px solid rgba(245,165,36,.45); background:rgba(245,165,36,.08); color:#F5C16B; font-size:14px; font-weight:600; cursor:pointer; text-align:left; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; flex:none; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">warning</span><span style="flex:1">Sesión caída: números de {{ net.ago }} · Volver a entrar</span><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; flex:none; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">chevron_right</span></button>
+    </sc-if>
+
+    <div style="display:grid; grid-template-columns:{{ L.cards }}; gap:12px">
+      <sc-for list="{{ stats }}" as="st" hint-placeholder-count="6">
+        <div style="min-width:0; display:flex; flex-direction:column; gap:8px; padding:16px; border-radius:16px; background:#141414; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); animation:{{ st.anim }}">
+          <span style="font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:600;  color:#8a8a8a;  line-height:1.35; min-height:32px">{{ st.label }}</span>
+          <span style="display:inline-block; min-width:{{ st.minW }}; font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:{{ L.num }}; line-height:1; font-variant-numeric:tabular-nums; white-space:nowrap">{{ st.val }}</span>
+          <span style="font-size:12px; color:#8a8a8a; line-height:1.4">{{ st.sub }} <span style="color:{{ st.deltaFg }}; font-weight:700">{{ st.delta }}</span></span>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:12px; padding:20px; border-radius:16px; background:#141414; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)">
+      <div style="display:flex; flex-direction:column; gap:4px">
+        <h3 style="margin:0; font-size:16px; font-weight:700">{{ chartTitle }}</h3>
+        <span style="font-size:14px; color:#8a8a8a">Personas que empezaron a seguirte cada día · últimos 30 días</span>
+      </div>
+      <div style="display:grid; grid-template-columns:44px minmax(0,1fr); column-gap:8px">
+        <div style="position:relative; height:{{ L.chartH }}">
+          <sc-for list="{{ yTicks }}" as="yt" hint-placeholder-count="3">
+            <span style="position:absolute; right:0; top:{{ yt.top }}; transform:translateY(-50%); font-family:'Inter',system-ui,sans-serif; font-size:12px; color:#8a8a8a">{{ yt.label }}</span>
+          </sc-for>
+        </div>
+        <div style="position:relative; height:{{ L.chartH }}">
+          <sc-for list="{{ yTicks }}" as="yt" hint-placeholder-count="3">
+            <span style="position:absolute; left:0; right:0; top:{{ yt.top }}; height:1px; background:#262626"></span>
+          </sc-for>
+          <div aria-hidden="true" style="position:absolute; left:0; right:0; top:{{ avgTop }}; border-top:1px dashed #666666; z-index:1; pointer-events:none"><span style="position:absolute; left:0; top:-26px; padding:2px 8px; border-radius:8px; background:#141414; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); font-size:12px; font-weight:600; color:#a6a6a6; white-space:nowrap">{{ avgLabel }}</span></div>
+          <div style="position:absolute; inset:0; display:flex; align-items:flex-end; gap:{{ L.barGap }}">
+            <sc-for list="{{ bars }}" as="b" hint-placeholder-count="30">
+              <div title="{{ b.title }}" style="flex:1; min-width:0; height:{{ b.h }}; border-radius:8px 8px 2px 2px; background:{{ b.bg }}; transition:height .6s cubic-bezier(.2,.8,.2,1)" aria-label="{{ b.title }}" style-hover="filter:brightness(1.25); transform:scaleY(1.02); transform-origin:bottom"></div>
+            </sc-for>
+          </div>
+        </div>
+        <div></div>
+        <div style="position:relative; height:20px; margin-top:6px">
+          <sc-for list="{{ xTicks }}" as="xt" hint-placeholder-count="6">
+            <span style="position:absolute; left:{{ xt.left }}; transform:translateX({{ xt.tx }}); font-size:12px; color:#8a8a8a; white-space:nowrap">{{ xt.label }}</span>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:{{ L.two }}; gap:16px">
+      <sc-for list="{{ tops }}" as="tp" hint-placeholder-count="2">
+        <div style="min-width:0; display:flex; flex-direction:column; gap:10px; padding:20px; border-radius:16px; background:#141414; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)">
+          <div style="display:flex; flex-direction:column; gap:2px">
+            <h3 style="margin:0; font-size:16px; font-weight:700">{{ tp.title }}</h3>
+            <span style="font-size:14px; color:#8a8a8a">{{ tp.sub }}</span>
+          </div>
+          <sc-for list="{{ tp.rows }}" as="r" hint-placeholder-count="5">
+            <div role="button" tabindex="0" onClick="{{ r.onOpen }}" onKeyDown="{{ r.onKey }}" aria-label="Ver video: {{ r.title }}" style="display:flex; align-items:center; gap:12px; min-height:52px; border-top:1px solid #1F1F1F; padding:6px 8px 0; margin:0 -8px; border-radius:12px; cursor:pointer; transition:background-color 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.05)" style-focus-visible="outline:none; box-shadow:inset 0 0 0 2px #fff">
+              <span style="width:18px; flex:none; font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:20px; color:{{ r.rankFg }}">{{ r.n }}</span>
+              <span style="position:relative; overflow:hidden; width:30px; height:53px; flex:none; border-radius:8px; background:{{ r.thumb }}"><img src="{{ r.poster }}" alt="" aria-hidden="true" loading="lazy" decoding="async" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none"></img></span>
+              <span style="flex:1; min-width:0; display:flex; flex-direction:column; gap:2px"><span style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ r.title }}</span><span style="font-size:12px; color:#8a8a8a; white-space:nowrap">{{ r.meta }}</span></span>
+              <span style="font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:20px; font-variant-numeric:tabular-nums">{{ r.val }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:12px; padding:20px; border-radius:16px; background:#141414; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); min-width:0">
+      <div style="display:flex; flex-direction:column; gap:2px">
+        <h3 style="margin:0; font-size:16px; font-weight:700">Ranking de publicaciones</h3>
+        <span style="display:flex; align-items:center; gap:6px; font-size:14px; color:#8a8a8a">Toca una columna para ordenar · <span style="width:8px; height:8px; border-radius:50%; background:var(--acc,#FFFFFF)"></span> top 3</span>
+      </div>
+      <div style="overflow-x:auto; margin:0 -4px">
+        <div style="min-width:880px; display:flex; flex-direction:column">
+          <div style="display:grid; grid-template-columns:{{ L.tcols }}; gap:8px; padding:8px 4px; border-bottom:1px solid #262626">
+            <span style="font-size:12px; font-weight:700; color:#8a8a8a">Publicación</span>
+            <span style="font-size:12px; font-weight:700; color:#8a8a8a">Tipo</span>
+            <span style="font-size:12px; font-weight:700; color:#8a8a8a">Fecha</span>
+            <sc-for list="{{ heads }}" as="hd" hint-placeholder-count="6">
+              <button onClick="{{ hd.onClick }}" style="border:0; padding:0; background:none; cursor:pointer; text-align:right; font-size:12px; font-weight:700; color:{{ hd.fg }}; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">{{ hd.label }}{{ hd.arrow }}</button>
+            </sc-for>
+          </div>
+          <sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
+            <div role="button" tabindex="0" onClick="{{ r.onOpen }}" onKeyDown="{{ r.onKey }}" aria-label="Ver video: {{ r.title }}" style="display:grid; grid-template-columns:{{ L.tcols }}; gap:8px; align-items:center; padding:8px 4px; border-bottom:1px solid #1F1F1F; border-radius:8px; cursor:pointer; animation:{{ r.anim }}; transition:background-color 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.05)" style-focus-visible="outline:none; box-shadow:inset 0 0 0 2px #fff">
+              <span style="display:flex; align-items:center; gap:10px; min-width:0">
+                <span style="width:8px; height:8px; flex:none; border-radius:50%; background:{{ r.dot }}"></span>
+                <span style="position:relative; overflow:hidden; width:26px; height:46px; flex:none; border-radius:8px; background:{{ r.thumb }}"><img src="{{ r.poster }}" alt="" aria-hidden="true" loading="lazy" decoding="async" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none"></img></span>
+                <span style="min-width:0; display:flex; flex-direction:column; gap:2px"><span style="font-weight:600; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ r.title }}</span><span style="font-family:'Inter',system-ui,sans-serif; font-size:12px; color:#8a8a8a">{{ r.when }}</span></span>
+              </span>
+              <span><span style="display:inline-flex; padding:3px 10px; border-radius:999px; background:{{ r.kindBg }}; color:{{ r.kindFg }}; font-size:12px; font-weight:700; white-space:nowrap">{{ r.kind }}</span></span>
+              <span style="font-size:14px; color:#8a8a8a; white-space:nowrap">{{ r.date }}</span>
+              <sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="6">
+                <span style="text-align:right; font-variant-numeric:tabular-nums; font-size:14px; font-weight:{{ c.w }}; color:{{ c.fg }}">{{ c.v }}</span>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+<sc-if value="{{ hasPv }}">
+    <div role="dialog" aria-modal="true" aria-label="Video: {{ pv.title }}" onClick="{{ closePv }}" onKeyDown="{{ pvKey }}" style="position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; padding:24px; background:rgba(0,0,0,.72); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); animation:mt-in 220ms cubic-bezier(.2,.8,.2,1)">
+      <div ref="{{ pvRef }}" tabindex="-1" onClick="{{ stopPv }}" style="display:flex; gap:24px; max-width:100%; max-height:100%; padding:24px; border-radius:30px; background:#141414; box-shadow:inset 0 0 0 1px rgba(255,255,255,.2), 0 24px 60px rgba(0,0,0,.5); outline:none">
+        <video src="demo.mp4" controls="controls" autoPlay="autoPlay" playsInline="playsInline" preload="none" aria-label="Video: {{ pv.title }}" style="height:min(640px, calc(100vh - 96px)); aspect-ratio:9 / 16; border-radius:20px; background:#000; object-fit:cover" poster="{{ pv.poster }}"></video>
+        <div style="width:300px; display:flex; flex-direction:column; gap:16px">
+          <div style="display:flex; align-items:flex-start; gap:8px">
+            <span style="flex:1; font-size:20px; font-weight:700; line-height:1.25; text-wrap:pretty">{{ pv.title }}</span>
+            <button type="button" onClick="{{ closePv }}" aria-label="Cerrar" style="width:40px; height:40px; flex:none; border:0; border-radius:50%; background:rgba(255,255,255,.10); color:#FFFFFF; cursor:pointer; display:flex; align-items:center; justify-content:center" style-hover="background:rgba(255,255,255,.16)" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1">close</span></button>
+          </div>
+          <span style="font-size:14px; color:#a6a6a6">{{ pv.meta }}</span>
+          <div style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px"><sc-for list="{{ pv.stats }}" as="st" hint-placeholder-count="3"><div style="display:flex; flex-direction:column; gap:4px; padding:12px; border-radius:16px; background:#1F1F1F; min-width:0"><span style="font-size:20px; font-weight:700; letter-spacing:-.02em; font-variant-numeric:tabular-nums">{{ st.v }}</span><span style="font-size:12px; color:#a6a6a6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ st.l }}</span></div></sc-for></div>
+          <a href="demo.mp4" download="{{ pv.dlName }}" style="display:flex; align-items:center; justify-content:center; gap:8px; height:44px; border-radius:20px; background:rgba(255,255,255,.10); color:#FFFFFF; font-size:14px; font-weight:600; text-decoration:none" style-hover="background:rgba(255,255,255,.16); color:#FFFFFF" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1">download</span>Descargar video</a>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:1400},&quot;device&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;auto&quot;,&quot;options&quot;:[&quot;auto&quot;,&quot;desktop&quot;,&quot;mobile&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Vista&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#FFFFFF&quot;,&quot;options&quot;:[&quot;#FFFFFF&quot;,&quot;#2BB6A3&quot;,&quot;#F2795B&quot;,&quot;#9B8CFF&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Marca&quot;}}">
+const NETS = {
+  instagram: { name: 'Instagram', icon: 'photo_camera', brand: 'linear-gradient(135deg,#F9B233,#E1306C 55%,#8A3AB9)', ring: 'none' },
+  tiktok: { name: 'TikTok', icon: 'music_note', brand: '#000000', ring: 'inset 0 0 0 1px #3a3a3a' },
+  youtube: { name: 'YouTube', icon: 'play_arrow', brand: '#FFFFFF', ring: 'none' },
+  facebook: { name: 'Facebook', icon: 'thumb_up', brand: '#1877F2', ring: 'none' }
+};
+const NET_LOGO = {"facebook":"M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z","instagram":"M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077","tiktok":"M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z","youtube":"M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"};
+const DT = window.__coDatos, ST = (v) => (DT ? DT.stRed(v) : v);
+const DEF_NETS = { instagram: 'warn', tiktok: 'ok', youtube: 'off', facebook: 'ok' };
+const fmt = (n) => Math.round(n).toLocaleString('es-CO');
+const HUES = [35, 205, 285, 165, 15, 250, 120];
+const stripes = (i) => `radial-gradient(70% 55% at 22% 6%, oklch(0.33 0.045 ${HUES[i % 7]}), transparent 72%), radial-gradient(60% 45% at 85% 92%, oklch(0.28 0.045 ${HUES[i % 7]}), transparent 70%), linear-gradient(160deg, #1F1F1F, #141414)`;
+const SPIKE = [6, 7, 18, 8, 6, 6, 5, 6, 5, 5, 6, 6, 7, 6, 5, 4, 6, 15, 18, 22, 28, 21, 23, 7, 7, 6, 8, 5, 6, 4];
+const DATA = {
+  instagram: {
+    followers: 18420, gained: 1240, lost: 410, saves: 2380, pubs: 88, shares: 1610, views: 286400, scale: 4.4,
+    cards: (d) => [
+      { label: 'Seguidores Instagram', v: d.followers, sub: 'Total ahora mismo' },
+      { label: 'Alcance · 30 días', v: 64800, sub: 'Personas distintas que te vieron' },
+      { label: 'Ganados en 30 días', v: d.gained, sub: `Neto +${fmt(d.gained - d.lost)} · se fueron`, delta: fmt(d.lost), down: true },
+      { label: 'Guardados · 30 días', v: d.saves, sub: `En ${d.pubs} publicaciones` },
+      { label: 'Compartidos · 30 días', v: d.shares, sub: 'Veces que lo enviaron' },
+      { label: 'Vistas · 30 días', v: d.views, sub: '27 de oct – 25 de nov' }]
+  },
+  tiktok: {
+    followers: 42180, gained: 3410, lost: 820, saves: 6120, pubs: 34, shares: 11240, views: 2380400, scale: 12.2,
+    cards: (d) => [
+      { label: 'Seguidores TikTok', v: d.followers, sub: 'Total ahora mismo' },
+      { label: 'Me gusta totales', v: 512300, sub: 'Desde que abriste la cuenta' },
+      { label: 'Ganados en 30 días', v: d.gained, sub: `Neto +${fmt(d.gained - d.lost)} · se fueron`, delta: fmt(d.lost), down: true },
+      { label: 'Favoritos · 30 días', v: d.saves, sub: `En ${d.pubs} videos` },
+      { label: 'Compartidos · 30 días', v: d.shares, sub: 'Veces que lo enviaron', delta: '+18 %' },
+      { label: 'Vistas · 30 días', v: d.views, sub: '27 de oct – 25 de nov' }]
+  },
+  youtube: {
+    followers: 8640, gained: 612, lost: 140, saves: 2210, pubs: 12, shares: 930, views: 184300, scale: 2.2,
+    cards: (d) => [
+      { label: 'Suscriptores', v: d.followers, sub: 'Total ahora mismo' },
+      { label: 'Horas vistas · 30 días', v: 3120, sub: 'Tiempo que te vieron' },
+      { label: 'Ganados en 30 días', v: d.gained, sub: `Neto +${fmt(d.gained - d.lost)} · se fueron`, delta: fmt(d.lost), down: true },
+      { label: 'Me gusta · 30 días', v: d.saves, sub: `En ${d.pubs} videos` },
+      { label: 'Compartidos · 30 días', v: d.shares, sub: 'Veces que lo enviaron' },
+      { label: 'Vistas · 30 días', v: d.views, sub: '27 de oct – 25 de nov' }]
+  },
+  facebook: {
+    followers: 6240, gained: 380, lost: 95, saves: 820, pubs: 40, shares: 1260, views: 98200, scale: 1.35,
+    cards: (d) => [
+      { label: 'Seguidores Facebook', v: d.followers, sub: 'Total ahora mismo' },
+      { label: 'Alcance · 30 días', v: 41200, sub: 'Personas distintas que te vieron' },
+      { label: 'Ganados en 30 días', v: d.gained, sub: `Neto +${fmt(d.gained - d.lost)} · se fueron`, delta: fmt(d.lost), down: true },
+      { label: 'Reacciones · 30 días', v: d.saves, sub: `En ${d.pubs} publicaciones` },
+      { label: 'Compartidos · 30 días', v: d.shares, sub: 'Veces que lo enviaron' },
+      { label: 'Vistas · 30 días', v: d.views, sub: '27 de oct – 25 de nov' }]
+  }
+};
+const POSTS = ['Mito: el blanqueamiento daña el esmalte', 'Caso real: la sonrisa de Ana', '3 hábitos para una sonrisa sana', 'Un día en el consultorio', '¿Duele el blanqueamiento?', 'Tu sonrisa es tuya', 'Antes y después en 15 s', 'Lo que nadie te dice del hilo dental', 'Mitos de la sonrisa #4', 'Preguntas que me hacen siempre'];
+const KIND = { Reel: ['rgba(255,255,255,.16)', '#FFFFFF'], Carrusel: ['rgba(164,123,255,.18)', '#C9B6FF'], Foto: ['rgba(94,184,255,.16)', '#9FD8F5'] };
+const KINDS = ['Reel', 'Carrusel', 'Reel', 'Foto', 'Reel', 'Carrusel', 'Reel', 'Reel', 'Carrusel', 'Foto'];
+const DATES = ['14 de oct', '11 de nov', '28 de oct', '20 de oct', '9 de oct', '18 de nov', '4 de nov', '2 de oct', '23 de oct', '16 de nov'];
+const HOURS = ['17:28', '19:00', '12:30', '19:10', '9:00', '19:00', '12:30', '19:00', '9:00', '12:30'];
+const MULT = { instagram: 1, tiktok: 1.6, youtube: .12, facebook: .35 };
+function posts(net) {
+  const k = MULT[net];
+  return POSTS.map((t, i) => {
+    const base = [12044, 2751, 1891, 1553, 1292, 980, 860, 742, 610, 512][i];
+    const sh = [18157, 2116, 1168, 1112, 762, 1404, 690, 520, 488, 300][(i + (net === 'tiktok' ? 3 : 0)) % 10];
+    return { i, title: t, kind: net === 'youtube' ? 'Reel' : KINDS[i], date: DATES[i], when: HOURS[i],
+      views: Math.round((1.9e5 - i * 15400 + (i % 3) * 22000) * k), reach: Math.round((9.5e4 - i * 8200 + (i % 2) * 9000) * k), likes: Math.round((16800 - i * 1500 + (i % 4) * 700) * k),
+      saves: Math.round(base * k), shares: Math.round(sh * k), follows: Math.round((921 - i * 70 + (i % 3) * 40) * k) };
+  });
+}
+const COLS = [['views', 'Vistas'], ['reach', 'Alcance'], ['likes', 'Me gusta'], ['saves', 'Guardados'], ['shares', 'Compartidos'], ['follows', 'Seguidores']];
+
+class Component extends DCLogic {
+  ensureRO() {
+    const el = this.rootRef.current; if (!el || this.roEl === el) return;
+    if (!this.ro) this.ro = new ResizeObserver(() => { const e = this.roEl; if (!e) return; const w = e.clientWidth; if (w > 200 && Math.abs((this.state.bw || 0) - w) > 2) this.setState({ bw: w }); });
+    if (this.roEl) this.ro.unobserve(this.roEl);
+    this.roEl = el; this.ro.observe(el);
+    const w = el.clientWidth; if (w > 200 && Math.abs((this.state.bw || 0) - w) > 2) this.setState({ bw: w });
+  }
+  state = { nets: (window.__coNets && { ...window.__coNets }) || { ...DEF_NETS }, net: null, sort: 'saves', t: 1, wk: 0, w: window.innerWidth };
+  rootRef = React.createRef(); pvRef = React.createRef();
+  openPv(x) { this.pvFocus = document.activeElement; this.setState({ pv: x }); let n = 0; const f = () => { const el = this.pvRef.current; if (el) el.focus(); else if (n++ < 30) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+  closePv() { const el = this.pvFocus; this.setState({ pv: null }); requestAnimationFrame(() => el && el.isConnected && el.focus()); }
+  componentDidMount() {
+    this.onNets = () => this.setState({ nets: { ...window.__coNets } });
+    window.addEventListener('co-nets', this.onNets);
+    this.onR = () => this.setState({ w: window.innerWidth }); window.addEventListener('resize', this.onR);
+    this.ensureRO();
+    this.count();
+  }
+  componentWillUnmount() { window.removeEventListener('co-nets', this.onNets); window.removeEventListener('resize', this.onR); this.ro && this.ro.disconnect(); cancelAnimationFrame(this.raf); clearTimeout(this.tf); }
+  count() {
+    cancelAnimationFrame(this.raf);
+    clearTimeout(this.tf);
+    if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) { this.setState({ t: 1 }); return; }
+    this.tf = setTimeout(() => { if (this.state.t < 1) this.setState({ t: 1 }); }, 800);
+    const t0 = performance.now();
+    const step = (n) => { const k = Math.min(1, (n - t0) / 650); this.setState({ t: 1 - Math.pow(1 - k, 3) }); if (k < 1) this.raf = requestAnimationFrame(step); };
+    this.setState({ t: 0 }); this.raf = requestAnimationFrame(step);
+  }
+  renderVals() {
+    const s = this.state, p = this.props, accent = p.accent ?? '#FFFFFF';
+    const dev = p.device ?? 'auto', bw = s.bw || (dev === 'mobile' ? 360 : window.innerWidth);
+    const m = dev === 'mobile' || (dev !== 'desktop' && s.w < 760) || bw < 560;
+    const connected = Object.keys(NETS).filter(k => ST(s.nets[k]) === 'ok' || ST(s.nets[k]) === 'warn');
+    const cur = connected.includes(s.net) ? s.net : connected[0];
+    const goRedes = () => window.dispatchEvent(new CustomEvent('co-go', { detail: { screen: 'redes' } }));
+    if (!cur) return { rootRef: this.rootRef, accent, noNets: true, hasNets: false, goRedes, L: {} };
+    const pid = (x) => (x.id || x.i || 0).toString(36).padStart(4, '0') + 'Dl' + ((x.i || 0) * 7919).toString(36);
+    // «Datos de hace 3 h · <Red>» está confirmado por el dueño; PROPUESTA el final «desde tu navegador» / «por la conexión oficial»
+    const hOf = (k) => (s.nets[k] && typeof s.nets[k] === 'object' && s.nets[k].handle) || (DT ? DT.CUENTA : '@dralaura');
+    const postUrl = (x) => cur === 'tiktok' ? `https://www.tiktok.com/${hOf('tiktok')}/video/7${String((x.i || 0) * 104729).padStart(18, '0')}` : cur === 'facebook' ? `https://www.facebook.com/${hOf('facebook').slice(1)}/videos/${(x.i || 0) * 104729 + 1000}` : cur === 'youtube' ? `https://www.youtube.com/shorts/${pid(x)}` : `https://www.instagram.com/reel/${pid(x)}/`;
+    const N = NETS[cur], D = DATA[cur], t = s.t, warn = ST(s.nets[cur]) === 'warn', nd = s.nets[cur] && typeof s.nets[cur] === 'object' ? s.nets[cur] : null, ago = DT && nd && nd.metricasAt ? DT.hace(nd.metricasAt) : (warn ? 'hace 2 días' : 'hace 3 h');
+    const animN = s.wk % 2 ? 'mt-in2' : 'mt-in';
+    const tabs = [
+      ...connected.map(k => ({ label: NETS[k].name, logo: NET_LOGO[k], logoFill: k === 'youtube' ? '#FF0000' : '#FFFFFF', icon: NETS[k].icon, brand: NETS[k].brand, ring: NETS[k].ring, iconOp: 1, warn: ST(s.nets[k]) === 'warn', on: k === cur, dash: 'transparent', bg: k === cur ? '#FFFFFF' : 'transparent', fg: k === cur ? '#000000' : '#a6a6a6', onClick: () => { if (k !== cur) { this.setState(x => ({ net: k, wk: x.wk + 1 })); this.count(); } } })),
+      ...Object.keys(NETS).filter(k => !connected.includes(k)).map(k => ({ label: 'Conectar ' + NETS[k].name, logo: NET_LOGO[k], logoFill: '#8a8a8a', icon: 'add', brand: '#1F1F1F', ring: 'none', iconOp: .8, warn: false, on: false, dash: '#2E3647', bg: 'transparent', fg: '#8a8a8a', onClick: goRedes }))
+    ];
+    const stats = D.cards(D).map((c, i) => ({ label: c.label, minW: (fmt(c.v).length * .62).toFixed(2) + 'em', val: fmt(c.v * t), sub: c.sub, delta: c.delta || '', deltaFg: c.down ? '#FF8A90' : '#3DD9A8', anim: `${animN} .32s cubic-bezier(.2,.8,.2,1) ${i * 40}ms both` }));
+    const vals = SPIKE.map((v, i) => Math.round(v * D.scale * (1 + ((i * 7) % 5) * .03)));
+    const max = Math.max(...vals), top = Math.ceil(max / 10) * 10;
+    const accB = this.props.accent ?? '#FFFFFF';
+    const bars = vals.map((v, i) => ({ h: (v / top * 100 * t).toFixed(1) + '%', title: `${fmt(v)} seguidores`, bg: i === vals.indexOf(max) ? accB : `color-mix(in oklch, ${accB} 62%, #141414)` }));
+    const avgV = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length), avgTop = (100 - avgV / top * 100).toFixed(1) + '%', avgLabel = `Promedio ${fmt(avgV)} al día`;
+    const yTicks = [top, Math.round(top / 2), 0].map((v, i) => ({ label: fmt(v), top: (i * 50) + '%' }));
+    const xl = ['27 de oct', '1 de nov', '6 de nov', '11 de nov', '16 de nov', '21 de nov', '25 de nov'], xi = [0, 5, 10, 15, 20, 25, 29];
+    const xTicks = xl.map((label, k) => ({ label, left: ((xi[k] + .5) / 30 * 100) + '%', tx: k === 0 ? '-20%' : k === xl.length - 1 ? '-80%' : '-50%' })).filter((_, k) => !m || k % 2 === 0);
+    const P = posts(cur);
+    const saveWordL = cur === 'tiktok' ? 'favoritos' : cur === 'youtube' ? 'me gusta' : 'guardados';
+    const pvOf = (x) => ({ poster: `posters/demo-${((x.i * 5) % 30) + 1}.jpg`, title: x.title, meta: `${x.date} · ${x.kind.toLowerCase()} · solo mirar`, stats: [[fmt(x.views), 'vistas'], [fmt(x.saves), saveWordL], [fmt(x.shares), 'compartidos']].map(([v, l]) => ({ v, l })) });
+    const topBy = (key) => [...P].sort((a, b) => b[key] - a[key]).slice(0, 5).map((x, i) => ({ n: i + 1, title: x.title, meta: `${x.date} · ${x.kind.toLowerCase()}`, val: fmt(x[key]), thumb: stripes(x.i), vSrc: `demo.mp4#t=${((x.i * 5) % 30) + 1}`, poster: `posters/demo-${((x.i * 5) % 30) + 1}.jpg`, url: postUrl(x), onOpen: () => this.openPv(pvOf(x)), onKey: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.openPv(pvOf(x)); } }, rankFg: i < 3 ? accent : '#8a8a8a' }));
+    const saveWord = cur === 'tiktok' ? 'favoritos' : cur === 'youtube' ? 'me gusta' : 'guardados';
+    const tops = [
+      { title: `Top 5 por ${saveWord}`, sub: 'Lo que la gente guarda para volver a verlo', rows: topBy('saves') },
+      { title: 'Top 5 por compartidos', sub: 'Lo que más se envía y se reposta', rows: topBy('shares') }];
+    const sorted = [...P].sort((a, b) => b[s.sort] - a[s.sort]);
+    const heads = COLS.map(([k, label]) => ({ label: k === 'saves' ? (saveWord.charAt(0).toUpperCase() + saveWord.slice(1)) : label, arrow: s.sort === k ? ' ↓' : '', fg: s.sort === k ? accent : '#8a8a8a', onClick: () => this.setState(x => ({ sort: k, wk: x.wk + 1 })) }));
+    const rows = sorted.map((x, i) => ({ title: x.title, when: x.when, kind: x.kind, kindBg: KIND[x.kind][0], kindFg: KIND[x.kind][1], date: x.date, thumb: stripes(x.i), vSrc: `demo.mp4#t=${((x.i * 5) % 30) + 1}`, poster: `posters/demo-${((x.i * 5) % 30) + 1}.jpg`, url: postUrl(x), onOpen: () => this.openPv(pvOf(x)), onKey: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.openPv(pvOf(x)); } }, dot: i < 3 ? accent : 'transparent',
+      anim: `${animN} .3s cubic-bezier(.2,.8,.2,1) ${i * 25}ms both`,
+      cells: COLS.map(([k]) => ({ v: k === 'views' || k === 'reach' ? (x[k] >= 1000 ? (x[k] / 1000).toFixed(1).replace('.', ',') + ' k' : fmt(x[k])) : fmt(x[k]), fg: s.sort === k ? '#FFFFFF' : '#a6a6a6', w: s.sort === k ? 700 : 500 })) }));
+    const cols = m ? 'repeat(2,minmax(0,1fr))' : bw >= 1100 ? 'repeat(6,minmax(0,1fr))' : bw >= 700 ? 'repeat(3,minmax(0,1fr))' : 'repeat(2,minmax(0,1fr))';
+    return {
+      rootRef: this.rootRef, accent, noNets: false, hasNets: true, goRedes,
+      handleLine: hOf(connected[0] || cur) + ' · ' + connected.map(k => NETS[k].name).join(' · '),
+      lead1: `En los últimos 30 días ${N.name} sumó`, lead1b: fmt(D.gained), lead1c: 'seguidores nuevos, se fueron', lead1d: fmt(D.lost), lead1e: 'y el neto fue', lead1f: fmt(D.gained - D.lost),
+      lead2: 'Tus publicaciones juntaron', lead2b: fmt(D.saves), lead2c: `${saveWord} y`, lead2d: fmt(D.shares), lead2e: 'compartidos',
+      net: { name: N.name, isWarn: warn, dot: warn ? '#F5A524' : '#3DD9A8', updated: `Datos de ${ago} · ${N.name} · ${nd && nd.fuente === 'api' ? 'por la conexión oficial' : 'desde tu navegador'}`, ago },
+      askBest: () => window.dispatchEvent(new CustomEvent('co-ask-director', { detail: { text: '¿Cuál fue mi mejor video?' } })),
+      avgTop, avgLabel, tabs, stats, chartTitle: `Seguidores nuevos por día en ${N.name}`, netName: N.name, hasPv: !!s.pv, pv: s.pv ? { ...s.pv, hasVal: !!s.pv.val, dlName: (s.pv.title || 'video').replace(/[^\w\sáéíóúñ-]/gi, '').trim().replace(/\s+/g, '-').toLowerCase() + '.mp4' } : {}, pvRef: this.pvRef, closePv: () => this.closePv(), stopPv: (e) => e.stopPropagation(), pvKey: (e) => { if (e.key === 'Escape') this.closePv(); }, bars, yTicks, xTicks, tops, heads, rows,
+      L: { h2: m ? '28px' : '34px', rightAlign: m ? 'flex-start' : 'flex-end', cards: cols, num: m ? '30px' : '38px', chartH: m ? '180px' : '240px', barGap: m ? '2px' : '6px', two: m ? 'minmax(0,1fr)' : 'repeat(2,minmax(0,1fr))', tcols: 'minmax(220px,2.4fr) 92px 92px repeat(6,minmax(70px,1fr))' }
+    };
+  }
+}
+</script>
+</body>
+</html>  
+
