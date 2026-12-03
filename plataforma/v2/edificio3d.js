@@ -265,7 +265,7 @@ class Edificio extends Base {
   }
   info(ag) {
     const d = DEPTS[ag.a.dept], on = this.deptOn(ag.a);
-    return { id: ag.a.id, name: ag.a.name, dept: d.name, group: d.group, color: d.color, prop: ag.a.propName, task: ag.state === 'path' ? 'Llevando trabajo a otro piso' : on ? ag.a.task : (window.__coReal ? 'Esperando encargo' : 'Descansando'), steps: ag.a.steps };
+    return { id: ag.a.id, name: ag.a.name, dept: d.name, group: d.group, color: d.color, prop: ag.a.propName, task: ag.state === 'path' ? 'Llevando trabajo a otro piso' : on ? (window.__coReal ? 'Trabajando en tu pedido' : ag.a.task) : (window.__coReal ? 'Esperando encargo' : 'Descansando'), steps: ag.a.steps };
   }
   deptOn(a) { const f = (this.o.floors || []).find(x => x.k === DEPTS[a.dept].group); return f ? f.on : true; }
   pick(e) {

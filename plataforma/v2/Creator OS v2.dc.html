@@ -819,6 +819,13 @@ class Component extends DCLogic {
   setFloor(k, on, b) { this.setState(s => ({ floors: { ...s.floors, [k]: { on, b } } })); }
   addMsg(msg) { this.setState(s => ({ chat: [...s.chat, msg], chatOpen: true })); }
 
+  // Cliente real: solo pasos que la oficina dejó en vivo/estado.items[agente].pasos; nunca los de ejemplo
+  pasosDe(a) {
+    if (!window.__coReal) return (a.steps || []).map(t => ({ text: t }));
+    const M = window.__coMotor || {}, it = (((M.vivo || {}).estado || {}).items || {})[a.id] || {};
+    const P = (Array.isArray(it.pasos) ? it.pasos : []).filter(p => p && p.t).slice(-3).map(p => ({ text: String(p.t).slice(0, 80) }));
+    return P.length ? P : [{ text: 'Todavía no ha trabajado para ti. Pídele algo al Director.' }];
+  }
   openPreview(id) { this.lastFocus = document.activeElement; this.setState({ previewId: id }); }
   closePreview() { this.setState({ previewId: null }); const el = this.lastFocus; setTimeout(() => el && el.focus && el.focus(), 30); }
   pvData(list, id, card, ver) {
@@ -1066,7 +1073,7 @@ class Component extends DCLogic {
       hasAgent: !!s.agent && !s.agentChat && s.screen === 'edificio', closeAgent: () => this.setState({ agent: null }),
       hasAgentChat: !!s.agentChat && s.screen === 'edificio', chatPadV: m ? '0' : '24px',
       ag: s.agentChat ? { ...s.agentChat, key: s.agentChat.name } : {},
-      agent: s.agent ? { ...s.agent, initial: s.agent.name[0], steps: s.agent.steps.map(t => ({ text: t })), onGo: () => { const g = s.agent.group; this.setState({ agent: null }); this.goDept(g); }, onChat: () => this.setState({ agentChat: s.agent }) } : {},
+      agent: s.agent ? { ...s.agent, initial: s.agent.name[0], steps: this.pasosDe(s.agent), onGo: () => { const g = s.agent.group; this.setState({ agent: null }); this.goDept(g); }, onChat: () => this.setState({ agentChat: s.agent }) } : {},
       day: !night, night, sceneRef: this.sceneRef, loading3d: s.loading3d !== false,
       chgDraft: s.chgDraft, aprobar: aprobarL.map(x => ({ ...card(x), onPreview: () => this.openPreview(x.id), onPreviewKey: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.openPreview(x.id); } }, onApprove: () => this.approveUndo(x.id), onChanges: () => this.openChanges(x.id), chgOpen: s.chgFor === x.id, onChgDraft: (e) => this.setState({ chgDraft: e.target.value }), onChgSend: () => this.sendChanges(x.id), onChgCancel: () => this.setState({ chgFor: null }), onChgKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.sendChanges(x.id); } else if (e.key === 'Escape') { e.preventDefault(); this.setState({ chgFor: null }); } }, onReject: () => { this.setState({ rejAsk: null }); this.reject(x.id); }, confirming: s.rejAsk === x.id, onAskReject: () => this.setState({ rejAsk: x.id }), onNoReject: () => this.setState({ rejAsk: null }) })),
       proceso: procesoL.map(x => { const c = card(x); const go = () => { this.setState({ edOpen: ED_BY_TITLE[x.title] || null }); this.go('estudio'); }; return { ...c, onEdit: go, onEditKey: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } } }; }), listo: listoL.map(x => ({ ...card(x), onPreview: () => this.openPreview(x.id) })),

@@ -261,7 +261,7 @@
     try {
       var r = await ia(prompt(a, 'Rehaz esta pieza aplicando la nota del cliente. Devuelve solo la pieza nueva.\nNota del cliente: ' + (nota || 'mejórala') + '\n\nPieza actual:\n' + (x.texto || '')));
       var t = String(r.text || '').slice(0, 20000);
-      if (t) await M.marcarPieza(id, { texto: t, titulo: titulo(t, x.titulo), aprobacion: 'pendiente', version: (x.version || 1) + 1 });
+      if (t) await M.marcarPieza(id, { texto: t, titulo: x.titulo || titulo(t, ''), aprobacion: 'pendiente', version: (x.version || 1) + 1 });
     } catch (e) {
       try { window.dispatchEvent(new CustomEvent('co-aviso', { detail: { texto: 'No pude rehacer la pieza. Tu pedido de cambios sigue guardado para que la oficina lo retome.' } })); } catch (z) {}
       throw e;
