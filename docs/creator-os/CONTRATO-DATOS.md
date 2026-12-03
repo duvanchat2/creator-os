@@ -176,3 +176,48 @@ El color de acento de la plataforma sale de `cerebro.c3` si no hay `tema`.
 2. Que la plataforma pueda usar el **navegador de Claude** (redes) y un **motor local** (edición), solo en la app de escritorio.
 3. Que una **tarea programada** lea `rutinas{}` y ejecute lo que toque.
 4. El límite de tamaño de un documento, para saber si cabe `md` completo y la lista `vivo/calendario`.
+
+## 8. Formato v2 (plataforma `plataforma/v2`, desde el 03-12-2026)
+Esta sección manda si algo de arriba la contradice. Escriben la ronda y sus agentes; la plataforma lee y solo escribe lo que marca el cliente. Un dato que no se vio va como `null`, nunca como 0. Las fechas van en ISO 8601, y `at` y `al` en milisegundos.
+
+**`clientes/{cid}/piezas/{id}`**: lo que va a la Bandeja.
+- **Campos:**
+  - `id` (el mismo que el documento);
+  - `titulo`;
+  - `formato`: `reel` | `carrusel` | `historia` | `estatica`;
+  - `etapa`;
+  - `texto`;
+  - `preview` (`/_blob/<id>`; es la vista previa, no la publicación);
+  - `aprobacion`: `pendiente` | `cambios` | `aprobado` | `descartada`;
+  - `nota`;
+  - `version`;
+  - `grabado`;
+  - `estado`: `aprobada` | `programada` | `publicando` | `publicada` | `fallida`;
+  - `external_id`;
+  - `permalink`;
+  - `origen`: `director` | `oficina`;
+  - `pedido`;
+  - `creado`;
+  - `actualizado`.
+- **Quién escribe qué:**
+  - La plataforma crea las piezas del Director y escribe `aprobacion`, `nota`, `version`, `texto` y `grabado`.
+  - La oficina crea las suyas con el id `<pedido>-<n>`, para no duplicarlas, y escribe `estado`, `external_id` y `permalink` al publicar.
+  - Con `aprobacion: "cambios"`, la oficina rehace la pieza y la devuelve con `pendiente` y `version + 1`.
+
+**`clientes/{cid}/vivo/calendario`**: `{items: [{pieza_id, titulo, red, formato, fecha "AAAA-MM-DD", hora "HH:MM", estado: idea|programado|publicado|fallido, permalink, caption}]}`. Al escribir, se reemplaza `items[]` completo.
+
+**`clientes/{cid}/vivo/metricas`**: una clave por red.
+```
+{ instagram: {
+    seguidores, al, fuente: "api" | "navegador",
+    totales: { seguidores_ganados, seguidores_perdidos, guardados, compartidos, vistas, alcance, likes, comentarios, publicaciones },
+    serie: [{ fecha, seguidores_ganados }],
+    publicaciones: [{ pieza_id, titulo, formato, permalink, publicado_en,
+      metricas: { vistas, alcance, likes, comentarios, guardados, compartidos, seguidores_ganados },
+      evaluacion: { estado: "ganador" | "no_ganador" | "pendiente", motivo, replica } }] } }
+```
+Métricas usa `totales`, `serie` y `publicaciones`. Ganadores muestra solo las publicaciones con `evaluacion.estado` igual a `ganador` o `no_ganador`.
+
+**`clientes/{cid}/vivo/estado`**: `{items: {<agente>: {estado: "trabajando" | "libre", tarea, hecho, total, at}}}`. Un estado de hace más de 45 min se toma como libre.
+
+**`clientes/{cid}/vivo/resumen`**: `{at}`, con la hora real tomada de un comando. Si pasan más de 3 h, la oficina se muestra apagada.

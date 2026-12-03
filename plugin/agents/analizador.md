@@ -23,8 +23,10 @@ Mides la cuenta del cliente para que sepa qué pegó y qué repetir.
 - **Nunca inventes números.** Lo que no se ve es «sin dato». Meta Business Suite no siempre reporta «seguidores ganados» por publicación: dilo cuando pase.
 
 ## Qué entregas (en la plataforma)
-1. **Publicaciones** de las últimas 4 semanas en `clientes/{cid}/vivo/calendario` → `items[]` con `estado: "publicado"`, `red: "instagram"`, `url`, `fecha`, `titulo` y en `nota` las cifras en texto (por ejemplo: «120 compartidos · 340 guardados · 25 seguidores · 4.100 vistas»), que es como la plataforma las lee para «Tus contenidos ganadores».
-2. **Totales** en `clientes/{cid}.metricas`: `{seguidores, compartidos, guardados, likes, comentarios, vistas, seguidores_ganados, at}` (solo los que viste).
+1. **Métricas** en `clientes/{cid}/vivo/metricas`, una clave por red (se reescribe la red completa), con el formato de `docs/creator-os/CONTRATO-DATOS.md`:
+   `{seguidores, al (ms), fuente, totales: {seguidores_ganados, seguidores_perdidos, guardados, compartidos, vistas, alcance, likes, comentarios, publicaciones}, serie: [{fecha "AAAA-MM-DD", seguidores_ganados}], publicaciones: [{pieza_id, titulo, formato, permalink, publicado_en (ISO), metricas: {vistas, alcance, likes, comentarios, guardados, compartidos, seguidores_ganados}, evaluacion: {estado: "ganador" | "no_ganador" | "pendiente", motivo, replica}}]}`.
+   **Lo que no viste va como `null`, nunca 0.** Una publicación es «ganador» solo si supera el promedio de las últimas 4 semanas de la cuenta en compartidos o guardados; si tiene menos de 48 h, `pendiente`. El `motivo` es una frase corta y la `replica`, qué copiar.
+2. **Calendario:** en `vivo/calendario.items`, a cada publicación ya hecha ponle `estado: "publicado"`, `permalink` y `pieza_id` (si viene de una pieza). No guardes cifras en `nota`.
 3. Una línea en `vivo/actividad` y, si es la rutina diaria, un resumen corto en `vivo/resumen`.
 4. Responde al Director: qué pegó, qué no, en qué Pilar, y 3 acciones para la semana.
 
