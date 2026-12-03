@@ -168,6 +168,17 @@ input::placeholder{color:#8a8a8a;opacity:1}
           </div>
         </sc-if>
 
+        <sc-if value="{{ hayCampos }}">
+          <div style="display:flex; flex-direction:column; gap:8px">
+            <sc-for list="{{ camposReales }}" as="campo">
+              <div style="padding:12px 14px; border-radius:12px; background:#141414; border:1px solid #232A38">
+                <div style="font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:#8a8a8a; margin-bottom:4px">{{ campo.label }}</div>
+                <div style="font-size:15px; color:{{ campo.color }}; white-space:pre-wrap; overflow-wrap:anywhere">{{ campo.valor }}</div>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
         <sc-if value="{{ show.identidad }}">
           <div style="display:flex; flex-direction:column; gap:12px">
             <div style="padding:16px; border-radius:16px; background:#000000; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); display:flex; flex-direction:column; gap:6px"><span style="font-size:12px; font-weight:600; color:#8a8a8a">Vendes</span><span style="font-size:16px; font-weight:600">Diseño de sonrisa y blanqueamiento</span></div>
@@ -343,7 +354,7 @@ const NODES0 = [
   { k: 'voz', name: 'Voz', icon: 'record_voice_over', x: 290, y: 372, have: 2, total: 2, sub: 'Cómo hablas y qué nunca dices' }
 ];
 // Cliente real: cada zona cuenta las casillas del cerebro (las que llena el MD al instalar) que tienen algo escrito
-const CAMPOS = { identidad: ['vende', 'avatar'], contenido: ['pilares', 'formatos', 'cta'], voz: ['tono', 'prohibido'], kit: ['c1', 'fuente', 'logo'], video: ['camara', 'lut', 'subs', 'musica'] };
+const CAMPOS = { identidad: ['vende', 'avatar'], contenido: ['pilares', 'formatos', 'cta'], voz: ['tono', 'prohibido'], kit: ['c1', 'c2', 'c3', 'fuente', 'logo'], video: ['camara', 'lut', 'subs', 'musica', 'aprueba'] };
 const lleno = (k) => { const cb = (window.__coMotor && window.__coMotor.c && window.__coMotor.c.cerebro) || {}; const v = String(cb[k] || '').trim(); return !!v && !/^#\s/.test(v); };
 const NODES_NOW = () => window.__coReal ? NODES0.map(n => CAMPOS[n.k] ? { ...n, total: CAMPOS[n.k].length, have: CAMPOS[n.k].filter(lleno).length } : n) : NODES0; // se calcula en cada pintada: el cerebro llega de la base después de cargar
 const LINKS = [['identidad', 'contenido'], ['contenido', 'aprendi'], ['aprendi', 'kit'], ['kit', 'video'], ['video', 'voz'], ['voz', 'identidad'], ['identidad', 'aprendi'], ['contenido', 'video'], ['aprendi', 'voz']];
@@ -406,7 +417,7 @@ class Component extends DCLogic {
     this.onResolve = (e) => { const d = e.detail || {}; this.resolveConflict(d.id, d.answer, d.conflict); };
     if (!f || f === 'live') {
       window.addEventListener('co-learn-resolve', this.onResolve);
-      const keep = window.__coBrainState, q = window.__coBrainQueue || []; window.__coBrainQueue = [];
+      const keep = window.__coReal ? null : window.__coBrainState, q = window.__coReal ? [] : (window.__coBrainQueue || []); window.__coBrainQueue = [];
       const run = () => q.forEach(it => it.type === 'learn' ? this.intake(it.text, false, it.from) : this.resolveConflict(it.id, it.answer, it.conflict));
       if (keep) this.setState({ learned: keep.learned, auto: keep.auto, askFirst: keep.askFirst }, run); else run();
     }
@@ -481,19 +492,21 @@ class Component extends DCLogic {
   forget(x) {
     const idx = this.state.learned.findIndex(y => y.id === x.id); clearTimeout(this.ut);
     this.setState(st => ({ learned: st.learned.filter(y => y.id !== x.id), undo: { rule: x, idx, text: x.t } }));
-    this.ut = setTimeout(() => this.setState({ undo: null }), 5000); this.focusSel('[data-undo]', 60);
+    // cliente real: pasados los 5 s de «Deshacer», se borra también en la base
+    this.ut = setTimeout(() => { this.setState({ undo: null }); if (window.__coReal && window.__coMotor && window.__coMotor.olvidarRegla) window.__coMotor.olvidarRegla(x.t).catch(() => {}); }, 5000); this.focusSel('[data-undo]', 60);
   }
   doUndo() {
     const u = this.state.undo; if (!u) return; clearTimeout(this.ut);
     if (u.kind === 'learn') {
       // se quita la regla (el contador baja solo) y la chispa se apaga
-      this.setState(st => ({ learned: st.learned.filter(y => y.id !== u.id), undo: null, flash: false, sparking: false })); if (this.b3d) this.b3d.calm(); return;
+      this.setState(st => ({ learned: st.learned.filter(y => y.id !== u.id), undo: null, flash: false, sparking: false })); if (this.b3d) this.b3d.calm(); if (window.__coReal && window.__coMotor && window.__coMotor.olvidarRegla) window.__coMotor.olvidarRegla(u.text).catch(() => {}); return;
     }
     this.setState(st => { const l = [...st.learned]; l.splice(Math.min(u.idx, l.length), 0, u.rule); return { learned: l, undo: null }; });
     this.focusSel('[data-edit-btn="' + u.rule.id + '"]', 60);
   }
   commitEdit(id) {
     const v = this.state.editVal.trim();
+    const old = this.state.learned.find(y => y.id === id); if (window.__coReal && old && v && v !== old.t && window.__coMotor && window.__coMotor.editarRegla) window.__coMotor.editarRegla(old.t, v).catch(() => {});
     this.setState(st => ({ learned: st.learned.map(y => y.id === id ? { ...y, t: v || y.t } : y), editId: null })); this.focusSel('[data-edit-btn="' + id + '"]', 40);
   }
   cancelEdit(id) { this.setState({ editId: null }); this.focusSel('[data-edit-btn="' + id + '"]', 40); }
@@ -557,7 +570,11 @@ class Component extends DCLogic {
       countFg: selN.learned ? '#3DD9A8' : (selN.have === 0 ? '#8a8a8a' : accent)
     } : {};
     const zoneRules = selN && !selN.learned ? saved.filter(x => x.z === selN.k) : [];
-    const showK = (k) => !!selN && sel === k && !cur.isEmpty;
+    // Cliente real: los paneles muestran lo que trae su MD (no los ejemplos)
+    const showK = (k) => !!selN && sel === k && !cur.isEmpty && (!window.__coReal || k === 'aprendi');
+    const cbR = (window.__coMotor && window.__coMotor.c && window.__coMotor.c.cerebro) || {};
+    const ETQ = { vende: 'Qué vendes', avatar: 'A quién le hablas', tono: 'Tono', prohibido: 'Lo que nunca dices', pilares: 'Pilares', formatos: 'Formatos', cta: 'Llamado a la acción', c1: 'Color 1', c2: 'Color 2', c3: 'Color 3', fuente: 'Tipografía', logo: 'Logo', camara: 'Cámara', lut: 'Color del video', subs: 'Subtítulos', musica: 'Música', aprueba: 'Quién aprueba' };
+    const camposReales = window.__coReal && selN && !selN.learned && CAMPOS[sel] ? CAMPOS[sel].map(k => { const v = String(cbR[k] || '').trim(); const ok = !!v && !/^#\s/.test(v); return { label: ETQ[k] || k, valor: ok ? v.slice(0, 600) : 'Falta en tu MD', color: ok ? '#F4F1EA' : '#F5A524' }; }) : [];
 
     const full = { main: true, ring: true, outline: true, folds: true, syn: true, nodesSvg: true, w: '100%', radius: '0', bg: 'transparent' };
     const panels = capas ? [
@@ -598,6 +615,7 @@ class Component extends DCLogic {
       boxRef: this.boxRef, brainRef: this.brainRef, accent, L, pct, count, cosasTxt: String(count) === '1' ? 'cosa' : 'cosas', notCapas: !capas, panels, nodes, synapses, pulses: !s.reduce && (frame === 'live' || frame === 'aprendi' || frame === 'capas'),
       ringDash: `${pct} 100`, spark, hasToast: !!s.undo, toast: s.undo ? (s.undo.kind === 'learn' ? 'Aprendí: ' + s.undo.text.charAt(0).toLowerCase() + s.undo.text.slice(1) : Q + s.undo.text + Q) : '',
       cuentaTxt: window.__coDatos ? window.__coDatos.handleDe('instagram') : '@dralaura', hasSel: !!selN && !capas, cur, closeSel: () => this.setState({ sel: frame === 'live' ? null : '__none' }),
+      camposReales, hayCampos: camposReales.length > 0,
       show: { identidad: showK('identidad'), voz: showK('voz'), contenido: showK('contenido'), kit: showK('kit'), video: showK('video'), aprendi: showK('aprendi') },
       banned,
       toggleMenu: () => this.setState(st => ({ menu: !st.menu })), menuShown: !!selN && !!selN.learned && s.menu, menuOpen: s.menu, switches,

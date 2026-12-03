@@ -43,7 +43,7 @@ class Resultado:
 
 def _lufs(args: list[str]) -> float:
     r = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", *args, "-af", "ebur128", "-f", "null", "-"],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, timeout=1800)  # que el motor nunca se quede colgado
     m = re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)
     if not m:
         raise RenderError("No se pudo medir el volumen: " + r.stderr.strip()[-300:])
@@ -58,7 +58,7 @@ TOLERANCIA_PICO_DB = 0.1   # margen sobre el pico maximo de la plantilla (redond
 def _medir(wav: Path) -> tuple[float, float]:
     """Volumen integrado (LUFS) y pico real (dBTP) de un audio."""
     r = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-i", str(wav), "-af", "ebur128=peak=true",
-                        "-f", "null", "-"], capture_output=True, text=True)
+                        "-f", "null", "-"], capture_output=True, text=True, timeout=1800)  # que el motor nunca se quede colgado
     i = re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)
     p = re.findall(r"Peak:\s+(-?[\d.]+) dBFS", r.stderr)
     if not i or not p:
@@ -234,7 +234,7 @@ class Renderer:
                           encoding="utf-8")
             cmd_a = graph.comando_audio(str(video), str(musica) if musica else None,
                                         str(mejorada) if mejorada else None, str(sc), str(wav_audio))
-            ra = subprocess.run(cmd_a, capture_output=True, text=True)
+            ra = subprocess.run(cmd_a, capture_output=True, text=True, timeout=1800)  # que el motor nunca se quede colgado
             if ra.returncode != 0 or not wav_audio.exists():
                 raise RenderError("FFmpeg fallo en el audio: " + ra.stderr.strip()[-600:])
             return _medir(wav_audio)
@@ -263,7 +263,7 @@ class Renderer:
         out = job / f"{nombre}.mp4"
         t0 = time.perf_counter()
         r = subprocess.run(graph.comando_video(str(video), str(wav_audio), str(sv), str(out), tpl),
-                           capture_output=True, text=True)
+                           capture_output=True, text=True, timeout=1800)  # que el motor nunca se quede colgado
         tiempos["ffmpeg_video_s"] = round(time.perf_counter() - t0, 2)
         if r.returncode != 0 or not out.exists():
             raise RenderError("FFmpeg fallo: " + r.stderr.strip()[-600:])

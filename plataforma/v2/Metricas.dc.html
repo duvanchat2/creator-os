@@ -233,7 +233,14 @@ const HOURS = ['17:28', '19:00', '12:30', '19:10', '9:00', '19:00', '12:30', '19
 const MULT = { instagram: 1, tiktok: 1.6, youtube: .12, facebook: .35 };
 function posts(net) {
   const k = MULT[net];
-  return (window.__coReal ? [] : POSTS).map((t, i) => {
+  if (window.__coReal) {
+    const R = (window.__coMotor && window.__coMotor.metricas && window.__coMotor.metricas[net]) || {}, L = Array.isArray(R.publicaciones) ? R.publicaciones : [], n = (v) => typeof v === 'number' && isFinite(v) ? v : 0;
+    const KD = { reel: 'Reel', carrusel: 'Carrusel', historia: 'Reel', estatica: 'Foto' };
+    return L.map((x, i) => { const m = x.metricas || {}, d = x.publicado_en ? new Date(x.publicado_en) : null;
+      return { i, title: String(x.titulo || 'Publicación'), kind: KD[x.formato] || 'Reel', date: d ? d.toLocaleDateString('es', { day: 'numeric', month: 'short' }) : '', when: d ? d.toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit' }) : '', url: x.permalink || null,
+        views: n(m.vistas), reach: n(m.alcance), likes: n(m.likes), saves: n(m.guardados), shares: n(m.compartidos), follows: n(m.seguidores_ganados) }; });
+  }
+  return POSTS.map((t, i) => {
     const base = [12044, 2751, 1891, 1553, 1292, 980, 860, 742, 610, 512][i];
     const sh = [18157, 2116, 1168, 1112, 762, 1404, 690, 520, 488, 300][(i + (net === 'tiktok' ? 3 : 0)) % 10];
     return { i, title: t, kind: net === 'youtube' ? 'Reel' : KINDS[i], date: DATES[i], when: HOURS[i],
@@ -283,15 +290,19 @@ class Component extends DCLogic {
     const pid = (x) => (x.id || x.i || 0).toString(36).padStart(4, '0') + 'Dl' + ((x.i || 0) * 7919).toString(36);
     // «Datos de hace 3 h · <Red>» está confirmado por el dueño; PROPUESTA el final «desde tu navegador» / «por la conexión oficial»
     const hOf = (k) => (s.nets[k] && typeof s.nets[k] === 'object' && s.nets[k].handle) || (window.__coMotor && window.__coMotor.ok ? '' : (DT ? DT.CUENTA : '@dralaura'));
-    const postUrl = (x) => cur === 'tiktok' ? `https://www.tiktok.com/${hOf('tiktok')}/video/7${String((x.i || 0) * 104729).padStart(18, '0')}` : cur === 'facebook' ? `https://www.facebook.com/${hOf('facebook').slice(1)}/videos/${(x.i || 0) * 104729 + 1000}` : cur === 'youtube' ? `https://www.youtube.com/shorts/${pid(x)}` : `https://www.instagram.com/reel/${pid(x)}/`;
-    const N = NETS[cur], D = window.__coReal ? { ...DATA[cur], gained: 0, lost: 0, saves: 0, pubs: 0, shares: 0, views: 0, followers: (s.nets[cur] && s.nets[cur].seguidores) || 0 } : DATA[cur], t = s.t, warn = ST(s.nets[cur]) === 'warn', nd = s.nets[cur] && typeof s.nets[cur] === 'object' ? s.nets[cur] : null, ago = DT && nd && nd.metricasAt ? DT.hace(nd.metricasAt) : (warn ? 'hace 2 días' : 'hace 3 h');
+    const postUrl = (x) => window.__coReal ? (x.url || '') : cur === 'tiktok' ? `https://www.tiktok.com/${hOf('tiktok')}/video/7${String((x.i || 0) * 104729).padStart(18, '0')}` : cur === 'facebook' ? `https://www.facebook.com/${hOf('facebook').slice(1)}/videos/${(x.i || 0) * 104729 + 1000}` : cur === 'youtube' ? `https://www.youtube.com/shorts/${pid(x)}` : `https://www.instagram.com/reel/${pid(x)}/`;
+    const N = NETS[cur], D = window.__coReal ? (() => { const r = (window.__coMotor && window.__coMotor.metricas && window.__coMotor.metricas[cur]) || {}, q = r.totales || {}, n = (v) => typeof v === 'number' && isFinite(v) ? v : 0; return { ...DATA[cur], gained: n(q.seguidores_ganados), lost: n(q.seguidores_perdidos), saves: n(q.guardados), pubs: n(q.publicaciones), shares: n(q.compartidos), views: n(q.vistas), followers: n(r.seguidores) || (s.nets[cur] && s.nets[cur].seguidores) || 0 }; })() : DATA[cur], t = s.t, warn = ST(s.nets[cur]) === 'warn', nd = s.nets[cur] && typeof s.nets[cur] === 'object' ? s.nets[cur] : null, ago = DT && nd && nd.metricasAt ? DT.hace(nd.metricasAt) : (warn ? 'hace 2 días' : 'hace 3 h');
     const animN = s.wk % 2 ? 'mt-in2' : 'mt-in';
     const tabs = [
       ...connected.map(k => ({ label: NETS[k].name, logo: NET_LOGO[k], logoFill: k === 'youtube' ? '#FF0000' : '#FFFFFF', icon: NETS[k].icon, brand: NETS[k].brand, ring: NETS[k].ring, iconOp: 1, warn: ST(s.nets[k]) === 'warn', on: k === cur, dash: 'transparent', bg: k === cur ? '#FFFFFF' : 'transparent', fg: k === cur ? '#000000' : '#a6a6a6', onClick: () => { if (k !== cur) { this.setState(x => ({ net: k, wk: x.wk + 1 })); this.count(); } } })),
       ...Object.keys(NETS).filter(k => !connected.includes(k)).map(k => ({ label: 'Conectar ' + NETS[k].name, logo: NET_LOGO[k], logoFill: '#8a8a8a', icon: 'add', brand: '#1F1F1F', ring: 'none', iconOp: .8, warn: false, on: false, dash: '#2E3647', bg: 'transparent', fg: '#8a8a8a', onClick: goRedes }))
     ];
-    const stats = D.cards(D).map(c => window.__coReal && !/^Seguidores/.test(c.label) ? { ...c, v: 0, sub: 'Llega con la próxima revisión', delta: '' } : c).map((c, i) => ({ label: c.label, minW: (fmt(c.v).length * .62).toFixed(2) + 'em', val: fmt(c.v * t), sub: c.sub, delta: c.delta || '', deltaFg: c.down ? '#FF8A90' : '#3DD9A8', anim: `${animN} .32s cubic-bezier(.2,.8,.2,1) ${i * 40}ms both` }));
-    const vals = (window.__coReal ? SPIKE.map(() => 0) : SPIKE).map((v, i) => Math.round(v * D.scale * (1 + ((i * 7) % 5) * .03)));
+    const RM = (window.__coMotor && window.__coMotor.metricas && window.__coMotor.metricas[cur]) || {}, RT = RM.totales || {}, num = (v) => typeof v === 'number' && isFinite(v) ? v : null;
+    // Cliente real: solo lo que midió la oficina (vivo/metricas); lo que no llegó se ve como «—», no como 0
+    const realCards = [['Seguidores', RM.seguidores, 'Total ahora mismo'], ['Ganados', RT.seguidores_ganados, 'En el período'], ['Guardados', RT.guardados, 'En el período'], ['Compartidos', RT.compartidos, 'Veces que lo enviaron'], ['Vistas', RT.vistas, 'En el período'], ['Alcance', RT.alcance, 'Personas distintas']].map(([label, v, sub]) => ({ label, v: num(v), sub: num(v) == null ? 'Sin dato todavía' : sub, delta: '' }));
+    const stats = (window.__coReal ? realCards : D.cards(D)).map((c, i) => ({ label: c.label, minW: c.v == null ? '1.2em' : (fmt(c.v).length * .62).toFixed(2) + 'em', val: c.v == null ? '—' : fmt(c.v * t), sub: c.sub, delta: c.delta || '', deltaFg: c.down ? '#FF8A90' : '#3DD9A8', anim: `${animN} .32s cubic-bezier(.2,.8,.2,1) ${i * 40}ms both` }));
+    const SER = window.__coReal ? (Array.isArray(RM.serie) && RM.serie.length ? RM.serie.slice(-30).map(x => num(x.seguidores_ganados) || 0) : SPIKE.map(() => 0)) : SPIKE;
+    const vals = window.__coReal ? SER : SER.map((v, i) => Math.round(v * D.scale * (1 + ((i * 7) % 5) * .03)));
     const max = Math.max(...vals), top = Math.max(10, Math.ceil(max / 10) * 10);
     const accB = this.props.accent ?? '#FFFFFF';
     const bars = vals.map((v, i) => ({ h: (v / top * 100 * t).toFixed(1) + '%', title: `${fmt(v)} seguidores`, bg: i === vals.indexOf(max) ? accB : `color-mix(in oklch, ${accB} 62%, #141414)` }));
@@ -301,15 +312,15 @@ class Component extends DCLogic {
     const xTicks = xl.map((label, k) => ({ label, left: ((xi[k] + .5) / 30 * 100) + '%', tx: k === 0 ? '-20%' : k === xl.length - 1 ? '-80%' : '-50%' })).filter((_, k) => !m || k % 2 === 0);
     const P = posts(cur);
     const saveWordL = cur === 'tiktok' ? 'favoritos' : cur === 'youtube' ? 'me gusta' : 'guardados';
-    const pvOf = (x) => ({ poster: `posters/demo-${((x.i * 5) % 30) + 1}.jpg`, title: x.title, meta: `${x.date} · ${x.kind.toLowerCase()} · solo mirar`, stats: [[fmt(x.views), 'vistas'], [fmt(x.saves), saveWordL], [fmt(x.shares), 'compartidos']].map(([v, l]) => ({ v, l })) });
-    const topBy = (key) => [...P].sort((a, b) => b[key] - a[key]).slice(0, 5).map((x, i) => ({ n: i + 1, title: x.title, meta: `${x.date} · ${x.kind.toLowerCase()}`, val: fmt(x[key]), thumb: stripes(x.i), vSrc: `demo.mp4#t=${((x.i * 5) % 30) + 1}`, poster: `posters/demo-${((x.i * 5) % 30) + 1}.jpg`, url: postUrl(x), onOpen: () => this.openPv(pvOf(x)), onKey: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.openPv(pvOf(x)); } }, rankFg: i < 3 ? accent : '#8a8a8a' }));
+    const pvOf = (x) => ({ poster: window.__coReal ? (x.preview || '') : `posters/demo-${((x.i * 5) % 30) + 1}.jpg`, title: x.title, meta: `${x.date} · ${x.kind.toLowerCase()} · solo mirar`, stats: [[fmt(x.views), 'vistas'], [fmt(x.saves), saveWordL], [fmt(x.shares), 'compartidos']].map(([v, l]) => ({ v, l })) });
+    const topBy = (key) => [...P].sort((a, b) => b[key] - a[key]).slice(0, 5).map((x, i) => ({ n: i + 1, title: x.title, meta: `${x.date} · ${x.kind.toLowerCase()}`, val: fmt(x[key]), thumb: stripes(x.i), vSrc: window.__coReal ? '' : `demo.mp4#t=${((x.i * 5) % 30) + 1}`, poster: window.__coReal ? (x.preview || '') : `posters/demo-${((x.i * 5) % 30) + 1}.jpg`, url: postUrl(x), onOpen: () => this.openPv(pvOf(x)), onKey: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.openPv(pvOf(x)); } }, rankFg: i < 3 ? accent : '#8a8a8a' }));
     const saveWord = cur === 'tiktok' ? 'favoritos' : cur === 'youtube' ? 'me gusta' : 'guardados';
     const tops = [
       { title: `Top 5 por ${saveWord}`, sub: 'Lo que la gente guarda para volver a verlo', rows: topBy('saves') },
       { title: 'Top 5 por compartidos', sub: 'Lo que más se envía y se reposta', rows: topBy('shares') }];
     const sorted = [...P].sort((a, b) => b[s.sort] - a[s.sort]);
     const heads = COLS.map(([k, label]) => ({ label: k === 'saves' ? (saveWord.charAt(0).toUpperCase() + saveWord.slice(1)) : label, arrow: s.sort === k ? ' ↓' : '', fg: s.sort === k ? accent : '#8a8a8a', onClick: () => this.setState(x => ({ sort: k, wk: x.wk + 1 })) }));
-    const rows = sorted.map((x, i) => ({ title: x.title, when: x.when, kind: x.kind, kindBg: KIND[x.kind][0], kindFg: KIND[x.kind][1], date: x.date, thumb: stripes(x.i), vSrc: `demo.mp4#t=${((x.i * 5) % 30) + 1}`, poster: `posters/demo-${((x.i * 5) % 30) + 1}.jpg`, url: postUrl(x), onOpen: () => this.openPv(pvOf(x)), onKey: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.openPv(pvOf(x)); } }, dot: i < 3 ? accent : 'transparent',
+    const rows = sorted.map((x, i) => ({ title: x.title, when: x.when, kind: x.kind, kindBg: KIND[x.kind][0], kindFg: KIND[x.kind][1], date: x.date, thumb: stripes(x.i), vSrc: window.__coReal ? '' : `demo.mp4#t=${((x.i * 5) % 30) + 1}`, poster: window.__coReal ? (x.preview || '') : `posters/demo-${((x.i * 5) % 30) + 1}.jpg`, url: postUrl(x), onOpen: () => this.openPv(pvOf(x)), onKey: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.openPv(pvOf(x)); } }, dot: i < 3 ? accent : 'transparent',
       anim: `${animN} .3s cubic-bezier(.2,.8,.2,1) ${i * 25}ms both`,
       cells: COLS.map(([k]) => ({ v: k === 'views' || k === 'reach' ? (x[k] >= 1000 ? (x[k] / 1000).toFixed(1).replace('.', ',') + ' k' : fmt(x[k])) : fmt(x[k]), fg: s.sort === k ? '#FFFFFF' : '#a6a6a6', w: s.sort === k ? 700 : 500 })) }));
     const cols = m ? 'repeat(2,minmax(0,1fr))' : bw >= 1100 ? 'repeat(6,minmax(0,1fr))' : bw >= 700 ? 'repeat(3,minmax(0,1fr))' : 'repeat(2,minmax(0,1fr))';

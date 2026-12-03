@@ -875,6 +875,12 @@ class Component extends DCLogic {
 
   send(textArg) {
     const text = (textArg ?? this.state.draft).trim(); if (!text) return;
+    // Cliente real: un pedido a la vez y directo al motor (sin el temporizador de la demo, que perdía mensajes)
+    if (window.__coReal && window.__coMotor && window.__coMotor.ok) {
+      if (this.state.dirTyping) { this.toast('info', '#5EB8FF', 'Espera a que termine el pedido anterior'); return; }
+      this.setState(s => ({ chat: [...s.chat, { me: true, text }], draft: '', chatOpen: true })); this.lastText = text;
+      window.__coMotor.reply(this, text); return;
+    }
     this.setState(s => ({ chat: [...s.chat, { me: true, text }], draft: '', chatOpen: true }));
     this.lastText = text;
     clearTimeout(this.dirT); this.setState({ dirTyping: true });
@@ -967,7 +973,7 @@ class Component extends DCLogic {
     const aprobarL = vacio ? [] : s.aprobar, procesoL = vacio ? [] : s.proceso, listoL = vacio ? [] : s.listo, ideasL = vacio ? [] : s.ideas;
     let ti = 0;
     const anim = (x) => x.isNew ? 'co-pop 360ms cubic-bezier(.2,.8,.2,1)' : `co-in 220ms cubic-bezier(.2,.8,.2,1) ${Math.min(ti++, 5) * 40}ms both`;
-    const card = (x) => { const [kindIcon, kindLabel, slot] = KIND[x.kind]; return { ...x, ...tone(x.id), kindIcon, kindLabel, slot, anim: anim(x), pw: (x.p || 0) + '%', ratio: x.kind === 'carrusel' ? '4 / 5' : '9 / 16', isVid: x.kind === 'reel' || x.kind === 'video', isCar: x.kind === 'carrusel', cover: (SLIDES[x.id] || [])[0] || { b: '', t: x.title }, hasLinea: !!x.red, linea: x.red ? D.linea(x) : '', redIcon: x.red && D.RED[x.red] ? D.RED[x.red].icon : 'public', lock: !!x.bloqueada, pillTxt: x.estado === 'publicando' ? 'Publicando…' : x.estado === 'fallida' ? 'No se pudo publicar' : x.estado === 'publicada' ? 'Publicado' : x.estado === 'programada' ? 'Programado' : 'Aprobado', pillDot: x.estado === 'publicando' ? '#5EB8FF' : x.estado === 'fallida' ? '#F5A524' : '#3DD9A8', hasCover: x.kind === 'carrusel' && !!SLIDES[x.id], noCover: !(x.kind === 'carrusel' && !!SLIDES[x.id]) }; };
+    const card = (x) => { const [kindIcon, kindLabel, slot] = KIND[x.kind]; return { ...x, ...tone(x.id), kindIcon, kindLabel, slot, anim: anim(x), pw: (x.p || 0) + '%', ratio: x.kind === 'carrusel' ? '4 / 5' : '9 / 16', isVid: !x.real && (x.kind === 'reel' || x.kind === 'video'), isCar: x.kind === 'carrusel', cover: (SLIDES[x.id] || [])[0] || { b: '', t: x.title }, hasLinea: !!x.red, linea: x.red ? D.linea(x) : '', redIcon: x.red && D.RED[x.red] ? D.RED[x.red].icon : 'public', lock: !!x.bloqueada, pillTxt: x.estado === 'publicando' ? 'Publicando…' : x.estado === 'fallida' ? 'No se pudo publicar' : x.estado === 'publicada' ? 'Publicado' : x.estado === 'programada' ? 'Programado' : 'Aprobado', pillDot: x.estado === 'publicando' ? '#5EB8FF' : x.estado === 'fallida' ? '#F5A524' : '#3DD9A8', hasCover: x.kind === 'carrusel' && !!SLIDES[x.id], noCover: !(x.kind === 'carrusel' && !!SLIDES[x.id]) }; };
 
     const navDef = [['edificio', 'apartment', 'Edificio', 'Edificio'], ['bandeja', 'inbox', 'Bandeja', 'Bandeja'], ['porhacer', 'checklist', 'Por hacer', 'Por hacer'], ['calendario', 'calendar_month', 'Calendario', 'Agenda'], ['metricas', 'monitoring', 'Métricas', 'Métricas']];
     const nav = navDef.map(([k, icon, label, short]) => {
@@ -1088,7 +1094,7 @@ class Component extends DCLogic {
       camNav: { up: () => this.h3d && this.h3d.nav('up'), down: () => this.h3d && this.h3d.nav('down'), left: () => this.h3d && this.h3d.nav('left'), right: () => this.h3d && this.h3d.nav('right'), zin: () => this.h3d && this.h3d.nav('in'), zout: () => this.h3d && this.h3d.nav('out') },
       micDisp: window.__coReal ? 'none' : 'flex', mic: () => this.state.listening ? this.stopRec() : this.startRec(), cancelRec: () => this.stopRec(true),
       hasRef: s.refId != null && !!s.ideas.find(x => x.id === s.refId), refV: (() => { const x = s.ideas.find(y => y.id === s.refId); if (!x) return {}; const tn = tone(x.id + 3), t = s.refT || 0, playing = !!s.refPlay, D = s.refDur || 15, mm = (v) => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
-        return { ...tn, poster: `posters/demo-${[1, 6, 11, 16, 21, 26][x.id % 6]}.jpg`, title: x.title, acct: x.acct, shares: x.shares, caption: (x.guion[0] || '').replace(/^Gancho: /, '').replace(/[«»]/g, ''), guion: x.guion.map((g, i) => ({ n: i + 1, text: g })), scenes: (FULL_SCRIPT[x.id] || x.guion.map((g, i) => [`Paso ${i + 1}`, '', g])).map(([t, see, say]) => ({ t, see, say })), dur: ((FULL_SCRIPT[x.id] || []).slice(-1)[0] || [''])[0].split('–').pop() || '', canRecord: x.col !== 'listo',
+        return { ...tn, poster: window.__coReal ? (x.preview || '') : `posters/demo-${[1, 6, 11, 16, 21, 26][x.id % 6]}.jpg`, title: x.title, acct: x.acct, shares: x.shares, caption: (x.guion[0] || '').replace(/^Gancho: /, '').replace(/[«»]/g, ''), guion: x.guion.map((g, i) => ({ n: i + 1, text: g })), scenes: (FULL_SCRIPT[x.id] || x.guion.map((g, i) => [`Paso ${i + 1}`, '', g])).map(([t, see, say]) => ({ t, see, say })), dur: ((FULL_SCRIPT[x.id] || []).slice(-1)[0] || [''])[0].split('–').pop() || '', canRecord: x.col !== 'listo',
           panelRef: this.refPanel, dir: d ? 'row' : 'column', h: d ? 'min(600px, calc(100vh - 160px))' : 'min(460px, 60vh)', infoW: d ? '400px' : '100%',
           cur: mm(t), total: mm(D), pct: Math.min(100, t / D * 100).toFixed(1) + '%', playIcon: playing ? 'pause' : (t >= D - .05 ? 'replay' : 'play_arrow'), videoRef: this.refVideo, onVTime: (e) => this.setState({ refT: e.target.currentTime }), onVMeta: (e) => { this.setState({ refDur: e.target.duration }); this.syncRef(); }, onVEnd: () => this.setState({ refPlay: false }), playLabel: playing ? 'Pausar' : 'Reproducir', playOp: playing ? 0 : 1,
           toggle: (e) => { e.stopPropagation(); const el = this.refVideo.current; if (t >= D - .05) { if (el) el.currentTime = 0; this.setState({ refT: 0, refPlay: true }); } else this.setState({ refPlay: !playing }); },

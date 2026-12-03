@@ -25,7 +25,7 @@ def extract_audio(video: Path, dest: Path) -> None:
         "ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(video),
         "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", str(dest),
     ]
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)  # que el motor nunca se quede colgado
     if r.returncode != 0 or not dest.exists():
         raise AudioExtractionError(r.stderr.strip()[-500:] or "ffmpeg no produjo audio")
 

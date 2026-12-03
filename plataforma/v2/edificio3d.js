@@ -1,13 +1,13 @@
 // Creator OS v2 · Edificio 3D + equipo de personajes de bloques (three.js, carga diferida)
 let T, OC, RBG;
-async function load() {
-  if (T) return;
-  T = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/+esm');
-  const [a, b] = await Promise.all([
+let loading = null; // una sola carga, en paralelo, compartida por todos los montajes
+function load() {
+  if (!loading) loading = Promise.all([
+    import('https://cdn.jsdelivr.net/npm/three@0.160.0/+esm'),
     import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js/+esm'),
-    import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js/+esm')]);
-  OC = a.OrbitControls; RBG = b.RoundedBoxGeometry;
-  try { await Promise.all([document.fonts.load('140px "DM Serif Display"'), document.fonts.load('700 48px "Plus Jakarta Sans"')]); } catch (e) {}
+    import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js/+esm')
+  ]).then(([three, a, b]) => { T = three; OC = a.OrbitControls; RBG = b.RoundedBoxGeometry; }).catch(e => { loading = null; throw e; });
+  return loading;
 }
 export async function mount(el, opts) { await load(); return new Edificio(el, opts); }
 export async function mountSheet(el, opts) { await load(); return new Hoja(el, opts); }
