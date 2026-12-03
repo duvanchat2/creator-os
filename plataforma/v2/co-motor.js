@@ -268,20 +268,31 @@
     }
   };
   // La pantalla llama esto al Aprobar / Pedir cambios / Rechazar / Ya lo grabé (id = número de la tarjeta)
+  // Diagnóstico para soporte: en la consola, window.__coMotor.diag()
+  M.diag = function () { return { cid: CID, ok: M.ok, piezas: (M.piezas || []).map(function (p) { return { pid: p.pid, n: p.n, aprobacion: p.aprobacion, version: p.version }; }) }; };
   M.marcarPieza = function (id, cambios) {
     var x = (M.piezas || []).filter(function (p) { return p.n === Number(id) || p.pid === id; })[0];
     var aviso = function (t) { try { window.dispatchEvent(new CustomEvent('co-aviso', { detail: { texto: t } })); } catch (z) {} };
     if (!x || !x.pid) { aviso('No encontré esa pieza. Recarga la página e inténtalo otra vez.'); return Promise.reject(new Error('pieza no encontrada')); }
     var ruta = cp() + '/piezas/' + x.pid, nuevo = Object.assign({ actualizado: new Date().toISOString() }, cambios);
-    return updDoc(ruta, nuevo).catch(function (e1) {
-      // Si «update» no se deja, reescribe la pieza completa con los cambios
-      var full = Object.assign({}, x, nuevo, { id: x.pid }); delete full.pid; delete full.n;
-      return setDoc(ruta, full).catch(function (e2) {
-        var det = (e2 && (e2.code || e2.message)) || (e1 && (e1.code || e1.message)) || 'sin detalle';
+    // Se reescribe la pieza completa con «set» (así se crean y es lo que funciona en la base de Claude);
+    // «update» sobre piezas se quedaba colgado sin responder. Si «set» falla, se intenta «update».
+    var full = Object.assign({}, x, nuevo, { id: x.pid }); delete full.pid; delete full.n;
+    try { full = JSON.parse(JSON.stringify(full)); } catch (e) {}
+    var t0 = Date.now();
+    return wto(M.db.doc(ruta).set(full), 12000).catch(function (e1) {
+      console.warn('[creator-os] set de pieza falló, pruebo update', ruta, e1);
+      return wto(M.db.doc(ruta).update(nuevo), 12000).catch(function (e2) {
+        var det = (e1 && (e1.code || e1.message)) || (e2 && (e2.code || e2.message)) || 'sin detalle';
         console.warn('[creator-os] no se pudo guardar la pieza', ruta, e1, e2);
         aviso('No se pudo guardar (' + String(det).slice(0, 80) + '). Inténtalo otra vez.');
         throw e2;
       });
+    }).then(function (r) {
+      // Se refleja ya en pantalla, sin esperar el snapshot
+      Object.assign(x, nuevo); M.comps.forEach(pintarPiezas);
+      console.info('[creator-os] pieza guardada', ruta, Object.keys(cambios).join(','), (Date.now() - t0) + ' ms');
+      return r;
     });
   };
 
@@ -303,7 +314,12 @@
     }, function () {});
     // Piezas (Bandeja y Por hacer): las crea la cadena del Director; el cliente las aprueba aquí y la ronda las publica
     db.collection(cp() + '/piezas').onSnapshot(function (snap) {
-      M.piezas = snap.docs.map(function (d, i) { var x = d.data() || {}; x.pid = docId(d, x); x.n = numId(x.pid || (x.creado + '|' + x.titulo)); return x; })
+      var vistos = {};
+      M.piezas = snap.docs.map(function (d, i) { var x = Object.assign({}, d.data() || {}); x.pid = docId(d, x); x.n = numId(x.pid || (x.creado + '|' + x.titulo + '|' + i));
+        // ids únicos siempre: si dos tarjetas chocan, la pantalla abriría la confirmación en todas
+        while (vistos[x.n]) x.n++; vistos[x.n] = 1;
+        if (!x.pid) console.warn('[creator-os] pieza sin id de documento', d);
+        return x; })
         .sort(function (a, b) { return String(b.creado || '').localeCompare(String(a.creado || '')); });
       M.comps.forEach(pintarPiezas);
     }, function () {});
