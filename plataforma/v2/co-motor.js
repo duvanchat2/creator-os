@@ -39,6 +39,11 @@
     var c = M.c || {};
     if ((red === 'instagram' || red === 'facebook') && c.meta_conectar && /^https:\/\//.test(c.meta_conectar)) {
       window.open(c.meta_conectar, '_blank', 'noopener');
+    } else if (red === 'instagram' || red === 'facebook') {
+      // Sin enlace de Meta todavía: se avisa claro y se deja pedida para el equipo (no queda en «Conectando…»)
+      try { window.dispatchEvent(new CustomEvent('co-aviso', { detail: { texto: 'Tu equipo de KENNY&CO todavía no activó la conexión con Meta. Te avisamos cuando esté.' } })); } catch (e) {}
+      syncNets(c); try { window.dispatchEvent(new CustomEvent('co-nets')); } catch (e) {}
+      return Promise.resolve();
     }
     var X = Object.assign({}, c.redes || {}); X[red] = Object.assign({}, X[red] || {}, { estado: 'conectando', at: new Date().toISOString(), fuente: FUENTE[red] });
     return updDoc(cp(), { redes: X });
@@ -84,12 +89,20 @@
     } catch (e) { return { plan: [], respuesta: null, error: true }; }
   }
 
+  var FORMATO = { guion: 'reel', carruseles: 'carrusel', historias: 'historia', diseno: 'estatica' };
+  function titulo(res, q) { var l = String(res || '').split(/\n/).map(function (x) { return x.replace(/^[\s\d.)\-•*#]+/, '').trim(); }).filter(Boolean)[0] || q; return l.length > 70 ? l.slice(0, 67) + '…' : l; }
   async function correr(comp, q, P) {
     var seq = P.plan.map(function (s) { return s.agente; }).concat(['director']);
-    var ins = P.plan.map(function (s) { return s.instruccion || ''; }).concat(['Cuéntale al cliente en 2 o 3 frases cortas, sin asteriscos ni listas, qué hizo el equipo y qué sigue. Si hay algo para aprobar, dile que está en su Bandeja.']);
-    var prevId = null, prevRes = '', prevName = '';
+    var ins = P.plan.map(function (s) { return s.instruccion || ''; }).concat(['']);
+    var prevId = null, prevRes = '', prevName = '', cont = null;
     for (var i = 0; i < seq.length; i++) {
       var a = agente(seq[i]) || { id: seq[i], n: seq[i] };
+      if (i === seq.length - 1) {
+        // Antes del resumen: si un agente de contenido entregó algo, se guarda como pieza por aprobar (Bandeja)
+        var creada = false;
+        if (cont) { try { await setDoc(cp() + '/piezas/' + nid(), { titulo: titulo(cont.res, q), formato: cont.formato, etapa: 'guion', texto: cont.res, aprobacion: 'pendiente', origen: 'director', pedido: cont.id, creado: new Date().toISOString() }); creada = true; } catch (e) {} }
+        ins[i] = 'Cuéntale al cliente en 2 o 3 frases cortas, sin asteriscos ni listas, qué hizo el equipo y qué sigue.' + (creada ? ' Dile que lo dejaste en su Bandeja para que lo apruebe.' : ' No digas que hay algo en la Bandeja.');
+      }
       var txt = i === 0 ? ('Tu parte: ' + ins[0] + '\n\nPedido del cliente: ' + q) :
         ((ins[i] ? 'Tu parte: ' + ins[i] + '\n\n' : '') + 'Viene de ' + prevName + ':\n' + prevRes + '\n\nPedido original del cliente: ' + q);
       var id = nid(); var rest = seq.slice(i + 1), restIns = ins.slice(i + 1);
@@ -107,6 +120,7 @@
       var res = String(r.text || '').slice(0, 20000);
       await updDoc(cp() + '/pedidos/' + id, { estado: 'hecho', respuesta: res, resumen: res.slice(0, 140) });
       prevId = id; prevRes = res; prevName = a.n;
+      if (FORMATO[a.id]) cont = { id: id, res: res, formato: FORMATO[a.id] };
     }
     comp.addMsg({ dir: true, text: prevRes.replace(/[*#_`]+/g, '').trim() || 'Listo 👍' });
   }
@@ -114,26 +128,33 @@
   // ---------- aprendizaje ----------
   var APR = /\b(no me gusta|no uses|nunca|no digas|no pongas|prefiero|siempre|mejor (usa|pon|haz)|evita|odio|cambia|me gusta m[aá]s|no quiero|deja de|horrible|muy largo|muy corto|no va conmigo|quítale|quitale|no me convence|demasiad[oa])\b/i;
   async function aprender(q, origen) {
-    if (!M.sample || !APR.test(q)) return;
+    if (!M.sample || !APR.test(q)) return null;
     var ap = Array.isArray((M.c || {}).aprendido) ? M.c.aprendido : [];
     try {
       var r = await M.sample('Eres el agente de aprendizaje de la marca ' + esc((M.c || {}).nombre) + '. Si el mensaje del cliente expresa una preferencia o corrección que debe valer para siempre, escríbela como una regla corta en tercera persona (máx. 15 palabras). Si es de una sola vez o ya la sabemos, responde NADA.\nYa sabemos:\n' +
         ap.slice(-40).map(function (x) { return '- ' + x.t; }).join('\n') + '\n\nMensaje: ' + q, { modelTier: 'quick', cache: false });
       var t = String(r.text || '').trim().replace(/^[-*•"\s]+|["\s]+$/g, '');
-      if (!t || /^nada\b/i.test(t) || t.length > 160) return;
+      if (!t || /^nada\b/i.test(t) || t.length > 160) return null;
       await updDoc(cp(), { aprendido: ap.concat([{ t: t, at: new Date().toISOString(), origen: origen || 'chat' }]).slice(-40) });
       try { window.dispatchEvent(new CustomEvent('co-learn', { detail: { text: t, from: origen || 'chat' } })); } catch (e) {}
-    } catch (e) {}
+      return t;
+    } catch (e) { return null; }
   }
   M.aprender = aprender;
 
   // ---------- Director (reemplaza las respuestas de la demo) ----------
   M.reply = function (comp, texto) {
     if (!M.ok) return false;
-    aprender(texto, 'chat');
     comp.setState({ dirTyping: true });
-    plan(texto).then(function (P) {
-      if (!P.plan.length) { comp.setState({ dirTyping: false }); comp.addMsg({ dir: true, text: P.respuesta || (P.error ? 'Se me cruzaron los cables 😅 Inténtalo otra vez.' : '¿Me cuentas un poco más?') }); return; }
+    Promise.all([aprender(texto, 'chat'), plan(texto)]).then(function (R) {
+      var regla = R[0], P = R[1];
+      if (!P.plan.length) {
+        comp.setState({ dirTyping: false });
+        // Si era una preferencia, el Director confirma lo que anotó en vez de pedir más detalles
+        if (regla) { comp.addMsg({ dir: true, text: 'Anotado ✍️ ' + regla.charAt(0).toUpperCase() + regla.slice(1).replace(/\.$/, '') + '. Así lo hará tu equipo desde ahora.' }); return; }
+        comp.addMsg({ dir: true, text: P.respuesta || (P.error ? 'Se me cruzaron los cables 😅 Inténtalo otra vez.' : '¿Me cuentas un poco más?') }); return;
+      }
+      if (regla) comp.addMsg({ dir: true, text: 'Anotado ✍️ ' + regla.replace(/\.$/, '') + '.' });
       comp.addMsg({ dir: true, text: P.aviso || 'Ya estoy en eso 👍' });
       if (comp.walk) comp.walk('director', P.plan[0].agente);
       return correr(comp, texto, P).finally(function () { comp.setState({ dirTyping: false }); });
@@ -154,7 +175,29 @@
       var chat = s.chat && s.chat.length === 1 && s.chat[0].dir ? [{ dir: true, text: 'Hola' + (primero ? ', ' + primero : '') + ' 👋 ¿Qué hacemos hoy?' }] : s.chat;
       return { chat: chat, marca: nombre };
     });
+    if (M.piezas) pintarPiezas(comp);
   }
+
+  // ---------- piezas ----------
+  var KINDP = { reel: 'reel', historia: 'reel', carrusel: 'carrusel', estatica: 'carrusel' };
+  function lineas(t) { return String(t || '').split(/\n/).map(function (x) { return x.replace(/^[\s\d.)\-•*#]+/, '').trim(); }).filter(Boolean); }
+  function pintarPiezas(comp) {
+    var P = M.piezas || []; if (!comp.setState) return;
+    var card = function (x) { return { id: x.n, pid: x.pid, title: x.titulo || 'Pieza nueva', kind: KINDP[x.formato] || 'reel', len: x.formato === 'reel' ? 'Guion' : '', texto: x.texto || '', nota: x.nota || '', real: true }; };
+    comp.setState({
+      aprobar: P.filter(function (x) { return x.aprobacion === 'pendiente'; }).map(card),
+      proceso: P.filter(function (x) { return x.aprobacion === 'cambios'; }).map(function (x) { var c = card(x); c.status = 'Haciendo tus cambios'; c.p = 15; c.note = x.nota || ''; return c; }),
+      listo: P.filter(function (x) { return x.aprobacion === 'aprobado'; }).map(function (x) { var c = card(x); c.estado = 'aprobada'; return c; }),
+      ideas: P.filter(function (x) { return x.aprobacion === 'aprobado' && (x.formato === 'reel' || x.formato === 'historia'); }).map(function (x) {
+        var c = card(x); return Object.assign(c, { col: x.grabado ? 'listo' : 'ideas', shares: '', acct: '', guion: lineas(x.texto).slice(0, 3), notes: Array.isArray(x.notas) ? x.notas : [] }); })
+    });
+  }
+  // La pantalla llama esto al Aprobar / Pedir cambios / Rechazar / Ya lo grabé (id = número de la tarjeta)
+  M.marcarPieza = function (id, cambios) {
+    var x = (M.piezas || []).filter(function (p) { return p.n === id; })[0]; if (!x) return false;
+    updDoc(cp() + '/piezas/' + x.pid, Object.assign({ actualizado: new Date().toISOString() }, cambios)).catch(function () {});
+    return true;
+  };
 
   async function init() {
     if (!CID || !window.claude || !window.claude.use) return;
@@ -171,6 +214,12 @@
       syncNets(M.c);
       M.comps.forEach(pintar);
       try { window.dispatchEvent(new CustomEvent('co-cliente')); } catch (e) {}
+    }, function () {});
+    // Piezas (Bandeja y Por hacer): las crea la cadena del Director; el cliente las aprueba aquí y la ronda las publica
+    db.collection(cp() + '/piezas').onSnapshot(function (snap) {
+      M.piezas = snap.docs.map(function (d, i) { var x = d.data() || {}; x.pid = d.id; x.n = 1000 + i; return x; })
+        .sort(function (a, b) { return String(b.creado || '').localeCompare(String(a.creado || '')); });
+      M.comps.forEach(pintarPiezas);
     }, function () {});
     // Lo que publica la oficina: métricas reales, actividad (avisos) y estado de los agentes
     db.collection(cp() + '/vivo').onSnapshot(function (snap) {

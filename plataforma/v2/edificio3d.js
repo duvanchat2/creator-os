@@ -66,6 +66,8 @@ class Base {
     r.setPixelRatio(Math.min(devicePixelRatio, 1.75));
     r.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none';
     el.appendChild(r.domElement);
+    // Si el navegador suelta la tarjeta gráfica (ventana minimizada, poca memoria), se pide volver a montar el edificio
+    r.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); try { window.dispatchEvent(new CustomEvent('co-3d-perdido')); } catch (x) {} });
     this.ov = document.createElement('div'); this.ov.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;font-family:"Plus Jakarta Sans",system-ui,sans-serif';
     el.appendChild(this.ov);
     this.scene = new THREE.Scene();

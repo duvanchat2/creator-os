@@ -39,9 +39,12 @@ No pidas ni muestres claves en el chat. Mide el tiempo de cada paso.
    lee y sigue `plugin/commands/respaldo.md` o `plugin/skills/ronda-oficina/SKILL.md`.
    Al final: permisos de la plataforma («Dar permiso»), instalarla como app (Compartir → **Install as app**, lo toca el cliente)
    y respaldos en Drive/OneDrive.
-7. **Ronda automática.** Crea la tarea programada cada 5 minutos con **la carpeta del cliente** como carpeta de trabajo
-   y sesión nueva en cada ejecución. Lánzala una vez y que el cliente apruebe cada permiso con **«Permitir siempre»**
-   dentro de esa ejecución. Espera la siguiente ronda y confirma que terminó sola.
+7. **Ronda automática.** Crea la tarea programada cada 30 minutos con **la carpeta del cliente** como carpeta de trabajo
+   y sesión nueva en cada ejecución. Ábrela, pulsa **«Run now»** y que el cliente apruebe **cada** permiso con
+   **«Permitir siempre»** dentro de esa ejecución (los aprobados en otro chat no le sirven). Pide `ArtifactData`,
+   `Artifact`, `Bash` y leer/escribir archivos. Espera la siguiente ronda y confirma en la lista de ejecuciones que
+   terminó sola («succeeded», en menos de 2 min) y que `vivo/resumen.at` es de este minuto. Si queda en
+   «needs_input», falta un permiso: ábrela, apruébalo con «Permitir siempre» y repite.
 8. **Prueba.** El cliente pide 3 ideas al Banco de ideas desde la plataforma; confirma que llegan.
 9. **Cierre.** Dale al cliente el link de su plataforma, qué hacer si la oficina aparece apagada (abrir la app de Claude)
    y el resumen de tiempos. Dile también: **«Si tienes una duda o algo falla, abre Claude Code en la carpeta

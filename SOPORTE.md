@@ -5,7 +5,7 @@ Para cada caso: **qué ve el cliente → qué revisar → cómo se arregla.**
 ## La oficina aparece apagada / los agentes no responden
 - **Revisar:** ¿la app de Claude está abierta y el PC prendido? ¿Existe la tarea programada de la ronda y está activa?
   ¿Cuándo fue la última ronda? (`vivo/resumen.at` en la base de datos de la plataforma).
-- **Arreglo:** abrir la app de Claude. Si la tarea no existe o está pausada, créala/actívala (cada 5 min, carpeta de
+- **Arreglo:** abrir la app de Claude. Si la tarea no existe o está pausada, créala/actívala (cada 30 min, carpeta de
   trabajo = la del cliente, sesión nueva en cada ejecución) y lánzala una vez.
 
 ## La ronda se queda trabada / «Tu oficina no está revisando»
@@ -14,8 +14,8 @@ Para cada caso: **qué ve el cliente → qué revisar → cómo se arregla.**
   ejecución** aprobar cada permiso con **«Permitir siempre»** (los permisos aprobados en otro chat no le sirven).
 
 ## Un pedido o cadena dice «en cola» y no avanza
-- Los pasos que necesitan el PC (por ejemplo, el Editor de video) esperan a la siguiente ronda (máx. 5 min).
-- Si pasan más de 15 min: ver «la ronda se queda trabada». Si un pedido lleva más de 30 min en «curso», márcalo como
+- Los pasos que necesitan el PC (por ejemplo, el Editor de video) esperan a la siguiente ronda (máx. 30 min).
+- Si pasan más de 45 min: ver «la ronda se queda trabada». Si un pedido lleva más de 60 min en «curso», márcalo como
   `error` con el motivo y pide al cliente que lo reenvíe.
 
 ## La campana dice «Hay una actualización»

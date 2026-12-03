@@ -409,7 +409,7 @@ class Component extends DCLogic {
     this.roEl = el; this.ro.observe(el);
     const w = el.clientWidth; if (w > 200 && Math.abs((this.state.bw || 0) - w) > 2) this.setState({ bw: w });
   }
-  state = { pieces: window.__coReal ? [] : initial(), view: 'semana', ws: monday(TODAY), ym: [2026, 10], nets: { ig: true, tt: true, yt: true, fb: true }, sel: null, capOpen: false, res: null, drag: null, lift: null, toast: null, okId: null, wk: 0, w: window.innerWidth, seen: {} };
+  state = { pieces: window.__coReal ? [] : initial(), view: 'semana', ws: monday(TODAY), ym: [TODAY.getFullYear(), TODAY.getMonth()], nets: { ig: true, tt: true, yt: true, fb: true }, sel: null, capOpen: false, res: null, drag: null, lift: null, toast: null, okId: null, wk: 0, w: window.innerWidth, seen: {} };
   rootRef = React.createRef(); areaRef = React.createRef();
   timers = []; later(fn, ms) { const t = setTimeout(fn, ms); this.timers.push(t); return t; }
   isM() { const dev = this.props.device ?? 'auto'; return dev === 'mobile' || (dev !== 'desktop' && this.state.w < 760); }

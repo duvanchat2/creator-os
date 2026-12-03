@@ -523,7 +523,7 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
               <button onClick="{{ cancelRec }}" aria-label="Cancelar grabación" style="width:36px; height:36px; flex:none; border:0; border-radius:50%; background:rgba(255,255,255,.08); color:#FFFFFF; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.16)" style-active="transform:scale(.94)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">delete</span></button>
             </div>
           </sc-if>
-          <button onClick="{{ mic }}" aria-label="{{ micLabel }}" style="width:44px; height:44px; flex:none; border:0; border-radius:50%; background:{{ micBg }}; color:{{ micFg }}; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">{{ micIcon }}</span></button>
+          <button onClick="{{ mic }}" aria-label="{{ micLabel }}" style="width:44px; height:44px; flex:none; border:0; border-radius:50%; background:{{ micBg }}; color:{{ micFg }}; cursor:pointer; display:{{ micDisp }}; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">{{ micIcon }}</span></button>
           <sc-if value="{{ d }}" hint-placeholder-val="{{ true }}">
             <button onClick="{{ sendBtn }}" aria-disabled="{{ sendDis }}" style="opacity:{{ sendOp }}; height:44px; flex:none; padding:0 20px; border:0; border-radius:20px; background:#FFFFFF; color:#000000; font-weight:700; font-size:16px; display:flex; align-items:center; gap:8px; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)" style-hover="background:#e6e6e6">Enviar<span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">send</span></button>
           </sc-if>
@@ -772,7 +772,9 @@ class Component extends DCLogic {
     this.onAgentChat = (e) => { const ch = this.state.agentChat; if (!ch) return; if (e.detail.action === 'go') { this.setState({ agentChat: null, agent: null }); this.goDept(ch.group); } else this.setState({ agentChat: null, agent: null }); }; window.addEventListener('co-agent-chat', this.onAgentChat);
     this.onAvN = () => { const st = window.__coAvisos; if (st && st.items !== this.state.avItems) this.setState({ avItems: st.items }); }; window.addEventListener('co-avisos', this.onAvN); this.onAvN();
     this.onGo = (e) => e.detail && e.detail.screen && this.go(e.detail.screen); window.addEventListener('co-go', this.onGo);
+    this.onAviso = (e) => e.detail && e.detail.texto && this.toast('info', '#F5A524', e.detail.texto); window.addEventListener('co-aviso', this.onAviso);
     this.sync3d();
+    this.on3dLost = () => { const re = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', re); this.el3d = null; this.sync3d(); }; document.addEventListener('visibilitychange', re); setTimeout(re, 300); }; window.addEventListener('co-3d-perdido', this.on3dLost);
     // El aviso de entrada espera a que termine la guía de primera visita
     this.entryDone = false;
     this.entryNotice = () => { if (this.entryDone || (window.__coMotor && window.__coMotor.cid)) return; this.entryDone = true; this.toast('usb_off', '#F5A524', 'Se desconectaron los discos, Mauricio', true); if (window.__coAvisos) window.__coAvisos.bump('d1', { unread: true, time: 'Ahora' }); };
@@ -826,7 +828,7 @@ class Component extends DCLogic {
   }
   approveUndo(id) {
     const snap = { aprobar: this.state.aprobar, listo: this.state.listo }, p = this.state.aprobar.find(x => x.id === id);
-    this.approve(id);
+    this.approve(id); if (p && p.real) return;
     this.toast('check_circle', '#3DD9A8', 'Aprobado · sale ' + D.cuandoSale(p.fechaHora) + ' en ' + D.RED[p.red].nombre, false, () => this.setState(snap)); // PROPUESTA: «Aprobado · sale <cuándo> en <Red>»
   }
   answer(qid, ans) {
@@ -848,9 +850,10 @@ class Component extends DCLogic {
     store.set(prev.filter(x => x.id !== qid));
     this.toast('check_circle', '#3DD9A8', 'Listo · ' + ans, false, () => store.set(prev));
   }
-  approve(id) { const p = this.state.aprobar.find(x => x.id === id); this.setState(s => { const it = s.aprobar.find(x => x.id === id); return { aprobar: s.aprobar.filter(x => x.id !== id), listo: [{ ...it, estado: 'aprobada', bloqueada: true, isNew: true }, ...s.listo] }; }); if (p) this.toast('check_circle', '#3DD9A8', 'Aprobado · sale ' + D.cuandoSale(p.fechaHora) + ' en ' + D.RED[p.red].nombre); }
+  approve(id) { const p = this.state.aprobar.find(x => x.id === id); if (p && p.real) { window.__coMotor.marcarPieza(id, { aprobacion: 'aprobado' }); this.toast('check_circle', '#3DD9A8', 'Aprobado · queda listo para programar'); return; } this.setState(s => { const it = s.aprobar.find(x => x.id === id); return { aprobar: s.aprobar.filter(x => x.id !== id), listo: [{ ...it, estado: 'aprobada', bloqueada: true, isNew: true }, ...s.listo] }; }); if (p) this.toast('check_circle', '#3DD9A8', 'Aprobado · sale ' + D.cuandoSale(p.fechaHora) + ' en ' + D.RED[p.red].nombre); }
   changes(id, note) {
     const it0 = this.state.aprobar.find(x => x.id === id); const clean = (note || '').trim();
+    if (it0 && it0.real) window.__coMotor.marcarPieza(id, { aprobacion: 'cambios', nota: clean });
     this.setState(s => { const it = s.aprobar.find(x => x.id === id); if (!it) return null; return { chgFor: null, chgDraft: '', aprobar: s.aprobar.filter(x => x.id !== id), proceso: [{ ...it, status: 'Haciendo tus cambios', p: 15, isNew: true, note: clean }, ...s.proceso] }; });
     this.toast('edit', '#FFFFFF', 'Listo, le paso tus cambios al equipo'); this.setFloor('produccion', true, 'Haciendo tus cambios'); this.walk('calidad', 'editor');
     // la nota también le enseña algo al agente de aprendizaje (sin otro aviso: el aviso es el de arriba)
@@ -858,8 +861,9 @@ class Component extends DCLogic {
   }
   openChanges(id) { this.setState({ chgFor: id, chgDraft: '' }); setTimeout(() => { const el = document.querySelector('[data-chg-input]'); if (el) el.focus(); }, 60); }
   sendChanges(id) { const v = (this.state.chgDraft || '').trim(); if (!v) { const el = document.querySelector('[data-chg-input]'); if (el) el.focus(); return; } this.changes(id, v); }
-  reject(id) { this.setState(s => ({ aprobar: s.aprobar.filter(x => x.id !== id) })); this.toast('close', '#F2545B', 'Descartado. No se publica'); }
+  reject(id) { const r0 = this.state.aprobar.find(x => x.id === id); if (r0 && r0.real) window.__coMotor.marcarPieza(id, { aprobacion: 'descartada' }); this.setState(s => ({ aprobar: s.aprobar.filter(x => x.id !== id) })); this.toast('close', '#F2545B', 'Descartado. No se publica'); }
   recorded(id) {
+    const g0 = this.state.ideas.find(x => x.id === id); if (g0 && g0.real) window.__coMotor.marcarPieza(id, { grabado: true });
     this.setState(s => ({ ideas: s.ideas.map(x => x.id === id ? { ...x, col: 'listo', isNew: true } : x) }));
     this.addMsg({ dir: true, text: '¡Bien! Mándame el video por aquí 📎' });
     setTimeout(() => this.inputRef.current && this.inputRef.current.focus(), 50);
@@ -1082,7 +1086,7 @@ class Component extends DCLogic {
       attach: () => { const el = this.fileRef.current; if (el) { el.value = ''; el.click(); } }, fileRef: this.fileRef,
       onFile: (e) => { const fl = [...(e.target.files || [])]; if (fl.length) this.send('📎 ' + fl.map(x => x.name).join(', ')); },
       camNav: { up: () => this.h3d && this.h3d.nav('up'), down: () => this.h3d && this.h3d.nav('down'), left: () => this.h3d && this.h3d.nav('left'), right: () => this.h3d && this.h3d.nav('right'), zin: () => this.h3d && this.h3d.nav('in'), zout: () => this.h3d && this.h3d.nav('out') },
-      mic: () => this.state.listening ? this.stopRec() : this.startRec(), cancelRec: () => this.stopRec(true),
+      micDisp: window.__coReal ? 'none' : 'flex', mic: () => this.state.listening ? this.stopRec() : this.startRec(), cancelRec: () => this.stopRec(true),
       hasRef: s.refId != null && !!s.ideas.find(x => x.id === s.refId), refV: (() => { const x = s.ideas.find(y => y.id === s.refId); if (!x) return {}; const tn = tone(x.id + 3), t = s.refT || 0, playing = !!s.refPlay, D = s.refDur || 15, mm = (v) => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
         return { ...tn, poster: `posters/demo-${[1, 6, 11, 16, 21, 26][x.id % 6]}.jpg`, title: x.title, acct: x.acct, shares: x.shares, caption: (x.guion[0] || '').replace(/^Gancho: /, '').replace(/[«»]/g, ''), guion: x.guion.map((g, i) => ({ n: i + 1, text: g })), scenes: (FULL_SCRIPT[x.id] || x.guion.map((g, i) => [`Paso ${i + 1}`, '', g])).map(([t, see, say]) => ({ t, see, say })), dur: ((FULL_SCRIPT[x.id] || []).slice(-1)[0] || [''])[0].split('–').pop() || '', canRecord: x.col !== 'listo',
           panelRef: this.refPanel, dir: d ? 'row' : 'column', h: d ? 'min(600px, calc(100vh - 160px))' : 'min(460px, 60vh)', infoW: d ? '400px' : '100%',
