@@ -13,6 +13,13 @@ export async function mount(el, opts) { await load(); return new Edificio(el, op
 export async function mountSheet(el, opts) { await load(); return new Hoja(el, opts); }
 
 const FH = 3.2;
+// Letrero de un piso sin trabajo. Cliente real: dice qué espera; demo: «Descansando»
+const libre = (k) => {
+  const M = window.__coMotor; if (!window.__coReal || !M) return 'Descansando';
+  if (k === 'direccion') return M.c && M.c.md ? 'Listo para ti' : 'Esperando tu marca';
+  if (k === 'redes') { const N = window.__coNets || {}; return Object.keys(N).some(r => N[r] && N[r].estado === 'conectada') ? 'Esperando encargo' : 'Conecta tus redes'; }
+  return 'Esperando encargo';
+};
 export const DEPTS = {
   direccion: { name: 'Dirección', color: '#E8B84A', group: 'direccion' },
   estrategia: { name: 'Estrategia', color: '#5B8CFF', group: 'estrategia' },
@@ -239,7 +246,7 @@ class Edificio extends Base {
   }
   info(ag) {
     const d = DEPTS[ag.a.dept], on = this.deptOn(ag.a);
-    return { id: ag.a.id, name: ag.a.name, dept: d.name, group: d.group, color: d.color, prop: ag.a.propName, task: ag.state === 'path' ? 'Llevando trabajo a otro piso' : on ? ag.a.task : 'Descansando', steps: ag.a.steps };
+    return { id: ag.a.id, name: ag.a.name, dept: d.name, group: d.group, color: d.color, prop: ag.a.propName, task: ag.state === 'path' ? 'Llevando trabajo a otro piso' : on ? ag.a.task : (window.__coReal ? 'Esperando encargo' : 'Descansando'), steps: ag.a.steps };
   }
   deptOn(a) { const f = (this.o.floors || []).find(x => x.k === DEPTS[a.dept].group); return f ? f.on : true; }
   pick(e) {
@@ -471,7 +478,7 @@ class Edificio extends Base {
       const f = on[k] || { on: true, name: k, b: '' }, b = this.bubbles[k];
       const nEl = b.querySelector('[data-n]'), tEl = b.querySelector('[data-t]');
       nEl.textContent = f.name || k; nEl.style.background = f.on ? (k === 'redes' ? '#E9457F' : DEPTS[k].color) : '#3A4252'; nEl.style.color = f.on ? '#0B0D12' : '#C9CFDA';
-      const txt = f.on ? (f.b || 'Trabajando') : 'Descansando'; this.changed = this.changed || {}; if (b._last !== undefined && b._last !== txt) this.changed[k] = performance.now(); b._last = txt;
+      const txt = f.on ? (f.b || 'Trabajando') : libre(k); this.changed = this.changed || {}; if (b._last !== undefined && b._last !== txt) this.changed[k] = performance.now(); b._last = txt;
       tEl.textContent = txt; tEl.style.color = f.on ? '#F4F1EA' : '#9AA3B2';
     });
   }
