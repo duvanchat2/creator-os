@@ -976,7 +976,7 @@ class Component extends DCLogic {
       { icon: 'pending_actions', color: '#F5A524', num: aprobarL.length, label: 'Por aprobar', short: 'Aprobar', go: 'bandeja', seg: 'aprobar' },
       { icon: 'videocam', color: accent, num: waiting, label: 'Por grabar', short: 'Grabar', tip: 'Videos por grabar · ver en Por hacer', go: 'porhacer' },
       { icon: 'autorenew', color: '#5EB8FF', num: procesoL.length, label: 'En proceso', short: 'Proceso', go: 'bandeja', seg: 'camino' },
-      { icon: 'calendar_month', color: '#FFFFFF', num: 9, label: 'Esta semana', short: 'Semana', go: 'calendario' }
+      { icon: 'calendar_month', color: '#FFFFFF', num: window.__coReal ? (s.listo || []).length + procesoL.length + aprobarL.length : 9, label: 'Esta semana', short: 'Semana', go: 'calendario' }
     ].map(c => ({ ...c, tip: c.tip || c.label, onClick: () => { if (c.seg) this.setState({ bSeg: c.seg, bPicked: true }); this.go(c.go); if (c.label === 'Esta semana') window.dispatchEvent(new CustomEvent('co-cal-today')); } }));
 
     const GRAIN = 'none';
