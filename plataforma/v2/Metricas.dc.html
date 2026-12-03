@@ -313,7 +313,7 @@ class Component extends DCLogic {
       anim: `${animN} .3s cubic-bezier(.2,.8,.2,1) ${i * 25}ms both`,
       cells: COLS.map(([k]) => ({ v: k === 'views' || k === 'reach' ? (x[k] >= 1000 ? (x[k] / 1000).toFixed(1).replace('.', ',') + ' k' : fmt(x[k])) : fmt(x[k]), fg: s.sort === k ? '#FFFFFF' : '#a6a6a6', w: s.sort === k ? 700 : 500 })) }));
     const cols = m ? 'repeat(2,minmax(0,1fr))' : bw >= 1100 ? 'repeat(6,minmax(0,1fr))' : bw >= 700 ? 'repeat(3,minmax(0,1fr))' : 'repeat(2,minmax(0,1fr))';
-    return { marcaTxt: (window.__coMotor && window.__coMotor.marca) || 'Dra. Laura', marcaIni: ((window.__coMotor && window.__coMotor.marca) || 'DL').replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().slice(0, 2).toUpperCase(),
+    return { marcaTxt: (window.__coMotor && window.__coMotor.marca) || (window.__coMotor && window.__coMotor.cid ? 'Tu marca' : 'Dra. Laura'), marcaIni: ((window.__coMotor && window.__coMotor.marca) || (window.__coMotor && window.__coMotor.cid ? 'TM' : 'DL')).replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().slice(0, 2).toUpperCase(),
       rootRef: this.rootRef, accent, noNets: false, hasNets: true, goRedes,
       handleLine: hOf(connected[0] || cur) + ' · ' + connected.map(k => NETS[k].name).join(' · '),
       lead1: `En los últimos 30 días ${N.name} sumó`, lead1b: fmt(D.gained), lead1c: 'seguidores nuevos, se fueron', lead1d: fmt(D.lost), lead1e: 'y el neto fue', lead1f: fmt(D.gained - D.lost),

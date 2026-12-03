@@ -273,7 +273,7 @@ class Component extends DCLogic {
       modalW: m ? 'min(100%, 360px)' : '400px'
     };
     const allOff = isVacio || (!isEstados && !lay && Object.keys(NETS).every(k => s.nets[k].st === 'off'));
-    return { marcaTxt: (window.__coMotor && window.__coMotor.marca) || 'Dra. Laura', marcaIni: ((window.__coMotor && window.__coMotor.marca) || 'DL').replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().slice(0, 2).toUpperCase(), accent, L, cards, showMain: !lay, showEmpty: allOff, showHead: !isEstados, hasFlow: flowCards.length > 0, flowCards, isFlujo };
+    return { marcaTxt: (window.__coMotor && window.__coMotor.marca) || (window.__coMotor && window.__coMotor.cid ? 'Tu marca' : 'Dra. Laura'), marcaIni: ((window.__coMotor && window.__coMotor.marca) || (window.__coMotor && window.__coMotor.cid ? 'TM' : 'DL')).replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().slice(0, 2).toUpperCase(), accent, L, cards, showMain: !lay, showEmpty: allOff, showHead: !isEstados, hasFlow: flowCards.length > 0, flowCards, isFlujo };
   }
 }
 </script>

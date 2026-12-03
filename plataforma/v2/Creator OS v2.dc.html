@@ -951,7 +951,7 @@ class Component extends DCLogic {
 
   renderVals() {
     const s = this.state, p = this.props;
-    const marca = s.marca || (window.__coMotor && window.__coMotor.marca) || 'Dra. Laura';
+    const marca = s.marca || (window.__coMotor && window.__coMotor.marca) || (window.__coMotor && window.__coMotor.cid ? 'Tu marca' : 'Dra. Laura');
     const dev = p.device ?? 'auto';
     const m = dev === 'mobile' || (dev !== 'desktop' && s.w < 760); const d = !m;
     const avInfo = (s.avItems || []).filter(x => x.type !== 'aprobar' && x.type !== 'decidir');

@@ -217,7 +217,7 @@ class Component extends DCLogic {
       };
     });
 
-    return { marcaTxt: (window.__coMotor && window.__coMotor.marca) || 'Dra. Laura', marcaIni: ((window.__coMotor && window.__coMotor.marca) || 'DL').replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().slice(0, 2).toUpperCase(),
+    return { marcaTxt: (window.__coMotor && window.__coMotor.marca) || (window.__coMotor && window.__coMotor.cid ? 'Tu marca' : 'Dra. Laura'), marcaIni: ((window.__coMotor && window.__coMotor.marca) || (window.__coMotor && window.__coMotor.cid ? 'TM' : 'DL')).replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().slice(0, 2).toUpperCase(),
       rootRef: this.rootRef, accent, tabs, summary, cards, empty: cards.length === 0,
       listLabel: s.filter === 'ganadores' ? 'Ganadores' : s.filter === 'nopegaron' ? 'No pegaron' : 'Todas', listColor: s.filter === 'ganadores' ? '#3DD9A8' : s.filter === 'nopegaron' ? '#FF8A90' : '#8a8a8a', count: cards.length,
       handleTxt, hasToast: !!s.toast, toast: s.toast, toastIcon: s.toastIcon || 'repeat',
