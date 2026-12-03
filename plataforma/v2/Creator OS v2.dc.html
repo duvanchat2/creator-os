@@ -754,7 +754,7 @@ class Component extends DCLogic {
     this.onFocusChat = (e) => { this.setState(e && e.detail && e.detail.text ? { chatOpen: true, draft: e.detail.text } : { chatOpen: true }); setTimeout(() => this.inputRef.current && this.inputRef.current.focus(), 30); };
     window.addEventListener('co-focus-chat', this.onFocusChat);
     let guideOn = false;
-    try { const g = this.props.guia; if (g !== false && g !== 'no' && g !== 'false' && !localStorage.getItem('co-guia-v1')) { this.setState({ guide: 1, screen: 'edificio' }); guideOn = true; } } catch (e) {}
+    try { const g = this.props.guia; if (g !== false && g !== 'no' && g !== 'false' && !localStorage.getItem('co-guia-v2')) { this.setState({ guide: 1, screen: 'edificio' }); guideOn = true; } } catch (e) {}
     this.onEsc = (e) => { if (e.key !== 'Escape' || e.defaultPrevented) return; const s = this.state; if (s.previewId || s.refId) return;
       if (s.chgFor) { this.setState({ chgFor: null }); return; }
       if (s.guide) this.endGuide(); else if (s.agentChat) this.setState({ agentChat: null }); else if (s.agent) this.setState({ agent: null }); else if (s.bellOpen || s.masOpen) this.setState({ bellOpen: false, masOpen: false }); else if (s.noteFor) this.setState({ noteFor: null }); else if (s.chatOpen) this.setState({ chatOpen: false }); };
@@ -778,7 +778,7 @@ class Component extends DCLogic {
     this.entryNotice = () => { if (this.entryDone || (window.__coMotor && window.__coMotor.cid)) return; this.entryDone = true; this.toast('usb_off', '#F5A524', 'Se desconectaron los discos, Mauricio', true); if (window.__coAvisos) window.__coAvisos.bump('d1', { unread: true, time: 'Ahora' }); };
     if (!guideOn) this.t1 = setTimeout(this.entryNotice, 1400);
   }
-  endGuide() { try { localStorage.setItem('co-guia-v1', '1'); } catch (e) {} this.setState({ guide: 0 }); if (!this.entryDone) { clearTimeout(this.t1); this.t1 = setTimeout(() => this.entryNotice && this.entryNotice(), 1000); } }
+  endGuide() { try { localStorage.setItem('co-guia-v2', '1'); } catch (e) {} this.setState({ guide: 0 }); if (!this.entryDone) { clearTimeout(this.t1); this.t1 = setTimeout(() => this.entryNotice && this.entryNotice(), 1000); } }
   componentWillUnmount() { clearTimeout(this.dirT); window.removeEventListener('co-ask-director', this.onAskDir); window.removeEventListener('keydown', this.onEsc);  if (this.h3d) this.h3d.destroy(); this.el3d = null; window.removeEventListener('co-focus-chat', this.onFocusChat); window.removeEventListener('co-go', this.onGo); this.stopRec && this.stopRec(true); clearInterval(this.refTimer); window.removeEventListener('co-inbox', this.onInbox); window.removeEventListener('co-preview', this.onPv); window.removeEventListener('co-agent-chat', this.onAgentChat); window.removeEventListener('co-avisos', this.onAvN); window.removeEventListener('resize', this.onR); clearTimeout(this.t1); clearTimeout(this.tt); cancelAnimationFrame(this.raf); (this.timers || []).forEach(clearTimeout); }
   componentDidUpdate() { [this.chatRef, this.askRef].forEach(r => { if (r.current) r.current.scrollTop = r.current.scrollHeight; }); this.sync3d(); }
   opts3d() {

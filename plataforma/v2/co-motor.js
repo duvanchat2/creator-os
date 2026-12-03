@@ -170,6 +170,7 @@
       M.marca = M.c.nombre || null; M.ok = true;
       syncNets(M.c);
       M.comps.forEach(pintar);
+      try { window.dispatchEvent(new CustomEvent('co-cliente')); } catch (e) {}
     }, function () {});
     // Lo que publica la oficina: métricas reales, actividad (avisos) y estado de los agentes
     db.collection(cp() + '/vivo').onSnapshot(function (snap) {

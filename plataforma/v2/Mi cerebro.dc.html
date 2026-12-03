@@ -345,7 +345,7 @@ const NODES0 = [
 // Cliente real: cada zona cuenta las casillas del cerebro (las que llena el MD al instalar) que tienen algo escrito
 const CAMPOS = { identidad: ['vende', 'avatar'], contenido: ['pilares', 'formatos', 'cta'], voz: ['tono', 'prohibido'], kit: ['c1', 'fuente', 'logo'], video: ['camara', 'lut', 'subs', 'musica'] };
 const lleno = (k) => { const cb = (window.__coMotor && window.__coMotor.c && window.__coMotor.c.cerebro) || {}; const v = String(cb[k] || '').trim(); return !!v && !/^#\s/.test(v); };
-const NODES = window.__coReal ? NODES0.map(n => CAMPOS[n.k] ? { ...n, total: CAMPOS[n.k].length, have: CAMPOS[n.k].filter(lleno).length } : n) : NODES0;
+const NODES_NOW = () => window.__coReal ? NODES0.map(n => CAMPOS[n.k] ? { ...n, total: CAMPOS[n.k].length, have: CAMPOS[n.k].filter(lleno).length } : n) : NODES0; // se calcula en cada pintada: el cerebro llega de la base después de cargar
 const LINKS = [['identidad', 'contenido'], ['contenido', 'aprendi'], ['aprendi', 'kit'], ['kit', 'video'], ['video', 'voz'], ['voz', 'identidad'], ['identidad', 'aprendi'], ['contenido', 'video'], ['aprendi', 'voz']];
 // Zona de cada regla por palabras clave (demo): música/video/subtítulo → video; color/logo/letra → kit; palabra/decir/tono → voz; el resto → contenido
 const zoneOf = (t) => { const x = String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); return /musica|video|subtitulo/.test(x) ? 'video' : /color|logo|letra/.test(x) ? 'kit' : /palabra|decir|tono/.test(x) ? 'voz' : 'contenido'; };
@@ -394,6 +394,9 @@ class Component extends DCLogic {
   timers = []; boxRef = React.createRef(); brainRef = React.createRef();
   later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
   componentDidMount() {
+    // Cliente real: cuando llega su ficha (cerebro del MD y lo aprendido), se vuelve a pintar
+    this.onCliente = () => { const M = window.__coMotor; if (!window.__coReal || !M || !M.c) return; this.setState({ learned: (M.c.aprendido || []).map((r, i) => ({ id: i + 1, z: r.zona || 'aprendi', t: r.t, d: 'Lo aprendí de ti' })) }); };
+    window.addEventListener('co-cliente', this.onCliente); this.onCliente();
     this.onR = () => this.setState({ w: window.innerWidth }); window.addEventListener('resize', this.onR);
     this.ro = new ResizeObserver(() => { const el = this.boxRef.current; if (!el) return; const w = el.clientWidth, hh = el.clientHeight; if (!this.state.box || Math.abs(this.state.box.w - w) > 1 || Math.abs(this.state.box.h - hh) > 1) this.setState({ box: { w, h: hh } }); });
     if (this.boxRef.current) this.ro.observe(this.boxRef.current);
@@ -440,7 +443,7 @@ class Component extends DCLogic {
       if (this.acc3d !== this.lastAcc) { this.lastAcc = this.acc3d; this.b3d.setAccent(this.acc3d); }
     }
   }
-  componentWillUnmount() { if (this.b3d) { this.b3d.destroy(); this.b3d = null; } this.el3d = null; this.ro && this.ro.disconnect(); window.removeEventListener('resize', this.onR); window.removeEventListener('co-learn', this.onLearn); window.removeEventListener('co-learn-resolve', this.onResolve); window.removeEventListener('co-avisos', this.onAv); window.removeEventListener('keydown', this.onEsc); clearTimeout(this.ut); this.timers.forEach(clearTimeout); clearInterval(this.iv); }
+  componentWillUnmount() { window.removeEventListener('co-cliente', this.onCliente); if (this.b3d) { this.b3d.destroy(); this.b3d = null; } this.el3d = null; this.ro && this.ro.disconnect(); window.removeEventListener('resize', this.onR); window.removeEventListener('co-learn', this.onLearn); window.removeEventListener('co-learn-resolve', this.onResolve); window.removeEventListener('co-avisos', this.onAv); window.removeEventListener('keydown', this.onEsc); clearTimeout(this.ut); this.timers.forEach(clearTimeout); clearInterval(this.iv); }
   focusSel(sel, ms) { this.later(() => { const el = document.querySelector(sel); if (el) el.focus(); }, ms || 50); }
   // Entrada de una regla nueva: la guarda, la deja pendiente o, si choca con otra, la manda a «Te preguntan»
   intake(text, manual, from) {
@@ -509,7 +512,7 @@ class Component extends DCLogic {
     const sel = s.sel ?? (frame === 'abierto' ? 'contenido' : frame === 'vacio' ? 'video' : (frame === 'vacio-aprendi' || frame === 'error-guardar' || frame === 'conflicto') ? 'aprendi' : null);
     const hover = s.hover ?? (frame === 'hover' ? 'voz' : null);
     const saved = s.learned.filter(x => !x.pending), count = saved.length;
-    const nodes0 = NODES.map(n => n.k === 'video' && videoEmpty ? { ...n, have: 0 } : n);
+    const nodes0 = NODES_NOW().map(n => n.k === 'video' && videoEmpty ? { ...n, have: 0 } : n);
     const known = nodes0.filter(n => !n.learned);
     const pct = Math.floor(known.reduce((a, n) => a + n.have, 0) / known.reduce((a, n) => a + n.total, 0) * 100);
     const byK = Object.fromEntries(nodes0.map(n => [n.k, n]));
