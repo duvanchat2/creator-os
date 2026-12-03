@@ -3,7 +3,7 @@
 (function () {
   if (window.__coMotor) return;
   var meta = document.querySelector('meta[name="creator-os:cid"]');
-  var CID = (meta && meta.content) || '';
+  var CID = (meta && meta.content) || ''; if (CID === 'demo') CID = ''; // «demo» es la plantilla sin cliente
   var REDES = ['instagram', 'facebook', 'tiktok', 'youtube'];
   var FUENTE = { instagram: 'api', facebook: 'api', tiktok: 'navegador', youtube: 'navegador' };
   var LEGACY = { conectada: 'ok', sesion_caida: 'warn' };
@@ -144,7 +144,7 @@
 
   // ---------- Director (reemplaza las respuestas de la demo) ----------
   M.reply = function (comp, texto) {
-    if (!M.ok) return false;
+    if (!M.ok) { if (!CID) return false; comp.addMsg({ dir: true, text: 'Me estoy conectando a tu oficina. Escríbeme otra vez en unos segundos 🙏' }); return true; }
     comp.setState({ dirTyping: true });
     Promise.all([aprender(texto, 'chat'), plan(texto)]).then(function (R) {
       var regla = R[0], P = R[1];
@@ -179,6 +179,7 @@
   }
 
   // ---------- piezas ----------
+  function numId(s) { var h = 5381; s = String(s); for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return 1000 + (h % 1e9); }
   var KINDP = { reel: 'reel', historia: 'reel', carrusel: 'carrusel', estatica: 'carrusel' };
   function lineas(t) { return String(t || '').split(/\n/).map(function (x) { return x.replace(/^[\s\d.)\-•*#]+/, '').trim(); }).filter(Boolean); }
   function pintarPiezas(comp) {
@@ -187,16 +188,32 @@
     comp.setState({
       aprobar: P.filter(function (x) { return x.aprobacion === 'pendiente'; }).map(card),
       proceso: P.filter(function (x) { return x.aprobacion === 'cambios'; }).map(function (x) { var c = card(x); c.status = 'Haciendo tus cambios'; c.p = 15; c.note = x.nota || ''; return c; }),
-      listo: P.filter(function (x) { return x.aprobacion === 'aprobado'; }).map(function (x) { var c = card(x); c.estado = 'aprobada'; return c; }),
+      listo: P.filter(function (x) { return x.aprobacion === 'aprobado'; }).map(function (x) { var c = card(x); c.estado = x.estado || 'aprobada'; c.url = x.permalink || null; return c; }),
       ideas: P.filter(function (x) { return x.aprobacion === 'aprobado' && (x.formato === 'reel' || x.formato === 'historia'); }).map(function (x) {
-        var c = card(x); return Object.assign(c, { col: x.grabado ? 'listo' : 'ideas', shares: '', acct: '', guion: lineas(x.texto).slice(0, 3), notes: Array.isArray(x.notas) ? x.notas : [] }); })
+        var c = card(x); return Object.assign(c, { col: x.grabado ? 'listo' : 'ideas', shares: '', acct: '', guion: lineas(x.texto), notes: Array.isArray(x.notas) ? x.notas : [] }); })
     });
   }
+  // Pedir cambios: el agente que hizo la pieza la rehace con la nota y vuelve a la Bandeja
+  var AUTOR = { reel: 'guion', historia: 'historias', carrusel: 'carruseles', estatica: 'diseno' };
+  M.rehacer = async function (id, nota) {
+    var x = (M.piezas || []).filter(function (p) { return p.n === id; })[0]; if (!x) throw new Error('pieza no encontrada');
+    await M.marcarPieza(id, { aprobacion: 'cambios', nota: nota || '' });
+    var a = agente(AUTOR[x.formato]) || agente('guion');
+    if (!a || !M.sample || oficina(a)) return; // sin IA en el navegador: queda en «cambios» para la ronda
+    try {
+      var r = await M.sample(prompt(a, 'Rehaz esta pieza aplicando la nota del cliente. Devuelve solo la pieza nueva.\nNota del cliente: ' + (nota || 'mejórala') + '\n\nPieza actual:\n' + (x.texto || '')), { modelTier: 'quick', cache: false });
+      var t = String(r.text || '').slice(0, 20000);
+      if (t) await M.marcarPieza(id, { texto: t, titulo: titulo(t, x.titulo), aprobacion: 'pendiente', version: (x.version || 1) + 1 });
+    } catch (e) {}
+  };
   // La pantalla llama esto al Aprobar / Pedir cambios / Rechazar / Ya lo grabé (id = número de la tarjeta)
   M.marcarPieza = function (id, cambios) {
-    var x = (M.piezas || []).filter(function (p) { return p.n === id; })[0]; if (!x) return false;
-    updDoc(cp() + '/piezas/' + x.pid, Object.assign({ actualizado: new Date().toISOString() }, cambios)).catch(function () {});
-    return true;
+    var x = (M.piezas || []).filter(function (p) { return p.n === id; })[0];
+    if (!x) return Promise.reject(new Error('pieza no encontrada'));
+    return updDoc(cp() + '/piezas/' + x.pid, Object.assign({ actualizado: new Date().toISOString() }, cambios)).catch(function (e) {
+      try { window.dispatchEvent(new CustomEvent('co-aviso', { detail: { texto: 'No se pudo guardar. Revisa tu conexión e inténtalo otra vez.' } })); } catch (z) {}
+      throw e;
+    });
   };
 
   async function init() {
@@ -217,7 +234,7 @@
     }, function () {});
     // Piezas (Bandeja y Por hacer): las crea la cadena del Director; el cliente las aprueba aquí y la ronda las publica
     db.collection(cp() + '/piezas').onSnapshot(function (snap) {
-      M.piezas = snap.docs.map(function (d, i) { var x = d.data() || {}; x.pid = d.id; x.n = 1000 + i; return x; })
+      M.piezas = snap.docs.map(function (d, i) { var x = d.data() || {}; x.pid = d.id; x.n = numId(d.id); return x; })
         .sort(function (a, b) { return String(b.creado || '').localeCompare(String(a.creado || '')); });
       M.comps.forEach(pintarPiezas);
     }, function () {});

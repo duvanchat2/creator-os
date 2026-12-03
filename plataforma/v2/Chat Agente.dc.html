@@ -256,7 +256,9 @@ class Component extends DCLogic {
     this.setState(st => ({ plan: [...st.plan, { text: 'Tu pedido: ' + req, think: 'Lo hago como me pediste.', st: st.plan.some(x => x.st === 'now') ? 'todo' : 'now', t: '', fresh: true, mine: true }] }));
     this.say(`Anotado. Lo agregué al final de mi lista: «${req}».`, 'Miro si tu pedido cambia lo que ya hice. Lo agrego al final para no romper lo que va.');
   }
-  send(t) { t = (t || '').trim(); if (!t) return; this.stick = true; this.push({ role: 'user', text: t }); this.setState({ draft: '' }); setTimeout(() => this.reply(t), 350); }
+  send(t) { t = (t || '').trim(); if (!t) return; this.stick = true; this.push({ role: 'user', text: t }); this.setState({ draft: '' });
+    // Cliente real: el trabajo lo organiza el Director (nada de pasos simulados aquí)
+    if (window.__coReal) { setTimeout(() => this.push({ role: 'agent', text: 'Se lo paso a tu Director para que organice al equipo 👍 Sigue la respuesta en su chat.' }), 300); try { window.dispatchEvent(new CustomEvent('co-ask-director', { detail: { text: t } })); } catch (e) {} return; } setTimeout(() => this.reply(t), 350); }
   renderVals() {
     const p = this.props, s = this.state, compact = !!p.compact, color = p.color || '#FFFFFF';
     const doneN = s.plan.filter(x => x.st === 'done').length, totalN = s.plan.length, allDone = doneN === totalN;

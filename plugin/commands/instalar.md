@@ -32,7 +32,8 @@ La oficina solo funciona si estas tres cosas ya están. Revísalas en este orden
 ## Parte 2. Instalar la oficina (solo con todo en ✅)
 
 4. **Publicar la plataforma** desde la cuenta del cliente, con la herramienta Artifact:
-   - archivo: `plataforma/creator-os.html` del repo, con `<meta name="creator-os:cid" content="<id>">` cambiado al id del cliente;
+   - es la **v2** (carpeta `plataforma/v2/`): cópiala completa a una carpeta temporal y en `Creator OS v2.dc.html` cambia `<meta name="creator-os:cid" content="demo">` por el id del cliente (con «demo» la página muestra la demo, no al cliente);
+   - `file_path` = `Creator OS v2.dc.html` y `files` = cada archivo de la carpeta con la **misma ruta relativa** (`*.dc.html`, `*.js`, `posters/*`), igual que en `/creator-os:actualizar`. No publiques `plataforma/creator-os.html` (es la v1);
    - título: `Plataforma Creator OS · <nombre>`;
    - permisos: `db`, `sample` y `assets`.
 

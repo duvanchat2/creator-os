@@ -850,10 +850,10 @@ class Component extends DCLogic {
     store.set(prev.filter(x => x.id !== qid));
     this.toast('check_circle', '#3DD9A8', 'Listo · ' + ans, false, () => store.set(prev));
   }
-  approve(id) { const p = this.state.aprobar.find(x => x.id === id); if (p && p.real) { window.__coMotor.marcarPieza(id, { aprobacion: 'aprobado' }); this.toast('check_circle', '#3DD9A8', 'Aprobado · queda listo para programar'); return; } this.setState(s => { const it = s.aprobar.find(x => x.id === id); return { aprobar: s.aprobar.filter(x => x.id !== id), listo: [{ ...it, estado: 'aprobada', bloqueada: true, isNew: true }, ...s.listo] }; }); if (p) this.toast('check_circle', '#3DD9A8', 'Aprobado · sale ' + D.cuandoSale(p.fechaHora) + ' en ' + D.RED[p.red].nombre); }
+  approve(id) { const p = this.state.aprobar.find(x => x.id === id); if (p && p.real) { window.__coMotor.marcarPieza(id, { aprobacion: 'aprobado' }).then(() => this.toast('check_circle', '#3DD9A8', 'Aprobado · queda listo para programar')).catch(() => {}); return; } this.setState(s => { const it = s.aprobar.find(x => x.id === id); return { aprobar: s.aprobar.filter(x => x.id !== id), listo: [{ ...it, estado: 'aprobada', bloqueada: true, isNew: true }, ...s.listo] }; }); if (p) this.toast('check_circle', '#3DD9A8', 'Aprobado · sale ' + D.cuandoSale(p.fechaHora) + ' en ' + D.RED[p.red].nombre); }
   changes(id, note) {
     const it0 = this.state.aprobar.find(x => x.id === id); const clean = (note || '').trim();
-    if (it0 && it0.real) window.__coMotor.marcarPieza(id, { aprobacion: 'cambios', nota: clean });
+    if (it0 && it0.real) { this.setState({ chgFor: null, chgDraft: '' }); window.__coMotor.rehacer(id, clean).catch(() => {}); this.toast('edit', '#FFFFFF', 'Listo, le paso tus cambios al equipo'); if (clean) this.learned(clean.charAt(0).toUpperCase() + clean.slice(1), true, 'Al pedir cambios en "' + it0.title + '"'); return; }
     this.setState(s => { const it = s.aprobar.find(x => x.id === id); if (!it) return null; return { chgFor: null, chgDraft: '', aprobar: s.aprobar.filter(x => x.id !== id), proceso: [{ ...it, status: 'Haciendo tus cambios', p: 15, isNew: true, note: clean }, ...s.proceso] }; });
     this.toast('edit', '#FFFFFF', 'Listo, le paso tus cambios al equipo'); this.setFloor('produccion', true, 'Haciendo tus cambios'); this.walk('calidad', 'editor');
     // la nota también le enseña algo al agente de aprendizaje (sin otro aviso: el aviso es el de arriba)
@@ -861,9 +861,9 @@ class Component extends DCLogic {
   }
   openChanges(id) { this.setState({ chgFor: id, chgDraft: '' }); setTimeout(() => { const el = document.querySelector('[data-chg-input]'); if (el) el.focus(); }, 60); }
   sendChanges(id) { const v = (this.state.chgDraft || '').trim(); if (!v) { const el = document.querySelector('[data-chg-input]'); if (el) el.focus(); return; } this.changes(id, v); }
-  reject(id) { const r0 = this.state.aprobar.find(x => x.id === id); if (r0 && r0.real) window.__coMotor.marcarPieza(id, { aprobacion: 'descartada' }); this.setState(s => ({ aprobar: s.aprobar.filter(x => x.id !== id) })); this.toast('close', '#F2545B', 'Descartado. No se publica'); }
+  reject(id) { const r0 = this.state.aprobar.find(x => x.id === id); if (r0 && r0.real) { window.__coMotor.marcarPieza(id, { aprobacion: 'descartada' }).then(() => this.toast('close', '#F2545B', 'Descartado. No se publica')).catch(() => {}); return; } this.setState(s => ({ aprobar: s.aprobar.filter(x => x.id !== id) })); this.toast('close', '#F2545B', 'Descartado. No se publica'); }
   recorded(id) {
-    const g0 = this.state.ideas.find(x => x.id === id); if (g0 && g0.real) window.__coMotor.marcarPieza(id, { grabado: true });
+    const g0 = this.state.ideas.find(x => x.id === id); if (g0 && g0.real) window.__coMotor.marcarPieza(id, { grabado: true }).catch(() => {});
     this.setState(s => ({ ideas: s.ideas.map(x => x.id === id ? { ...x, col: 'listo', isNew: true } : x) }));
     this.addMsg({ dir: true, text: '¡Bien! Mándame el video por aquí 📎' });
     setTimeout(() => this.inputRef.current && this.inputRef.current.focus(), 50);
@@ -980,7 +980,7 @@ class Component extends DCLogic {
       { icon: 'pending_actions', color: '#F5A524', num: aprobarL.length, label: 'Por aprobar', short: 'Aprobar', go: 'bandeja', seg: 'aprobar' },
       { icon: 'videocam', color: accent, num: waiting, label: 'Por grabar', short: 'Grabar', tip: 'Videos por grabar · ver en Por hacer', go: 'porhacer' },
       { icon: 'autorenew', color: '#5EB8FF', num: procesoL.length, label: 'En proceso', short: 'Proceso', go: 'bandeja', seg: 'camino' },
-      { icon: 'calendar_month', color: '#FFFFFF', num: window.__coReal ? (s.listo || []).length + procesoL.length + aprobarL.length : 9, label: 'Esta semana', short: 'Semana', go: 'calendario' }
+      { icon: 'calendar_month', color: '#FFFFFF', num: window.__coReal ? (s.listo || []).length + procesoL.length + aprobarL.length : 9, label: window.__coReal ? 'En marcha' : 'Esta semana', short: window.__coReal ? 'En marcha' : 'Semana', go: 'calendario' }
     ].map(c => ({ ...c, tip: c.tip || c.label, onClick: () => { if (c.seg) this.setState({ bSeg: c.seg, bPicked: true }); this.go(c.go); if (c.label === 'Esta semana') window.dispatchEvent(new CustomEvent('co-cal-today')); } }));
 
     const GRAIN = 'none';
@@ -1084,7 +1084,7 @@ class Component extends DCLogic {
       inputRef: this.inputRef, draft: s.draft, onDraft: (e) => this.setState({ draft: e.target.value }),
       onKey: (e) => { if (e.key === 'Enter') this.send(); }, sendOp: s.draft.trim() || s.listening ? 1 : .5, sendDis: s.draft.trim() || s.listening ? 'false' : 'true', sendBtn: () => { if (!this.state.draft.trim() && !this.state.listening) { this.inputRef.current && this.inputRef.current.focus(); return; } this.send(); },
       attach: () => { const el = this.fileRef.current; if (el) { el.value = ''; el.click(); } }, fileRef: this.fileRef,
-      onFile: (e) => { const fl = [...(e.target.files || [])]; if (fl.length) this.send('📎 ' + fl.map(x => x.name).join(', ')); },
+      onFile: (e) => { const fl = [...(e.target.files || [])]; if (!fl.length) return; if (window.__coReal) { this.addMsg({ dir: true, text: 'Todavía no puedo recibir archivos por aquí 🙏 Guárdalo en la carpeta de tu marca en el PC y dime su nombre: tu oficina lo toma desde ahí.' }); return; } this.send('📎 ' + fl.map(x => x.name).join(', ')); },
       camNav: { up: () => this.h3d && this.h3d.nav('up'), down: () => this.h3d && this.h3d.nav('down'), left: () => this.h3d && this.h3d.nav('left'), right: () => this.h3d && this.h3d.nav('right'), zin: () => this.h3d && this.h3d.nav('in'), zout: () => this.h3d && this.h3d.nav('out') },
       micDisp: window.__coReal ? 'none' : 'flex', mic: () => this.state.listening ? this.stopRec() : this.startRec(), cancelRec: () => this.stopRec(true),
       hasRef: s.refId != null && !!s.ideas.find(x => x.id === s.refId), refV: (() => { const x = s.ideas.find(y => y.id === s.refId); if (!x) return {}; const tn = tone(x.id + 3), t = s.refT || 0, playing = !!s.refPlay, D = s.refDur || 15, mm = (v) => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
