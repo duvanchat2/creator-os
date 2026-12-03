@@ -435,8 +435,8 @@ class Edificio extends Base {
     if (this.signAcc === acc) return; this.signAcc = acc;
     const t = this.tex(1024, 320, (x, w, h) => {
       x.textAlign = 'center';
-      x.font = '170px "DM Serif Display", serif'; x.lineWidth = 14; x.strokeStyle = 'rgba(40,28,8,.9)'; x.strokeText('Dra. Laura', w / 2, 190); x.fillStyle = acc; x.fillText('Dra. Laura', w / 2, 190);
-      x.font = '700 54px "Plus Jakarta Sans", sans-serif'; x.fillStyle = '#ffffff'; x.lineWidth = 8; x.strokeText('S O N R I S A S', w / 2, 278); x.fillText('S O N R I S A S', w / 2, 278);
+      x.font = '170px "DM Serif Display", serif'; x.lineWidth = 14; x.strokeStyle = 'rgba(40,28,8,.9)'; const _M = (window.__coMotor && window.__coMotor.marca) || 'Dra. Laura', _S = window.__coMotor && window.__coMotor.ok ? 'K & C O' : 'S O N R I S A S'; x.strokeText(_M, w / 2, 190); x.fillStyle = acc; x.fillText(_M, w / 2, 190);
+      x.font = '700 54px "Plus Jakarta Sans", sans-serif'; x.fillStyle = '#ffffff'; x.lineWidth = 8; x.strokeText(_S, w / 2, 278); x.fillText(_S, w / 2, 278);
     });
     if (this.signMesh) { this.signMesh.material.map.dispose(); this.signMesh.material.map = t; this.signMesh.material.needsUpdate = true; }
     else { this.signMesh = new T.Mesh(new T.PlaneGeometry(14, 4.4), new T.MeshBasicMaterial({ map: t, transparent: true })); this.signMesh.position.set(0, this.roofY + 3.9, -4.1); this.scene.add(this.signMesh); }

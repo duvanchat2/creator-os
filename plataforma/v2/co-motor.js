@@ -149,6 +149,7 @@
   function pintar(comp) {
     var c = M.c || {}; var nombre = String(c.nombre || '').trim();
     var primero = nombre.replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').split(/\s+/)[0] || '';
+    if (!comp.__coLimpio) { comp.__coLimpio = true; comp.setState(function (s) { var f = {}; Object.keys(s.floors || {}).forEach(function (k) { f[k] = { on: false, b: '' }; }); return { aprobar: [], proceso: [], listo: [], ideas: [], avisos: [], floors: f }; }); }
     comp.setState(function (s) {
       var chat = s.chat && s.chat.length === 1 && s.chat[0].dir ? [{ dir: true, text: 'Hola' + (primero ? ', ' + primero : '') + ' 👋 ¿Qué hacemos hoy?' }] : s.chat;
       return { chat: chat, marca: nombre };
