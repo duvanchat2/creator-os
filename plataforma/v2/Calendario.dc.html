@@ -628,7 +628,7 @@ class Component extends DCLogic {
         closable: !opts.static, hasCaption: !!opts.caption, caption: opts.caption || '',
         resOpen: !!s.res && !opts.static, resBorder: s.res && !opts.static ? accent : '#232A38',
         onApprove: () => this.approve(x.id), onRes: () => this.setState(st => ({ res: st.res ? null : { day: null, h: null } })),
-        onChanges: () => { this.setState({ sel: null, res: null }); this.toast('movie', '#F5A524', 'Tu equipo ya está en eso 🎬'); },
+        onChanges: () => { this.setState({ sel: null, res: null }); if (x.real) { window.dispatchEvent(new CustomEvent('co-ask-director', { detail: { text: 'Quiero cambios en «' + x.title + '»; ayúdame a precisarlos.' } })); return; } this.toast('movie', '#F5A524', 'Tu equipo ya está en eso 🎬'); },
         onRemove: () => { if (x.real) { window.dispatchEvent(new CustomEvent('co-ask-director', { detail: { text: 'Quita «' + x.title + '» del calendario' } })); this.setState({ sel: null }); return; } this.setState(st => ({ sel: null, res: null, pieces: st.pieces.filter(y => y.id !== x.id) })); this.toast('delete', '#F2795B', 'Quitado del calendario'); }
       });
     };
@@ -672,7 +672,7 @@ class Component extends DCLogic {
       hasPanel, hasDayList, day: dayPanel || {}, details, closePanel: () => this.setState({ sel: null, res: null }),
       toggleCap: () => this.setState(x => ({ capOpen: !x.capOpen })),
       resDays, resTimes, resLabel,
-      applyRes: () => { const r = this.state.res; if (!r || r.day == null || r.h == null || !selPiece) return; this.moveTo(selPiece.id, addD(new Date(2026, 10, 26), r.day), r.h); },
+      applyRes: () => { const r = this.state.res; if (!r || r.day == null || r.h == null || !selPiece) return; this.moveTo(selPiece.id, addD(new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate()), r.day), r.h); },
       askDirector: () => window.dispatchEvent(new CustomEvent('co-focus-chat', { detail: { text: 'Arma mi calendario del mes' } })),
       hasToast: !!s.toast, toast: s.toast ? { ...s.toast, bg: `color-mix(in oklch, ${s.toast.color} 18%, transparent)`, hasAct: !!s.toast.act, actLabel: s.toast.act ? s.toast.act.label : '', onAct: s.toast.act ? s.toast.act.fn : null } : {}
     };

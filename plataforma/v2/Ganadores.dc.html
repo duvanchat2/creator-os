@@ -141,7 +141,7 @@ const P = [
   { t: 'tweet', title: 'Estática 71 · Horario de diciembre', lines: ['En diciembre atendemos de lunes a sábado.', 'Agenda con tiempo.'], why: 'Es un aviso: sirve, pero no se comparte.', replica: '', n: 76, saves: 1, shares: 0, date: '16 de nov · 9:00 am', win: false }
 ];
 const MULT = { instagram: 1, tiktok: 6.4, youtube: .9, facebook: .45 };
-const fmt = (n) => Math.round(n).toLocaleString('es-CO');
+const fmt = (n) => typeof n === 'number' && isFinite(n) ? Math.round(n).toLocaleString('es-CO') : '—';
 
 const STN = (v) => (v && typeof v === 'object' ? v.st : v); // __coNets: texto antiguo (ok/warn/off) o el objeto con estado y st
 class Component extends DCLogic {
@@ -174,8 +174,8 @@ class Component extends DCLogic {
       ...connected.map(x => ({ label: NETS[x].name, logo: LOGO[x], logoFill: x === 'youtube' ? '#FF0000' : '#FFFFFF', icon: NETS[x].icon, brand: NETS[x].brand, ring: NETS[x].ring, on: x === cur, dash: 'transparent', bg: x === cur ? '#FFFFFF' : 'transparent', fg: x === cur ? '#000000' : '#a6a6a6', onClick: () => this.setState(st => ({ net: x, open: null, wk: st.wk + 1 })) })),
       ...Object.keys(NETS).filter(x => !connected.includes(x)).map(x => ({ label: 'Conectar ' + NETS[x].name, logo: LOGO[x], logoFill: '#8a8a8a', icon: 'add', brand: '#1F1F1F', ring: 'none', on: false, dash: '#2E3647', bg: 'transparent', fg: '#8a8a8a', onClick: goRedes }))];
     // Cliente real: las publicaciones medidas por la oficina (vivo/metricas[red].publicaciones con evaluacion.estado); las pendientes no cuentan
-    const RP = window.__coReal ? (((window.__coMotor && window.__coMotor.metricas && window.__coMotor.metricas[cur]) || {}).publicaciones || []).filter(x => x && x.evaluacion && (x.evaluacion.estado === 'ganador' || x.evaluacion.estado === 'no_ganador')).map(x => { const m = x.metricas || {}, d = x.publicado_en ? new Date(x.publicado_en) : null, nn = (v) => typeof v === 'number' && isFinite(v) ? v : 0;
-      return { t: 'text', title: String(x.titulo || 'Publicación'), slide: String(x.titulo || ''), lines: [String(x.titulo || '')], why: String((x.evaluacion && x.evaluacion.motivo) || ''), replica: String((x.evaluacion && x.evaluacion.replica) || ''), n: nn(m.likes), saves: nn(m.guardados), shares: nn(m.compartidos), date: d ? d.toLocaleDateString('es', { day: 'numeric', month: 'short' }) : '', win: x.evaluacion.estado === 'ganador', url: x.permalink || null, real: true }; }) : null;
+    const RP = window.__coReal ? (((window.__coMotor && window.__coMotor.metricas && window.__coMotor.metricas[cur]) || {}).publicaciones || []).filter(x => x && x.evaluacion && (x.evaluacion.estado === 'ganador' || x.evaluacion.estado === 'no_ganador')).map(x => { const m = x.metricas || {}, d = x.publicado_en ? new Date(x.publicado_en) : null, nn = (v) => typeof v === 'number' && isFinite(v) ? v : null;
+      return { t: 'text', title: String(x.titulo || 'Publicación'), slide: String(x.titulo || ''), lines: [String(x.titulo || '')], why: String((x.evaluacion && x.evaluacion.motivo) || ''), replica: String((x.evaluacion && x.evaluacion.replica) || ''), n: nn(cur === 'tiktok' || cur === 'youtube' ? m.vistas : m.likes), views: nn(m.vistas), saves: nn(m.guardados), shares: nn(m.compartidos), date: d ? d.toLocaleDateString('es', { day: 'numeric', month: 'short' }) : '', win: x.evaluacion.estado === 'ganador', url: x.permalink || null, real: true }; }) : null;
     const all = (RP || P).map((x, i) => ({ ...x, i, val: RP ? x.n : Math.round(x.n * k) }));
     const wins = all.filter(x => x.win), loses = all.filter(x => !x.win);
     const setF = (f) => () => this.setState(st => ({ filter: f, open: null, wk: st.wk + 1 }));
@@ -210,12 +210,12 @@ class Component extends DCLogic {
         border: open ? accent : '#232A38',
         whyLabel: x.win ? 'Por qué pegó:' : 'Por qué no pegó:', why: x.why,
         hasReplica: !!x.replica, replica: 'Replicar: ' + x.replica,
-        facts: [{ n: fmt(x.saves * k), l: 'guardados' }, { n: fmt(x.shares * k), l: 'compartidos' }, { n: fmt(x.val * 9.2), l: 'vistas' }],
-        canReplicate: x.win, repText: rep ? 'Ya está en Por hacer' : 'Hacer uno parecido', repIcon: rep ? 'check' : 'repeat', repBg: rep ? '#3DD9A8' : accent,
+        facts: [{ n: fmt(x.real ? x.saves : x.saves * k), l: 'guardados' }, { n: fmt(x.real ? x.shares : x.shares * k), l: 'compartidos' }, { n: fmt(x.real ? x.views : x.val * 9.2), l: 'vistas' }],
+        canReplicate: x.win, repText: rep ? (x.real ? 'Pedido al Director' : 'Ya está en Por hacer') : 'Hacer uno parecido', repIcon: rep ? 'check' : 'repeat', repBg: rep ? '#3DD9A8' : accent,
         anim: `${animN} 220ms cubic-bezier(.2,.8,.2,1) ${Math.min(col * 40, 200)}ms both`,
         onOpen: () => this.setState(st => ({ open: st.open === x.i ? null : x.i })), detText: open ? 'Ocultar detalles' : 'Ver detalles', detIcon: open ? 'expand_less' : 'expand_more',
         poster: window.__coReal ? (x.preview || '') : `posters/demo-${[1, 6, 11, 16, 21, 26][x.i % 6]}.jpg`,
-        onSocial: () => { this.setState({ toast: 'En tu plataforma, esto abre tu publicación en ' + NETS[cur].name, toastIcon: 'open_in_new' }); clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: null }), 3000); },
+        onSocial: () => { if (x.real) { try { const u = new URL(x.url); if (u.protocol === 'https:' && !u.username && !u.password) { window.open(u.href, '_blank', 'noopener,noreferrer'); return; } } catch (_) {} } this.setState({ toast: x.real ? 'Esta publicación todavía no tiene un enlace válido.' : 'En tu plataforma, esto abre tu publicación en ' + NETS[cur].name, toastIcon: 'open_in_new' }); clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: null }), 3000); },
         onReplicate: () => { if (x.real) { window.dispatchEvent(new CustomEvent('co-ask-director', { detail: { text: 'Haz una pieza parecida a mi ganadora «' + x.title + '»' + (x.replica ? ': ' + x.replica : '') } })); this.setState(st => ({ replicated: { ...st.replicated, [x.i]: true } })); return; } if (rep) { window.dispatchEvent(new CustomEvent('co-go', { detail: { screen: 'porhacer' } })); return; } this.setState(st => ({ replicated: { ...st.replicated, [x.i]: true }, toast: 'Le pedí al equipo uno parecido · va a Por hacer', toastIcon: 'repeat' })); clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: null }), 3000); }
       };
     });

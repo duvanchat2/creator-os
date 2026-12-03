@@ -781,7 +781,7 @@ class Component extends DCLogic {
     if (!guideOn) this.t1 = setTimeout(this.entryNotice, 1400);
   }
   endGuide() { try { localStorage.setItem('co-guia-v2', '1'); } catch (e) {} this.setState({ guide: 0 }); if (!this.entryDone) { clearTimeout(this.t1); this.t1 = setTimeout(() => this.entryNotice && this.entryNotice(), 1000); } }
-  componentWillUnmount() { clearTimeout(this.dirT); window.removeEventListener('co-ask-director', this.onAskDir); window.removeEventListener('keydown', this.onEsc);  if (this.h3d) this.h3d.destroy(); this.el3d = null; window.removeEventListener('co-focus-chat', this.onFocusChat); window.removeEventListener('co-go', this.onGo); this.stopRec && this.stopRec(true); clearInterval(this.refTimer); window.removeEventListener('co-inbox', this.onInbox); window.removeEventListener('co-preview', this.onPv); window.removeEventListener('co-agent-chat', this.onAgentChat); window.removeEventListener('co-avisos', this.onAvN); window.removeEventListener('resize', this.onR); clearTimeout(this.t1); clearTimeout(this.tt); cancelAnimationFrame(this.raf); (this.timers || []).forEach(clearTimeout); }
+  componentWillUnmount() { clearTimeout(this.dirT); window.removeEventListener('co-aviso', this.onAviso); window.removeEventListener('co-3d-perdido', this.on3dLost); window.removeEventListener('co-ask-director', this.onAskDir); window.removeEventListener('keydown', this.onEsc);  if (this.h3d) this.h3d.destroy(); this.el3d = null; window.removeEventListener('co-focus-chat', this.onFocusChat); window.removeEventListener('co-go', this.onGo); this.stopRec && this.stopRec(true); clearInterval(this.refTimer); window.removeEventListener('co-inbox', this.onInbox); window.removeEventListener('co-preview', this.onPv); window.removeEventListener('co-agent-chat', this.onAgentChat); window.removeEventListener('co-avisos', this.onAvN); window.removeEventListener('resize', this.onR); clearTimeout(this.t1); clearTimeout(this.tt); cancelAnimationFrame(this.raf); (this.timers || []).forEach(clearTimeout); }
   componentDidUpdate() { [this.chatRef, this.askRef].forEach(r => { if (r.current) r.current.scrollTop = r.current.scrollHeight; }); this.sync3d(); }
   opts3d() {
     const p = this.props, s = this.state;
@@ -863,7 +863,11 @@ class Component extends DCLogic {
   sendChanges(id) { const v = (this.state.chgDraft || '').trim(); if (!v) { const el = document.querySelector('[data-chg-input]'); if (el) el.focus(); return; } this.changes(id, v); }
   reject(id) { const r0 = this.state.aprobar.find(x => x.id === id); if (r0 && r0.real) { window.__coMotor.marcarPieza(id, { aprobacion: 'descartada' }).then(() => this.toast('close', '#F2545B', 'Descartado. No se publica')).catch(() => {}); return; } this.setState(s => ({ aprobar: s.aprobar.filter(x => x.id !== id) })); this.toast('close', '#F2545B', 'Descartado. No se publica'); }
   recorded(id) {
-    const g0 = this.state.ideas.find(x => x.id === id); if (g0 && g0.real) window.__coMotor.marcarPieza(id, { grabado: true }).catch(() => {});
+    const g0 = this.state.ideas.find(x => x.id === id);
+    if (g0 && g0.real) { // espera a que quede guardado; el snapshot mueve la tarjeta
+      window.__coMotor.marcarPieza(id, { grabado: true }).then(() => this.addMsg({ dir: true, text: 'Grabación marcada. Deja el video en CONTENIDO/Crudos para que tu equipo lo edite.' })).catch(() => {});
+      return;
+    }
     this.setState(s => ({ ideas: s.ideas.map(x => x.id === id ? { ...x, col: 'listo', isNew: true } : x) }));
     this.addMsg({ dir: true, text: '¡Bien! Mándame el video por aquí 📎' });
     setTimeout(() => this.inputRef.current && this.inputRef.current.focus(), 50);
@@ -998,7 +1002,7 @@ class Component extends DCLogic {
     const bShow = { aprobar: bCur === 'aprobar', proceso: bCur === 'camino', listo: bCur === 'camino' };
 
     const firstRec = (ideasL.find(y => y.col !== 'listo') || {}).id;
-    const mkIdea = (x) => ({ ...x, ...tone(x.id + 3), recBg: x.id === firstRec ? accent : 'transparent', recFg: x.id === firstRec ? '#000000' : '#FFFFFF', recBorder: x.id === firstRec ? '0' : '1px solid #2E3647', anim: anim(x), guion: x.guion.map((t, i) => ({ n: i + 1, text: t })), notes: x.notes.map(t => ({ text: t })), noteOpen: s.noteFor === x.id, canRecord: x.col !== 'listo', isRec: x.col === 'grabando', isDone: x.col === 'listo', onRecorded: () => this.recorded(x.id), thumbSrc: `posters/demo-${[1, 6, 11, 16, 21, 26][x.id % 6]}.jpg`, onRef: () => this.openRef(x.id), onScript: () => this.openRef(x.id, true), onNote: () => { this.setState({ noteFor: x.id, noteDraft: '' }); setTimeout(() => this.noteRef.current && this.noteRef.current.focus(), 30); } });
+    const mkIdea = (x) => ({ ...x, ...tone(x.id + 3), recBg: x.id === firstRec ? accent : 'transparent', recFg: x.id === firstRec ? '#000000' : '#FFFFFF', recBorder: x.id === firstRec ? '0' : '1px solid #2E3647', anim: anim(x), guion: x.guion.map((t, i) => ({ n: i + 1, text: t })), notes: x.notes.map(t => ({ text: t })), noteOpen: s.noteFor === x.id, canRecord: x.col !== 'listo', isRec: x.col === 'grabando', isDone: x.col === 'listo', onRecorded: () => this.recorded(x.id), thumbSrc: x.real ? '' : `posters/demo-${[1, 6, 11, 16, 21, 26][x.id % 6]}.jpg`, onRef: () => this.openRef(x.id), onScript: () => this.openRef(x.id, true), onNote: () => { this.setState({ noteFor: x.id, noteDraft: '' }); setTimeout(() => this.noteRef.current && this.noteRef.current.focus(), 30); } });
     const PC = [['ideas', 'Ideas', 'lightbulb', accent, 'Todavía no hay ideas', true], ['grabando', 'Grabando', 'videocam', '#F5A524', 'Nada grabándose ahora', false], ['listo', 'Listo', 'check_circle', '#3DD9A8', 'Aquí llega lo que grabes', false]];
     const pCols = PC.filter(([k]) => d || s.pTab === k).map(([k, label, icon, color, emptyText, emptyBtn]) => {
       const items = ideasL.filter(x => x.col === k).map(mkIdea);

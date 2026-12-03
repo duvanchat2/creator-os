@@ -17,8 +17,10 @@
   var nid = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); };
   var esc = function (s) { return String(s == null ? '' : s); };
 
-  function wto(p, ms) { return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej({ code: 'timeout' }); }, ms || 20000); })]); }
+  function wto(p, ms) { var tm; return Promise.race([p, new Promise(function (_, rej) { tm = setTimeout(function () { rej({ code: 'timeout' }); }, ms || 20000); })]).finally(function () { clearTimeout(tm); }); }
   function ia(pr) { return wto(M.sample(pr, { modelTier: 'quick', cache: false }), 90000); } // la IA no deja el chat colgado
+  // id del documento sin importar cómo lo entregue el runtime (id, ref.id, ruta completa o dentro de los datos)
+  function docId(d, x) { var v = (d && (d.id || (d.ref && d.ref.id) || d.path || (d.ref && d.ref.path))) || (x && x.id) || ''; return String(v).split('/').pop(); }
   function setDoc(p, d) { return wto(M.db.doc(p).set(d)); }
   function updDoc(p, d) { return wto(M.db.doc(p).update(d)); }
 
@@ -29,6 +31,8 @@
     REDES.forEach(function (r) {
       var x = R[r] || {}; var est = x.estado || 'sin_conectar';
       if (est === 'pedida') est = 'conectando';
+      // «Conectando…» viejo (más de 15 min) o de Meta sin enlace activo: se muestra como sin conectar
+      if (est === 'conectando') { var viejo = x.at && (Date.now() - Date.parse(x.at)) > 15 * 60000; var sinMeta = (r === 'instagram' || r === 'facebook') && !(c && c.meta_conectar && enlaceMeta(c.meta_conectar)); if (viejo || sinMeta) est = 'sin_conectar'; }
       nets[r] = Object.assign({}, nets[r] || {}, {
         estado: est, st: LEGACY[est] || 'off', handle: x.cuenta || (est === 'conectada' ? (c.handle || null) : null),
         metricasAt: x.metricasAt || (c.metricas_al && c.metricas_al[r]) || null, fuente: x.fuente || FUENTE[r]
@@ -50,6 +54,10 @@
       return Promise.resolve();
     }
     var X = Object.assign({}, c.redes || {}); X[red] = Object.assign({}, X[red] || {}, { estado: 'conectando', at: new Date().toISOString(), fuente: FUENTE[red] });
+    return updDoc(cp(), { redes: X });
+  };
+  M.cancelarConexion = function (red) {
+    var c = M.c || {}; var X = Object.assign({}, c.redes || {}); X[red] = Object.assign({}, X[red] || {}, { estado: 'sin_conectar', at: new Date().toISOString() });
     return updDoc(cp(), { redes: X });
   };
   M.desconectar = function (red) {
@@ -112,7 +120,7 @@
       if (i === seq.length - 1) {
         // Antes del resumen: si un agente de contenido entregó algo, se guarda como pieza por aprobar (Bandeja)
         var creada = false;
-        if (cont) { try { var partes = trozos(cont.res); for (var pi = 0; pi < partes.length; pi++) { await setDoc(cp() + '/piezas/' + nid(), { titulo: titulo(partes[pi], q), formato: cont.formato, etapa: 'guion', texto: partes[pi], aprobacion: 'pendiente', origen: 'director', pedido: cont.id, creado: new Date().toISOString() }); } creada = true; } catch (e) { console.warn('[creator-os] no se pudo crear la pieza', e); } }
+        if (cont) { try { var partes = trozos(cont.res); for (var pi = 0; pi < partes.length; pi++) { var npid = nid(); await setDoc(cp() + '/piezas/' + npid, { id: npid, titulo: titulo(partes[pi], q), formato: cont.formato, etapa: 'guion', texto: partes[pi], aprobacion: 'pendiente', origen: 'director', pedido: cont.id, creado: new Date().toISOString() }); } creada = true; } catch (e) { console.warn('[creator-os] no se pudo crear la pieza', e); } }
         ins[i] = 'Cuéntale al cliente en 2 o 3 frases cortas, sin asteriscos ni listas, qué hizo el equipo y qué sigue.' + (creada ? ' Dile que lo dejaste en su Bandeja para que lo apruebe.' : ' No digas que hay algo en la Bandeja.');
       }
       var txt = i === 0 ? ('Tu parte: ' + ins[0] + '\n\nPedido del cliente: ' + q) :
@@ -120,7 +128,7 @@
       var id = nid(); var rest = seq.slice(i + 1), restIns = ins.slice(i + 1);
       if (oficina(a) || !M.sample) {
         await setDoc(cp() + '/pedidos/' + id, { agente: a.id, texto: txt, pedido: txt, resumen: txt.slice(0, 140), estado: 'nuevo', destino: 'oficina', cadena: rest, instrucciones: restIns, origen: prevId, creado: new Date().toISOString() });
-        comp.addMsg({ dir: true, text: a.n + ' lo hace en tu oficina. Te aviso cuando esté 👍' });
+        decir(comp, { dir: true, text: a.n + ' lo hace en tu oficina. Te aviso cuando esté 👍' });
         M.activos = {}; pintarPisos();
         return;
       }
@@ -129,14 +137,14 @@
       M.activos = {}; M.activos[a.id] = a.id === 'director' ? 'Preparando tu respuesta' : 'Trabajando en tu pedido'; pintarPisos();
       var r;
       try { r = await ia(prompt(a, txt)); }
-      catch (e) { M.activos = {}; pintarPisos(); await updDoc(cp() + '/pedidos/' + id, { estado: 'error', respuesta: 'La IA no respondió.' }).catch(function () {}); comp.addMsg({ dir: true, text: 'Se me cruzaron los cables 😅 Inténtalo otra vez.' }); return; }
+      catch (e) { M.activos = {}; pintarPisos(); await updDoc(cp() + '/pedidos/' + id, { estado: 'error', respuesta: 'La IA no respondió.' }).catch(function () {}); decir(comp, { dir: true, text: 'Se me cruzaron los cables 😅 Inténtalo otra vez.' }); return; }
       var res = String(r.text || '').slice(0, 20000);
       await updDoc(cp() + '/pedidos/' + id, { estado: 'hecho', respuesta: res, resumen: res.slice(0, 140) });
       prevId = id; prevRes = res; prevName = a.n;
       if (FORMATO[a.id]) cont = { id: id, res: res, formato: FORMATO[a.id] };
     }
     M.activos = {}; pintarPisos();
-    comp.addMsg({ dir: true, text: prevRes.replace(/[*#_`]+/g, '').trim() || 'Listo 👍' });
+    decir(comp, { dir: true, text: prevRes.replace(/[*#_`]+/g, '').trim() || 'Listo 👍' });
   }
 
   // ---------- aprendizaje ----------
@@ -145,38 +153,43 @@
     if (!M.sample || !APR.test(q)) return null;
     var ap = Array.isArray((M.c || {}).aprendido) ? M.c.aprendido : [];
     try {
-      var r = await ia('Eres el agente de aprendizaje de la marca ' + esc((M.c || {}).nombre) + '. Si el mensaje del cliente expresa una preferencia o corrección que debe valer para siempre, escríbela como una regla corta en tercera persona (máx. 15 palabras). Si es de una sola vez o ya la sabemos, responde NADA.\nYa sabemos:\n' +
+      var r = await ia('Eres el agente de aprendizaje de la marca ' + esc((M.c || {}).nombre) + '. Si el mensaje del cliente expresa una preferencia o corrección que debe valer para siempre, escríbela como una regla corta en tercera persona (máx. 15 palabras). Si es de una sola vez, responde NADA. Si ya la sabemos, responde YA: y la regla que ya teníamos.\nYa sabemos:\n' +
         ap.slice(-40).map(function (x) { return '- ' + x.t; }).join('\n') + '\n\nMensaje: ' + q);
       var t = String(r.text || '').trim().replace(/^[-*•"\s]+|["\s]+$/g, '');
-      if (!t || /^nada\b/i.test(t) || t.length > 160) return null;
+      if (!t || /^nada\b/i.test(t) || t.length > 200) return null;
+      if (/^ya\s*:/i.test(t)) return { ya: true, t: t.replace(/^ya\s*:\s*/i, '') };
       await updDoc(cp(), { aprendido: ap.concat([{ t: t, at: new Date().toISOString(), origen: origen || 'chat' }]).slice(-40) });
       try { window.dispatchEvent(new CustomEvent('co-learn', { detail: { text: t, from: origen || 'chat' } })); } catch (e) {}
-      return t;
+      return { t: t };
     } catch (e) { return null; }
   }
   M.aprender = aprender;
+  function decir(comp, m) { if (m && m.text && sinEmojis()) m.text = quitaEmojis(m.text); comp.addMsg(m); }
+  function sinEmojis() { return ((M.c || {}).aprendido || []).some(function (x) { return /emoji/i.test(String(x.t || '')) && /\b(no|sin|nunca|evita)/i.test(String(x.t || '')); }); }
+  function quitaEmojis(t) { return String(t).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]\uFE0F?/gu, '').replace(/[ \t]{2,}/g, ' ').trim(); }
   M.olvidarRegla = function (t) { var ap = ((M.c || {}).aprendido || []).filter(function (x) { return x.t !== t; }); return updDoc(cp(), { aprendido: ap }); };
   M.editarRegla = function (viejo, nuevo) { var ap = ((M.c || {}).aprendido || []).map(function (x) { return x.t === viejo ? Object.assign({}, x, { t: nuevo, editado: new Date().toISOString() }) : x; }); return updDoc(cp(), { aprendido: ap }); };
 
   // ---------- Director (reemplaza las respuestas de la demo) ----------
   M.reply = function (comp, texto) {
-    if (!M.ok) { if (!CID) return false; comp.addMsg({ dir: true, text: 'Me estoy conectando a tu oficina. Escríbeme otra vez en unos segundos 🙏' }); return true; }
+    var say = function (m) { decir(comp, m); };
+    if (!M.ok) { if (!CID) return false; say({ dir: true, text: 'Me estoy conectando a tu oficina. Escríbeme otra vez en unos segundos 🙏' }); return true; }
     comp.setState({ dirTyping: true });
     Promise.all([aprender(texto, 'chat'), plan(texto)]).then(function (R) {
       var regla = R[0], P = R[1];
       if (!P.plan.length) {
         comp.setState({ dirTyping: false });
         // Si era una preferencia, el Director confirma lo que anotó en vez de pedir más detalles
-        if (regla) { comp.addMsg({ dir: true, text: 'Anotado ✍️ ' + regla.charAt(0).toUpperCase() + regla.slice(1).replace(/\.$/, '') + '. Así lo hará tu equipo desde ahora.' }); return; }
-        comp.addMsg({ dir: true, text: P.respuesta || (P.error ? 'Se me cruzaron los cables 😅 Inténtalo otra vez.' : '¿Me cuentas un poco más?') }); return;
+        if (regla) { var rt = regla.t.charAt(0).toUpperCase() + regla.t.slice(1).replace(/\.$/, ''); say({ dir: true, text: regla.ya ? 'Eso ya lo tengo anotado ✍️ ' + rt + '. Tu equipo lo sigue cumpliendo.' : 'Anotado ✍️ ' + rt + '. Así lo hará tu equipo desde ahora.' }); return; }
+        say({ dir: true, text: P.respuesta || (P.error ? 'Se me cruzaron los cables 😅 Inténtalo otra vez.' : '¿Me cuentas un poco más?') }); return;
       }
-      if (regla) comp.addMsg({ dir: true, text: 'Anotado ✍️ ' + regla.replace(/\.$/, '') + '.' });
-      comp.addMsg({ dir: true, text: P.aviso || 'Ya estoy en eso 👍' });
+      if (regla && !regla.ya) say({ dir: true, text: 'Anotado ✍️ ' + regla.t.replace(/\.$/, '') + '.' });
+      say({ dir: true, text: P.aviso || 'Ya estoy en eso 👍' });
       if (comp.walk) comp.walk('director', P.plan[0].agente);
       return correr(comp, texto, P);
     }).catch(function () {
       M.activos = {}; pintarPisos();
-      comp.addMsg({ dir: true, text: 'Algo falló en el camino 😅 Revisa la Bandeja antes de repetirlo.' });
+      say({ dir: true, text: 'Algo falló en el camino 😅 Revisa la Bandeja antes de repetirlo.' });
     }).finally(function () { comp.setState({ dirTyping: false }); });
     return true;
   };
@@ -184,7 +197,7 @@
   // ---------- conectar la pantalla ----------
   M.attach = function (comp) {
     M.comps.push(comp);
-    if (M.c) pintar(comp);
+    if (CID || M.c) pintar(comp);
   };
   function pintar(comp) {
     var c = M.c || {}; var nombre = String(c.nombre || '').trim();
@@ -236,15 +249,26 @@
       var r = await ia(prompt(a, 'Rehaz esta pieza aplicando la nota del cliente. Devuelve solo la pieza nueva.\nNota del cliente: ' + (nota || 'mejórala') + '\n\nPieza actual:\n' + (x.texto || '')));
       var t = String(r.text || '').slice(0, 20000);
       if (t) await M.marcarPieza(id, { texto: t, titulo: titulo(t, x.titulo), aprobacion: 'pendiente', version: (x.version || 1) + 1 });
-    } catch (e) {}
+    } catch (e) {
+      try { window.dispatchEvent(new CustomEvent('co-aviso', { detail: { texto: 'No pude rehacer la pieza. Tu pedido de cambios sigue guardado para que la oficina lo retome.' } })); } catch (z) {}
+      throw e;
+    }
   };
   // La pantalla llama esto al Aprobar / Pedir cambios / Rechazar / Ya lo grabé (id = número de la tarjeta)
   M.marcarPieza = function (id, cambios) {
     var x = (M.piezas || []).filter(function (p) { return p.n === Number(id) || p.pid === id; })[0];
-    if (!x) { try { window.dispatchEvent(new CustomEvent('co-aviso', { detail: { texto: 'No encontré esa pieza. Recarga la página e inténtalo otra vez.' } })); } catch (z) {} return Promise.reject(new Error('pieza no encontrada')); }
-    return updDoc(cp() + '/piezas/' + x.pid, Object.assign({ actualizado: new Date().toISOString() }, cambios)).catch(function (e) {
-      try { window.dispatchEvent(new CustomEvent('co-aviso', { detail: { texto: 'No se pudo guardar. Revisa tu conexión e inténtalo otra vez.' } })); } catch (z) {}
-      throw e;
+    var aviso = function (t) { try { window.dispatchEvent(new CustomEvent('co-aviso', { detail: { texto: t } })); } catch (z) {} };
+    if (!x || !x.pid) { aviso('No encontré esa pieza. Recarga la página e inténtalo otra vez.'); return Promise.reject(new Error('pieza no encontrada')); }
+    var ruta = cp() + '/piezas/' + x.pid, nuevo = Object.assign({ actualizado: new Date().toISOString() }, cambios);
+    return updDoc(ruta, nuevo).catch(function (e1) {
+      // Si «update» no se deja, reescribe la pieza completa con los cambios
+      var full = Object.assign({}, x, nuevo, { id: x.pid }); delete full.pid; delete full.n;
+      return setDoc(ruta, full).catch(function (e2) {
+        var det = (e2 && (e2.code || e2.message)) || (e1 && (e1.code || e1.message)) || 'sin detalle';
+        console.warn('[creator-os] no se pudo guardar la pieza', ruta, e1, e2);
+        aviso('No se pudo guardar (' + String(det).slice(0, 80) + '). Inténtalo otra vez.');
+        throw e2;
+      });
     });
   };
 
@@ -256,7 +280,7 @@
     M.db = db;
     try { M.sample = await window.claude.use('sample'); } catch (e) { M.sample = null; }
     db.collection('clientes').onSnapshot(function (snap) {
-      var d = snap.docs.filter(function (x) { return x.id === CID; })[0];
+      var d = snap.docs.filter(function (x) { return docId(x) === CID; })[0];
       if (!d) return;
       M.c = Object.assign({ id: CID }, d.data());
       M.marca = M.c.nombre || null; M.ok = true;
@@ -266,13 +290,13 @@
     }, function () {});
     // Piezas (Bandeja y Por hacer): las crea la cadena del Director; el cliente las aprueba aquí y la ronda las publica
     db.collection(cp() + '/piezas').onSnapshot(function (snap) {
-      M.piezas = snap.docs.map(function (d, i) { var x = d.data() || {}; x.pid = d.id; x.n = numId(d.id); return x; })
+      M.piezas = snap.docs.map(function (d, i) { var x = d.data() || {}; x.pid = docId(d, x); x.n = numId(x.pid || (x.creado + '|' + x.titulo)); return x; })
         .sort(function (a, b) { return String(b.creado || '').localeCompare(String(a.creado || '')); });
       M.comps.forEach(pintarPiezas);
     }, function () {});
     // Lo que publica la oficina: métricas reales, actividad (avisos) y estado de los agentes
     db.collection(cp() + '/vivo').onSnapshot(function (snap) {
-      var V = {}; snap.docs.forEach(function (d) { V[d.id] = d.data(); }); M.vivo = V;
+      var V = {}; snap.docs.forEach(function (d) { var x = d.data() || {}; V[docId(d, x)] = x; }); M.vivo = V;
       var met = V.metricas || {};
       ['instagram', 'facebook'].forEach(function (r) {
         var m = met[r]; var n = window.__coNets && window.__coNets[r];

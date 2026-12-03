@@ -208,7 +208,7 @@ class Component extends DCLogic {
       if (lost) this.focusSel('[data-off="' + k + '"]');
     }, 1200);
   }
-  cancelConnect(k) { this.setState(s => ({ flow: s.flow && s.flow.k === k ? null : s.flow, nets: { ...s.nets, [k]: { st: 'off', handle: null } } })); this.focusSel('[data-main="' + k + '"]'); }
+  cancelConnect(k) { const MM = window.__coMotor; if (MM && MM.ok && MM.cancelarConexion) MM.cancelarConexion(k).catch(() => {}); this.setState(s => ({ flow: s.flow && s.flow.k === k ? null : s.flow, nets: { ...s.nets, [k]: { st: 'off', handle: null } } })); this.focusSel('[data-main="' + k + '"]'); }
   askOff(k) { this.setState({ conf: k }); this.focusSel('[data-cancel="' + k + '"]'); }
   cancelOff(k) { this.setState({ conf: null }); this.focusSel('[data-off="' + k + '"]'); }
   doOff(k) { if (window.__coMotor && window.__coMotor.ok) window.__coMotor.desconectar(k).catch(() => {}); this.setState(s => ({ conf: null, nets: { ...s.nets, [k]: { st: 'off', handle: null, metricasAt: null, fuente: null } } })); this.focusSel('[data-main="' + k + '"]'); }
