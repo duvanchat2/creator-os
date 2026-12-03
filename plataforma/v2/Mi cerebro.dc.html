@@ -37,7 +37,7 @@ input::placeholder{color:#8a8a8a;opacity:1}
         <span style="font-size:16px; color:#8a8a8a; font-weight:600">completo</span>
       </div>
       <button onClick="{{ openCore }}" style="display:flex; align-items:center; gap:8px; height:44px; padding:0 16px; border:0; border-radius:999px; background:rgba(61,217,168,.14); color:#3DD9A8; font-weight:700; font-size:14px; white-space:nowrap; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(61,217,168,.22)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">
-        <span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">auto_awesome</span><span>Aprendió {{ count }} cosas de ti</span>
+        <span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">auto_awesome</span><span>Aprendió {{ count }} {{ cosasTxt }} de ti</span>
       </button>
     </div>
   </sc-if>
@@ -342,7 +342,10 @@ const NODES0 = [
   { k: 'video', name: 'Video', icon: 'movie', x: 490, y: 420, have: 3, total: 4, sub: 'Cámara, color, subtítulos y música' },
   { k: 'voz', name: 'Voz', icon: 'record_voice_over', x: 290, y: 372, have: 2, total: 2, sub: 'Cómo hablas y qué nunca dices' }
 ];
-const NODES = window.__coReal ? NODES0.map(n => n.total ? { ...n, have: n.total } : n) : NODES0;
+// Cliente real: cada zona cuenta las casillas del cerebro (las que llena el MD al instalar) que tienen algo escrito
+const CAMPOS = { identidad: ['vende', 'avatar'], contenido: ['pilares', 'formatos', 'cta'], voz: ['tono', 'prohibido'], kit: ['c1', 'fuente', 'logo'], video: ['camara', 'lut', 'subs', 'musica'] };
+const lleno = (k) => { const cb = (window.__coMotor && window.__coMotor.c && window.__coMotor.c.cerebro) || {}; const v = String(cb[k] || '').trim(); return !!v && !/^#\s/.test(v); };
+const NODES = window.__coReal ? NODES0.map(n => CAMPOS[n.k] ? { ...n, total: CAMPOS[n.k].length, have: CAMPOS[n.k].filter(lleno).length } : n) : NODES0;
 const LINKS = [['identidad', 'contenido'], ['contenido', 'aprendi'], ['aprendi', 'kit'], ['kit', 'video'], ['video', 'voz'], ['voz', 'identidad'], ['identidad', 'aprendi'], ['contenido', 'video'], ['aprendi', 'voz']];
 // Zona de cada regla por palabras clave (demo): música/video/subtítulo → video; color/logo/letra → kit; palabra/decir/tono → voz; el resto → contenido
 const zoneOf = (t) => { const x = String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); return /musica|video|subtitulo/.test(x) ? 'video' : /color|logo|letra/.test(x) ? 'kit' : /palabra|decir|tono/.test(x) ? 'voz' : 'contenido'; };
@@ -589,7 +592,7 @@ class Component extends DCLogic {
 
 
     return {
-      boxRef: this.boxRef, brainRef: this.brainRef, accent, L, pct, count, notCapas: !capas, panels, nodes, synapses, pulses: !s.reduce && (frame === 'live' || frame === 'aprendi' || frame === 'capas'),
+      boxRef: this.boxRef, brainRef: this.brainRef, accent, L, pct, count, cosasTxt: String(count) === '1' ? 'cosa' : 'cosas', notCapas: !capas, panels, nodes, synapses, pulses: !s.reduce && (frame === 'live' || frame === 'aprendi' || frame === 'capas'),
       ringDash: `${pct} 100`, spark, hasToast: !!s.undo, toast: s.undo ? (s.undo.kind === 'learn' ? 'Aprendí: ' + s.undo.text.charAt(0).toLowerCase() + s.undo.text.slice(1) : Q + s.undo.text + Q) : '',
       cuentaTxt: window.__coDatos ? window.__coDatos.handleDe('instagram') : '@dralaura', hasSel: !!selN && !capas, cur, closeSel: () => this.setState({ sel: frame === 'live' ? null : '__none' }),
       show: { identidad: showK('identidad'), voz: showK('voz'), contenido: showK('contenido'), kit: showK('kit'), video: showK('video'), aprendi: showK('aprendi') },
