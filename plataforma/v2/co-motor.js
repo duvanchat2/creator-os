@@ -32,7 +32,7 @@
       var x = R[r] || {}; var est = x.estado || 'sin_conectar';
       if (est === 'pedida') est = 'conectando';
       // «Conectando…» viejo (más de 15 min) o de Meta sin enlace activo: se muestra como sin conectar
-      if (est === 'conectando') { var viejo = x.at && (Date.now() - Date.parse(x.at)) > 15 * 60000; var sinMeta = (r === 'instagram' || r === 'facebook') && !(c && c.meta_conectar && enlaceMeta(c.meta_conectar)); if (viejo || sinMeta) est = 'sin_conectar'; }
+      if (est === 'conectando') { var nav = x.fuente === 'navegador'; var viejo = x.at && (Date.now() - Date.parse(x.at)) > (nav ? 75 : 15) * 60000; var sinMeta = !nav && (r === 'instagram' || r === 'facebook') && !(c && c.meta_conectar && enlaceMeta(c.meta_conectar)); if (viejo || sinMeta) est = 'sin_conectar'; }
       nets[r] = Object.assign({}, nets[r] || {}, {
         estado: est, st: LEGACY[est] || 'off', handle: x.cuenta || (est === 'conectada' ? (c.handle || null) : null),
         metricasAt: x.metricasAt || (c.metricas_al && c.metricas_al[r]) || null, fuente: x.fuente || FUENTE[r]
@@ -48,12 +48,13 @@
     if ((red === 'instagram' || red === 'facebook') && c.meta_conectar && enlaceMeta(c.meta_conectar)) {
       window.open(c.meta_conectar, '_blank', 'noopener');
     } else if (red === 'instagram' || red === 'facebook') {
-      // Sin enlace de Meta todavía: se avisa claro y se deja pedida para el equipo (no queda en «Conectando…»)
-      try { window.dispatchEvent(new CustomEvent('co-aviso', { detail: { texto: 'Tu equipo de KENNY&CO todavía no activó la conexión con Meta. Te avisamos cuando esté.' } })); } catch (e) {}
-      syncNets(c); try { window.dispatchEvent(new CustomEvent('co-nets')); } catch (e) {}
-      return Promise.resolve();
+      // Sin enlace de Meta todavía: se conecta por el navegador (solo lectura de métricas) mientras Meta aprueba
+      try { window.dispatchEvent(new CustomEvent('co-aviso', { detail: { texto: 'Mientras Meta aprueba la conexión oficial, tu oficina leerá tus números desde Chrome. Deja tu cuenta abierta en Chrome; en la próxima ronda queda conectada.' } })); } catch (e) {}
+    } else {
+      try { window.dispatchEvent(new CustomEvent('co-aviso', { detail: { texto: 'Deja tu cuenta abierta en Chrome (con la extensión de Claude). En la próxima ronda tu oficina la revisa y queda conectada.' } })); } catch (e) {}
     }
-    var X = Object.assign({}, c.redes || {}); X[red] = Object.assign({}, X[red] || {}, { estado: 'conectando', at: new Date().toISOString(), fuente: FUENTE[red] });
+    var fuente = (red === 'instagram' || red === 'facebook') && !(c.meta_conectar && enlaceMeta(c.meta_conectar)) ? 'navegador' : FUENTE[red];
+    var X = Object.assign({}, c.redes || {}); X[red] = Object.assign({}, X[red] || {}, { estado: 'conectando', at: new Date().toISOString(), fuente: fuente });
     return updDoc(cp(), { redes: X });
   };
   M.cancelarConexion = function (red) {
