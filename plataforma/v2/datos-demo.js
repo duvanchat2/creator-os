@@ -5,7 +5,7 @@
   const H = 3600e3, D = 24 * H;
   const NOW = window.__coReal ? Date.now() : new Date(2026, 10, 26, 15, 40).getTime(); // «ahora» de la demo: jueves 26-11-2026, 3:40 pm
   const at = (dias, h, m) => new Date(2026, 10, 26 + dias, h, m || 0).getTime();
-  const CUENTA = '@dralaura'; // la cuenta de la demo: se lee de __coNets[red].handle; esto es solo el valor de partida
+  const CUENTA = window.__coReal ? '' : '@dralaura'; // la cuenta de la demo: se lee de __coNets[red].handle; esto es solo el valor de partida
   // Cómo publica cada red (nota técnica del director): Instagram y Facebook por la API oficial de Meta; TikTok y YouTube desde el navegador
   const FUENTE = { instagram: 'api', facebook: 'api', tiktok: 'navegador', youtube: 'navegador' };
   const RED = {

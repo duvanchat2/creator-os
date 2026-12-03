@@ -334,7 +334,7 @@ input::placeholder{color:#8a8a8a;opacity:1}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:760},&quot;frame&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;live&quot;,&quot;options&quot;:[&quot;live&quot;,&quot;reposo&quot;,&quot;hover&quot;,&quot;abierto&quot;,&quot;aprendi&quot;,&quot;vacio&quot;,&quot;capas&quot;,&quot;vacio-aprendi&quot;,&quot;error-guardar&quot;,&quot;conflicto&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Vista&quot;},&quot;device&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;auto&quot;,&quot;options&quot;:[&quot;auto&quot;,&quot;desktop&quot;,&quot;mobile&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Vista&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#FFFFFF&quot;,&quot;options&quot;:[&quot;#FFFFFF&quot;,&quot;#2BB6A3&quot;,&quot;#F2795B&quot;,&quot;#9B8CFF&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Marca&quot;}}">
 const h = React.createElement;
-const NODES = [
+const NODES0 = [
   { k: 'identidad', name: 'Identidad', icon: 'fingerprint', x: 165, y: 262, have: 2, total: 2, sub: 'Qué vendes y a quién le hablas' },
   { k: 'contenido', name: 'Contenido', icon: 'lightbulb', x: 330, y: 150, have: 3, total: 3, sub: 'Pilares, formatos y llamados' },
   { k: 'aprendi', name: 'Lo que aprendí', icon: 'auto_awesome', x: 338, y: 262, learned: true, sub: 'Lo que tú me corregiste' },
@@ -342,6 +342,7 @@ const NODES = [
   { k: 'video', name: 'Video', icon: 'movie', x: 490, y: 420, have: 3, total: 4, sub: 'Cámara, color, subtítulos y música' },
   { k: 'voz', name: 'Voz', icon: 'record_voice_over', x: 290, y: 372, have: 2, total: 2, sub: 'Cómo hablas y qué nunca dices' }
 ];
+const NODES = window.__coReal ? NODES0.map(n => n.total ? { ...n, have: n.total } : n) : NODES0;
 const LINKS = [['identidad', 'contenido'], ['contenido', 'aprendi'], ['aprendi', 'kit'], ['kit', 'video'], ['video', 'voz'], ['voz', 'identidad'], ['identidad', 'aprendi'], ['contenido', 'video'], ['aprendi', 'voz']];
 // Zona de cada regla por palabras clave (demo): música/video/subtítulo → video; color/logo/letra → kit; palabra/decir/tono → voz; el resto → contenido
 const zoneOf = (t) => { const x = String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); return /musica|video|subtitulo/.test(x) ? 'video' : /color|logo|letra/.test(x) ? 'kit' : /palabra|decir|tono/.test(x) ? 'voz' : 'contenido'; };
@@ -385,7 +386,7 @@ class Component extends DCLogic {
   state = {
     sel: null, hover: null, w: window.innerWidth, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches,
     learnN: 0, sparking: false, flash: false, toast: null, partner: false,
-    learned: RULES.map((r, i) => ({ id: i + 1, ...r })), auto: true, askFirst: false, filter: 'todo', editId: null, editVal: '', teach: '', menu: false, undo: null, saveError: null, av: [], localConf: []
+    learned: window.__coReal ? ((window.__coMotor && window.__coMotor.c && window.__coMotor.c.aprendido) || []).map((r, i) => ({ id: i + 1, z: r.zona || 'aprendi', t: r.t, d: 'Lo aprendí de ti' })) : RULES.map((r, i) => ({ id: i + 1, ...r })), auto: true, askFirst: false, filter: 'todo', editId: null, editVal: '', teach: '', menu: false, undo: null, saveError: null, av: [], localConf: []
   };
   timers = []; boxRef = React.createRef(); brainRef = React.createRef();
   later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }

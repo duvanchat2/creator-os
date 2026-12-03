@@ -48,7 +48,7 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
   </div>
 
   <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap">
-    <span style="display:flex; align-items:center; gap:6px; font-size:14px; color:#8a8a8a"><span style="font-family:'Material Symbols Rounded'; font-size:16px; width:16px; height:16px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">update</span>Última revisión del Analizador · 26 de nov, 9:00 a. m.</span>
+    <span style="display:flex; align-items:center; gap:6px; font-size:14px; color:#8a8a8a"><span style="font-family:'Material Symbols Rounded'; font-size:16px; width:16px; height:16px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">update</span>{{ revTxt }}</span>
     <div style="flex:1"></div>
     <span style="font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:600;  color:{{ listColor }}">{{ listLabel }} · {{ count }}</span>
   </div>
@@ -173,7 +173,7 @@ class Component extends DCLogic {
     const tabs = [
       ...connected.map(x => ({ label: NETS[x].name, logo: LOGO[x], logoFill: x === 'youtube' ? '#FF0000' : '#FFFFFF', icon: NETS[x].icon, brand: NETS[x].brand, ring: NETS[x].ring, on: x === cur, dash: 'transparent', bg: x === cur ? '#FFFFFF' : 'transparent', fg: x === cur ? '#000000' : '#a6a6a6', onClick: () => this.setState(st => ({ net: x, open: null, wk: st.wk + 1 })) })),
       ...Object.keys(NETS).filter(x => !connected.includes(x)).map(x => ({ label: 'Conectar ' + NETS[x].name, logo: LOGO[x], logoFill: '#8a8a8a', icon: 'add', brand: '#1F1F1F', ring: 'none', on: false, dash: '#2E3647', bg: 'transparent', fg: '#8a8a8a', onClick: goRedes }))];
-    const all = P.map((x, i) => ({ ...x, i, val: Math.round(x.n * k) }));
+    const all = (window.__coReal ? [] : P).map((x, i) => ({ ...x, i, val: Math.round(x.n * k) }));
     const wins = all.filter(x => x.win), loses = all.filter(x => !x.win);
     const setF = (f) => () => this.setState(st => ({ filter: f, open: null, wk: st.wk + 1 }));
     const sel = (f, c) => ({ bg: s.filter === f ? `color-mix(in oklch, ${c} 10%, #141414)` : '#141414', border: s.filter === f ? c : '#232A38' });
@@ -217,7 +217,7 @@ class Component extends DCLogic {
       };
     });
 
-    return { marcaTxt: (window.__coMotor && window.__coMotor.marca) || (window.__coMotor && window.__coMotor.cid ? 'Tu marca' : 'Dra. Laura'), marcaIni: ((window.__coMotor && window.__coMotor.marca) || (window.__coMotor && window.__coMotor.cid ? 'TM' : 'DL')).replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().slice(0, 2).toUpperCase(),
+    return { revTxt: window.__coReal ? 'Tu equipo revisa cada publicación a los 7 días' : 'Última revisión del Analizador · 26 de nov, 9:00 a. m.', marcaTxt: (window.__coMotor && window.__coMotor.marca) || (window.__coMotor && window.__coMotor.cid ? 'Tu marca' : 'Tu marca'), marcaIni: ((window.__coMotor && window.__coMotor.marca) || (window.__coMotor && window.__coMotor.cid ? 'TM' : 'DL')).replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().slice(0, 2).toUpperCase(),
       rootRef: this.rootRef, accent, tabs, summary, cards, empty: cards.length === 0,
       listLabel: s.filter === 'ganadores' ? 'Ganadores' : s.filter === 'nopegaron' ? 'No pegaron' : 'Todas', listColor: s.filter === 'ganadores' ? '#3DD9A8' : s.filter === 'nopegaron' ? '#FF8A90' : '#8a8a8a', count: cards.length,
       handleTxt, hasToast: !!s.toast, toast: s.toast, toastIcon: s.toastIcon || 'repeat',

@@ -233,7 +233,7 @@ const HOURS = ['17:28', '19:00', '12:30', '19:10', '9:00', '19:00', '12:30', '19
 const MULT = { instagram: 1, tiktok: 1.6, youtube: .12, facebook: .35 };
 function posts(net) {
   const k = MULT[net];
-  return POSTS.map((t, i) => {
+  return (window.__coReal ? [] : POSTS).map((t, i) => {
     const base = [12044, 2751, 1891, 1553, 1292, 980, 860, 742, 610, 512][i];
     const sh = [18157, 2116, 1168, 1112, 762, 1404, 690, 520, 488, 300][(i + (net === 'tiktok' ? 3 : 0)) % 10];
     return { i, title: t, kind: net === 'youtube' ? 'Reel' : KINDS[i], date: DATES[i], when: HOURS[i],
@@ -284,15 +284,15 @@ class Component extends DCLogic {
     // «Datos de hace 3 h · <Red>» está confirmado por el dueño; PROPUESTA el final «desde tu navegador» / «por la conexión oficial»
     const hOf = (k) => (s.nets[k] && typeof s.nets[k] === 'object' && s.nets[k].handle) || (window.__coMotor && window.__coMotor.ok ? '' : (DT ? DT.CUENTA : '@dralaura'));
     const postUrl = (x) => cur === 'tiktok' ? `https://www.tiktok.com/${hOf('tiktok')}/video/7${String((x.i || 0) * 104729).padStart(18, '0')}` : cur === 'facebook' ? `https://www.facebook.com/${hOf('facebook').slice(1)}/videos/${(x.i || 0) * 104729 + 1000}` : cur === 'youtube' ? `https://www.youtube.com/shorts/${pid(x)}` : `https://www.instagram.com/reel/${pid(x)}/`;
-    const N = NETS[cur], D = DATA[cur], t = s.t, warn = ST(s.nets[cur]) === 'warn', nd = s.nets[cur] && typeof s.nets[cur] === 'object' ? s.nets[cur] : null, ago = DT && nd && nd.metricasAt ? DT.hace(nd.metricasAt) : (warn ? 'hace 2 días' : 'hace 3 h');
+    const N = NETS[cur], D = window.__coReal ? { ...DATA[cur], gained: 0, lost: 0, saves: 0, pubs: 0, shares: 0, views: 0, followers: (s.nets[cur] && s.nets[cur].seguidores) || 0 } : DATA[cur], t = s.t, warn = ST(s.nets[cur]) === 'warn', nd = s.nets[cur] && typeof s.nets[cur] === 'object' ? s.nets[cur] : null, ago = DT && nd && nd.metricasAt ? DT.hace(nd.metricasAt) : (warn ? 'hace 2 días' : 'hace 3 h');
     const animN = s.wk % 2 ? 'mt-in2' : 'mt-in';
     const tabs = [
       ...connected.map(k => ({ label: NETS[k].name, logo: NET_LOGO[k], logoFill: k === 'youtube' ? '#FF0000' : '#FFFFFF', icon: NETS[k].icon, brand: NETS[k].brand, ring: NETS[k].ring, iconOp: 1, warn: ST(s.nets[k]) === 'warn', on: k === cur, dash: 'transparent', bg: k === cur ? '#FFFFFF' : 'transparent', fg: k === cur ? '#000000' : '#a6a6a6', onClick: () => { if (k !== cur) { this.setState(x => ({ net: k, wk: x.wk + 1 })); this.count(); } } })),
       ...Object.keys(NETS).filter(k => !connected.includes(k)).map(k => ({ label: 'Conectar ' + NETS[k].name, logo: NET_LOGO[k], logoFill: '#8a8a8a', icon: 'add', brand: '#1F1F1F', ring: 'none', iconOp: .8, warn: false, on: false, dash: '#2E3647', bg: 'transparent', fg: '#8a8a8a', onClick: goRedes }))
     ];
-    const stats = D.cards(D).map((c, i) => ({ label: c.label, minW: (fmt(c.v).length * .62).toFixed(2) + 'em', val: fmt(c.v * t), sub: c.sub, delta: c.delta || '', deltaFg: c.down ? '#FF8A90' : '#3DD9A8', anim: `${animN} .32s cubic-bezier(.2,.8,.2,1) ${i * 40}ms both` }));
-    const vals = SPIKE.map((v, i) => Math.round(v * D.scale * (1 + ((i * 7) % 5) * .03)));
-    const max = Math.max(...vals), top = Math.ceil(max / 10) * 10;
+    const stats = D.cards(D).map(c => window.__coReal && !/^Seguidores/.test(c.label) ? { ...c, v: 0, sub: 'Llega con la próxima revisión', delta: '' } : c).map((c, i) => ({ label: c.label, minW: (fmt(c.v).length * .62).toFixed(2) + 'em', val: fmt(c.v * t), sub: c.sub, delta: c.delta || '', deltaFg: c.down ? '#FF8A90' : '#3DD9A8', anim: `${animN} .32s cubic-bezier(.2,.8,.2,1) ${i * 40}ms both` }));
+    const vals = (window.__coReal ? SPIKE.map(() => 0) : SPIKE).map((v, i) => Math.round(v * D.scale * (1 + ((i * 7) % 5) * .03)));
+    const max = Math.max(...vals), top = Math.max(10, Math.ceil(max / 10) * 10);
     const accB = this.props.accent ?? '#FFFFFF';
     const bars = vals.map((v, i) => ({ h: (v / top * 100 * t).toFixed(1) + '%', title: `${fmt(v)} seguidores`, bg: i === vals.indexOf(max) ? accB : `color-mix(in oklch, ${accB} 62%, #141414)` }));
     const avgV = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length), avgTop = (100 - avgV / top * 100).toFixed(1) + '%', avgLabel = `Promedio ${fmt(avgV)} al día`;
@@ -313,7 +313,7 @@ class Component extends DCLogic {
       anim: `${animN} .3s cubic-bezier(.2,.8,.2,1) ${i * 25}ms both`,
       cells: COLS.map(([k]) => ({ v: k === 'views' || k === 'reach' ? (x[k] >= 1000 ? (x[k] / 1000).toFixed(1).replace('.', ',') + ' k' : fmt(x[k])) : fmt(x[k]), fg: s.sort === k ? '#FFFFFF' : '#a6a6a6', w: s.sort === k ? 700 : 500 })) }));
     const cols = m ? 'repeat(2,minmax(0,1fr))' : bw >= 1100 ? 'repeat(6,minmax(0,1fr))' : bw >= 700 ? 'repeat(3,minmax(0,1fr))' : 'repeat(2,minmax(0,1fr))';
-    return { marcaTxt: (window.__coMotor && window.__coMotor.marca) || (window.__coMotor && window.__coMotor.cid ? 'Tu marca' : 'Dra. Laura'), marcaIni: ((window.__coMotor && window.__coMotor.marca) || (window.__coMotor && window.__coMotor.cid ? 'TM' : 'DL')).replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().slice(0, 2).toUpperCase(),
+    return { marcaTxt: (window.__coMotor && window.__coMotor.marca) || (window.__coMotor && window.__coMotor.cid ? 'Tu marca' : 'Tu marca'), marcaIni: ((window.__coMotor && window.__coMotor.marca) || (window.__coMotor && window.__coMotor.cid ? 'TM' : 'DL')).replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().slice(0, 2).toUpperCase(),
       rootRef: this.rootRef, accent, noNets: false, hasNets: true, goRedes,
       handleLine: hOf(connected[0] || cur) + ' · ' + connected.map(k => NETS[k].name).join(' · '),
       lead1: `En los últimos 30 días ${N.name} sumó`, lead1b: fmt(D.gained), lead1c: 'seguidores nuevos, se fueron', lead1d: fmt(D.lost), lead1e: 'y el neto fue', lead1f: fmt(D.gained - D.lost),

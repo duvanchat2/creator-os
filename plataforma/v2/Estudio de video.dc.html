@@ -380,8 +380,8 @@ class Component extends DCLogic {
     const w = el.clientWidth; if (w > 200 && Math.abs((this.state.bw || 0) - w) > 2) this.setState({ bw: w });
   }
   state = {
-    videos: INITIAL(), filter: 'todos', open: null, tool: 'comentar', t: 12, playing: false, loaded: false,
-    notes: { v3: [{ id: 1, t: 4, text: 'Corta antes' }, { id: 2, t: 18, text: 'Más rápido aquí' }] },
+    videos: window.__coReal ? [] : INITIAL(), filter: 'todos', open: null, tool: 'comentar', t: 12, playing: false, loaded: false,
+    notes: window.__coReal ? {} : { v3: [{ id: 1, t: 4, text: 'Corta antes' }, { id: 2, t: 18, text: 'Más rápido aquí' }] },
     draft: '', ask: '', subs: SUBS.map(s => s[2]), editSub: null, subDraft: '', music: 0, preview: null, dur: 30,
     toast: null, approved: false, confN: 0, drag: false, w: window.innerWidth, nid: 10
   };
