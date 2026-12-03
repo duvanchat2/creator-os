@@ -171,6 +171,25 @@
       syncNets(M.c);
       M.comps.forEach(pintar);
     }, function () {});
+    // Lo que publica la oficina: métricas reales, actividad (avisos) y estado de los agentes
+    db.collection(cp() + '/vivo').onSnapshot(function (snap) {
+      var V = {}; snap.docs.forEach(function (d) { V[d.id] = d.data(); }); M.vivo = V;
+      var met = V.metricas || {};
+      ['instagram', 'facebook'].forEach(function (r) {
+        var m = met[r]; var n = window.__coNets && window.__coNets[r];
+        if (m && n) { n.seguidores = m.seguidores; n.metricasAt = m.al || n.metricasAt; }
+      });
+      M.metricas = met;
+      try { window.dispatchEvent(new CustomEvent('co-nets', { detail: window.__coNets })); window.dispatchEvent(new CustomEvent('co-metricas', { detail: met })); } catch (e) {}
+      var act = (V.actividad && Array.isArray(V.actividad.items)) ? V.actividad.items : [];
+      if (window.__coAvisos) {
+        var vistos = {}; (window.__coAvisos.items || []).forEach(function (x) { vistos[x.id] = 1; });
+        act.slice(-15).reverse().forEach(function (it, i) {
+          var id = 'act-' + (it.id || it.at || i);
+          if (!vistos[id]) window.__coAvisos.add({ id: id, type: 'info', icon: 'info', color: '#5EB8FF', title: String(it.texto || '').slice(0, 140), who: it.agente || 'Tu oficina', time: it.at ? new Date(it.at).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '' });
+        });
+      }
+    }, function () {});
   }
   init();
 })();

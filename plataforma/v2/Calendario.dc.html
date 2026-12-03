@@ -324,7 +324,7 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:900},&quot;frame&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;live&quot;,&quot;options&quot;:[&quot;live&quot;,&quot;mes&quot;,&quot;panel&quot;,&quot;drag1&quot;,&quot;drag2&quot;,&quot;drag3&quot;,&quot;ok1&quot;,&quot;ok2&quot;,&quot;publicando&quot;,&quot;publicada&quot;,&quot;fallida&quot;,&quot;vacio&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Vista&quot;},&quot;view&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;semana&quot;,&quot;options&quot;:[&quot;semana&quot;,&quot;mes&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Vista&quot;},&quot;device&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;auto&quot;,&quot;options&quot;:[&quot;auto&quot;,&quot;desktop&quot;,&quot;mobile&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Vista&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#FFFFFF&quot;,&quot;options&quot;:[&quot;#FFFFFF&quot;,&quot;#2BB6A3&quot;,&quot;#F2795B&quot;,&quot;#9B8CFF&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Marca&quot;}}">
-const TODAY = new Date(2026, 10, 26, 15, 40);
+const TODAY = window.__coReal ? new Date() : new Date(2026, 10, 26, 15, 40);
 const NOW_H = 15 + 40 / 60, H0 = 8, H1 = 22, HH = 40, MAXH = 20;
 const NETS = {
   ig: { name: 'Instagram', icon: 'photo_camera', bg: 'linear-gradient(135deg,#F9B233,#E1306C 55%,#8A3AB9)', ring: 'none' },
@@ -553,7 +553,7 @@ class Component extends DCLogic {
 
     const dr = s.drag;
     const cols = weekDays.map((dd, i) => {
-      const today = same(dd, TODAY), past = dd < new Date(2026, 10, 26) && !today, hi = dr && dr.col === i;
+      const today = same(dd, TODAY), past = dd < new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate()) && !today, hi = dr && dr.col === i;
       const n = vis.filter(x => same(pDate(x), dd)).length;
       return { dow: DOW[i], num: dd.getDate(), isToday: today, left: `calc(${i * 100 / 7}% + 4px)`, width: `calc(${100 / 7}% - 8px)`,
         bg: hi ? `color-mix(in oklch, ${accent} 12%, #0a0a0a)` : past ? 'rgba(20,20,20,.45)' : '#0a0a0a',
@@ -624,7 +624,7 @@ class Component extends DCLogic {
 
     let resDays = [], resTimes = [], resLabel = 'Elige día y hora';
     if (s.res && selPiece) {
-      const base = new Date(2026, 10, 26);
+      const base = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate());
       resDays = Array.from({ length: 7 }, (_, i) => { const dd = addD(base, i), on = s.res.day === i; return { label: i === 0 ? 'Hoy' : `${DOW[dow(dd)]} ${dd.getDate()}`, bg: on ? accent : 'transparent', fg: on ? '#000000' : '#FFFFFF', border: on ? accent : '#2E3647', onClick: () => this.setState(st => ({ res: { ...st.res, day: i, h: st.res.h != null && i === 0 && st.res.h < NOW_H ? null : st.res.h } })) }; });
       resTimes = [9, 12.5, 19].map(h => { const off = s.res.day === 0 && h < NOW_H, on = s.res.h === h; return { label: fmtH(h), off, opacity: off ? .35 : 1, bg: on ? accent : 'transparent', fg: on ? '#000000' : '#FFFFFF', border: on ? accent : '#2E3647', onClick: () => !off && this.setState(st => ({ res: { ...st.res, h } })) }; });
       if (s.res.day != null && s.res.h != null) { const dd = addD(base, s.res.day); resLabel = `Mover al ${DOWF[dow(dd)]} ${fmtH(s.res.h)}`; }

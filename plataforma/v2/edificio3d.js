@@ -421,7 +421,7 @@ class Edificio extends Base {
     this.box(6, 3, 5, this.M('#CFE6F5', { transparent: true, opacity: .35, depthWrite: false }), 17, 0, 1.5, false);
     this.box(6.6, .3, 5.6, this.M('#2F3A48'), 17, 3, 1.5);
     this.box(6.6, .5, .3, this.M('#E8B84A'), 17, 2.5, 4.3, false);
-    this.signMesh = null; this.drawSign();
+    this.signMesh = null; /* sin letrero: la marca va arriba en la barra */
     // globitos por departamento
     this.bubbles = {};
     Object.keys(LEAD).forEach(k => {

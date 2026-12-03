@@ -53,7 +53,7 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
             </div>
             <div style="display:flex; align-items:center; gap:12px; min-height:48px">
               <sc-if value="{{ c.hasAccount }}">
-                <span style="width:48px; height:48px; flex:none; border-radius:50%; background:radial-gradient(70% 55% at 22% 6%, #2A3344, transparent 72%), radial-gradient(60% 45% at 85% 92%, #232B3A, transparent 70%), linear-gradient(160deg, #1F1F1F, #141414); border:2px solid {{ c.avatarRing }}; display:flex; align-items:center; justify-content:center; font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:20px; color:#FFFFFF">DL</span>
+                <span style="width:48px; height:48px; flex:none; border-radius:50%; background:radial-gradient(70% 55% at 22% 6%, #2A3344, transparent 72%), radial-gradient(60% 45% at 85% 92%, #232B3A, transparent 70%), linear-gradient(160deg, #1F1F1F, #141414); border:2px solid {{ c.avatarRing }}; display:flex; align-items:center; justify-content:center; font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:20px; color:#FFFFFF">{{ marcaIni }}</span>
                 <span style="min-width:0; font-weight:700; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ c.handle }}</span>
               </sc-if>
               <sc-if value="{{ c.noAccount }}">
@@ -121,7 +121,7 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
             <sc-if value="{{ fc.step2 }}">
               <span style="width:72px; height:72px; border-radius:16px; background:{{ fc.brandBg }}; color:{{ fc.iconFg }}; display:flex; align-items:center; justify-content:center"><svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true" style="display:block"><path d="{{ fc.logo }}" fill="#FFFFFF"></path></svg></span>
               <span style="font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:28px">Entra con tu cuenta</span>
-              <button onClick="{{ fc.onLogin }}" style="width:100%; height:56px; display:flex; align-items:center; gap:12px; padding:0 8px; border:0; border-radius:20px; background:#FFFFFF; color:#000000; cursor:pointer; font-weight:700; font-size:16px; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)" style-hover="background:#e6e6e6"><span style="width:40px; height:40px; flex:none; border-radius:50%; background:#2A3344; color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:16px">DL</span>Continuar como {{ fc.handle }}</button>
+              <button onClick="{{ fc.onLogin }}" style="width:100%; height:56px; display:flex; align-items:center; gap:12px; padding:0 8px; border:0; border-radius:20px; background:#FFFFFF; color:#000000; cursor:pointer; font-weight:700; font-size:16px; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)" style-hover="background:#e6e6e6"><span style="width:40px; height:40px; flex:none; border-radius:50%; background:#2A3344; color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:16px">{{ marcaIni }}</span>Continuar como {{ fc.handle }}</button>
               <button onClick="{{ fc.onLogin }}" style="height:44px; padding:0 12px; border:0; background:transparent; color:#8a8a8a; font-size:14px; font-weight:600; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">Usar otra cuenta</button>
             </sc-if>
             <sc-if value="{{ fc.showNote }}"><span style="max-width:320px; font-size:14px; line-height:1.4; color:#8a8a8a; text-align:center; text-wrap:pretty">Publicamos desde tu navegador, como lo harías tú. Si {{ fc.name }} pide verificar, te avisamos</span></sc-if>
@@ -181,7 +181,7 @@ const DT = window.__coDatos;
 const CODE = { conectada: 'ok', conectando: 'conn', sesion_caida: 'warn', sin_conectar: 'off', error: 'err' };
 const EST_OF = { ok: 'conectada', conn: 'conectando', warn: 'sesion_caida', off: 'sin_conectar', err: 'error' };
 const FOLLOWERS = { instagram: 18420, tiktok: 9310, facebook: 6240 };
-const fromGlobal = (g, prev) => Object.fromEntries(['instagram', 'tiktok', 'youtube', 'facebook'].map(k => { const n = (g && g[k]) || { estado: 'sin_conectar' }; const e = typeof n === 'string' ? ({ ok: 'conectada', warn: 'sesion_caida', off: 'sin_conectar' }[n]) : n.estado; return [k, { ...((prev && prev[k]) || {}), st: CODE[e] || 'off', handle: n.handle || null, metricasAt: n.metricasAt || null, fuente: n.fuente || null, followers: (prev && prev[k] && prev[k].followers) || FOLLOWERS[k] }]; }));
+const fromGlobal = (g, prev) => Object.fromEntries(['instagram', 'tiktok', 'youtube', 'facebook'].map(k => { const n = (g && g[k]) || { estado: 'sin_conectar' }; const e = typeof n === 'string' ? ({ ok: 'conectada', warn: 'sesion_caida', off: 'sin_conectar' }[n]) : n.estado; return [k, { ...((prev && prev[k]) || {}), st: CODE[e] || 'off', handle: n.handle || null, metricasAt: n.metricasAt || null, fuente: n.fuente || null, followers: (typeof n.seguidores === 'number' ? n.seguidores : null) ?? (prev && prev[k] && prev[k].followers) ?? (window.__coMotor && window.__coMotor.cid ? null : FOLLOWERS[k]) }]; }));
 
 class Component extends DCLogic {
   state = {
@@ -273,7 +273,7 @@ class Component extends DCLogic {
       modalW: m ? 'min(100%, 360px)' : '400px'
     };
     const allOff = isVacio || (!isEstados && !lay && Object.keys(NETS).every(k => s.nets[k].st === 'off'));
-    return { accent, L, cards, showMain: !lay, showEmpty: allOff, showHead: !isEstados, hasFlow: flowCards.length > 0, flowCards, isFlujo };
+    return { marcaTxt: (window.__coMotor && window.__coMotor.marca) || 'Dra. Laura', marcaIni: ((window.__coMotor && window.__coMotor.marca) || 'DL').replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().slice(0, 2).toUpperCase(), accent, L, cards, showMain: !lay, showEmpty: allOff, showHead: !isEstados, hasFlow: flowCards.length > 0, flowCards, isFlujo };
   }
 }
 </script>

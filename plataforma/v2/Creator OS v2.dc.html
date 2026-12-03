@@ -775,7 +775,7 @@ class Component extends DCLogic {
     this.sync3d();
     // El aviso de entrada espera a que termine la guía de primera visita
     this.entryDone = false;
-    this.entryNotice = () => { if (this.entryDone) return; this.entryDone = true; this.toast('usb_off', '#F5A524', 'Se desconectaron los discos, Mauricio', true); if (window.__coAvisos) window.__coAvisos.bump('d1', { unread: true, time: 'Ahora' }); };
+    this.entryNotice = () => { if (this.entryDone || (window.__coMotor && window.__coMotor.cid)) return; this.entryDone = true; this.toast('usb_off', '#F5A524', 'Se desconectaron los discos, Mauricio', true); if (window.__coAvisos) window.__coAvisos.bump('d1', { unread: true, time: 'Ahora' }); };
     if (!guideOn) this.t1 = setTimeout(this.entryNotice, 1400);
   }
   endGuide() { try { localStorage.setItem('co-guia-v1', '1'); } catch (e) {} this.setState({ guide: 0 }); if (!this.entryDone) { clearTimeout(this.t1); this.t1 = setTimeout(() => this.entryNotice && this.entryNotice(), 1000); } }

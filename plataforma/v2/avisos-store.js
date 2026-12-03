@@ -23,7 +23,7 @@
       { id: 'bf1', type: 'info', icon: 'replay', color: '#F5A524', title: t, who: 'Gerente de redes', time: 'Hace 1 h', detail: err, tab: 'decidir', pair: 'f1', fallo: true, unread: true }
     ];
   };
-  const st = { items: [...SEED(), ...FALLO(), ...DECIDIR] };
+  const st = { items: (window.__coMotor && window.__coMotor.cid) ? [] : [...SEED(), ...FALLO(), ...DECIDIR] };
   const emit = () => window.dispatchEvent(new CustomEvent('co-avisos', { detail: { items: st.items } }));
   st.set = (items) => { if (items === st.items) return; st.items = items; emit(); };
   st.read = (id) => st.set(st.items.map(x => x.id === id ? { ...x, unread: false } : x));

@@ -37,7 +37,7 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
     <div style="display:flex; align-items:flex-start; gap:16px; flex-wrap:wrap">
       <div style="flex:1 1 420px; min-width:0; display:flex; flex-direction:column; gap:6px">
         <span style="font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:600;  color:var(--acc,#FFFFFF); ">{{ handleLine }}</span>
-        <h2 style="margin:0; font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em;  font-size:{{ L.h2 }}; line-height:1.1">Dra. Laura · Métricas</h2>
+        <h2 style="margin:0; font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em;  font-size:{{ L.h2 }}; line-height:1.1">{{ marcaTxt }} · Métricas</h2>
         <button type="button" onClick="{{ askBest }}" style="align-self:flex-start; order:3; display:flex; align-items:center; gap:8px; height:40px; padding:0 16px 0 12px; margin-top:6px; border:0; border-radius:20px 20px 20px 6px; background:rgba(255,255,255,.10); color:#FFFFFF; font-size:14px; font-weight:600; cursor:pointer; transition:background-color 160ms cubic-bezier(.2,.8,.2,1), transform 150ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.16)" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">chat_bubble</span>¿Cuál fue mi mejor video?</button>
         <p style="margin:0; font-size:16px; line-height:1.5; color:#a6a6a6; text-wrap:pretty">{{ lead1 }} <strong style="color:#FFFFFF">{{ lead1b }}</strong> {{ lead1c }} <strong style="color:#FFFFFF">{{ lead1d }}</strong> {{ lead1e }} <strong style="color:#FFFFFF">{{ lead1f }}</strong>. {{ lead2 }} <strong style="color:#FFFFFF">{{ lead2b }}</strong> {{ lead2c }} <strong style="color:#FFFFFF">{{ lead2d }}</strong> {{ lead2e }}.</p>
       </div>
@@ -282,7 +282,7 @@ class Component extends DCLogic {
     if (!cur) return { rootRef: this.rootRef, accent, noNets: true, hasNets: false, goRedes, L: {} };
     const pid = (x) => (x.id || x.i || 0).toString(36).padStart(4, '0') + 'Dl' + ((x.i || 0) * 7919).toString(36);
     // «Datos de hace 3 h · <Red>» está confirmado por el dueño; PROPUESTA el final «desde tu navegador» / «por la conexión oficial»
-    const hOf = (k) => (s.nets[k] && typeof s.nets[k] === 'object' && s.nets[k].handle) || (DT ? DT.CUENTA : '@dralaura');
+    const hOf = (k) => (s.nets[k] && typeof s.nets[k] === 'object' && s.nets[k].handle) || (window.__coMotor && window.__coMotor.ok ? '' : (DT ? DT.CUENTA : '@dralaura'));
     const postUrl = (x) => cur === 'tiktok' ? `https://www.tiktok.com/${hOf('tiktok')}/video/7${String((x.i || 0) * 104729).padStart(18, '0')}` : cur === 'facebook' ? `https://www.facebook.com/${hOf('facebook').slice(1)}/videos/${(x.i || 0) * 104729 + 1000}` : cur === 'youtube' ? `https://www.youtube.com/shorts/${pid(x)}` : `https://www.instagram.com/reel/${pid(x)}/`;
     const N = NETS[cur], D = DATA[cur], t = s.t, warn = ST(s.nets[cur]) === 'warn', nd = s.nets[cur] && typeof s.nets[cur] === 'object' ? s.nets[cur] : null, ago = DT && nd && nd.metricasAt ? DT.hace(nd.metricasAt) : (warn ? 'hace 2 días' : 'hace 3 h');
     const animN = s.wk % 2 ? 'mt-in2' : 'mt-in';
@@ -313,7 +313,7 @@ class Component extends DCLogic {
       anim: `${animN} .3s cubic-bezier(.2,.8,.2,1) ${i * 25}ms both`,
       cells: COLS.map(([k]) => ({ v: k === 'views' || k === 'reach' ? (x[k] >= 1000 ? (x[k] / 1000).toFixed(1).replace('.', ',') + ' k' : fmt(x[k])) : fmt(x[k]), fg: s.sort === k ? '#FFFFFF' : '#a6a6a6', w: s.sort === k ? 700 : 500 })) }));
     const cols = m ? 'repeat(2,minmax(0,1fr))' : bw >= 1100 ? 'repeat(6,minmax(0,1fr))' : bw >= 700 ? 'repeat(3,minmax(0,1fr))' : 'repeat(2,minmax(0,1fr))';
-    return {
+    return { marcaTxt: (window.__coMotor && window.__coMotor.marca) || 'Dra. Laura', marcaIni: ((window.__coMotor && window.__coMotor.marca) || 'DL').replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().slice(0, 2).toUpperCase(),
       rootRef: this.rootRef, accent, noNets: false, hasNets: true, goRedes,
       handleLine: hOf(connected[0] || cur) + ' · ' + connected.map(k => NETS[k].name).join(' · '),
       lead1: `En los últimos 30 días ${N.name} sumó`, lead1b: fmt(D.gained), lead1c: 'seguidores nuevos, se fueron', lead1d: fmt(D.lost), lead1e: 'y el neto fue', lead1f: fmt(D.gained - D.lost),
