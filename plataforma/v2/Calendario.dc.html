@@ -337,6 +337,7 @@ const LOGO_FILL = { instagram: '#E1306C', tiktok: '#22D3E6', youtube: '#FF3B30',
 const NET_KEY = { ig: 'instagram', tt: 'tiktok', yt: 'youtube', fb: 'facebook' };
 const ST = {
   idea: ['Idea', '#a6a6a6', 'rgba(166,166,166,.14)', 'lightbulb'],
+  lista: ['Lista: toca Publicar', '#F5A524', 'rgba(245,165,36,.14)', 'touch_app'],
   publicado: ['Publicado', '#3DD9A8', 'rgba(61,217,168,.14)', 'check_circle'],
   programado: ['Programado', '#5EB8FF', 'rgba(94,184,255,.14)', 'schedule'],
   poraprobar: ['Por aprobar', '#F5A524', 'rgba(245,165,36,.14)', 'pending_actions'],
@@ -345,9 +346,9 @@ const ST = {
   fallida: ['No se pudo publicar', '#F5A524', 'rgba(245,165,36,.14)', 'replay']
 };
 // estado de la pieza en el motor (A23)
-const EST = { idea: 'idea', poraprobar: 'por_aprobar', aprobada: 'aprobada', programado: 'programada', publicando: 'publicando', publicado: 'publicada', fallida: 'fallida' };
-const PILL_S = { idea: 'Idea', poraprobar: 'Aprobar', programado: 'Program.', publicado: 'Publicado', aprobada: 'Aprobado', publicando: 'Publicando', fallida: 'No se pudo' };
-const PILL_C = { idea: 'Idea', poraprobar: 'Aprobar', programado: 'Listo', publicado: 'Publicado', aprobada: 'Aprobado', publicando: 'Publicando', fallida: 'No se pudo' };
+const EST = { idea: 'idea', lista: 'lista', poraprobar: 'por_aprobar', aprobada: 'aprobada', programado: 'programada', publicando: 'publicando', publicado: 'publicada', fallida: 'fallida' };
+const PILL_S = { idea: 'Idea', lista: 'Publicar', poraprobar: 'Aprobar', programado: 'Program.', publicado: 'Publicado', aprobada: 'Aprobado', publicando: 'Publicando', fallida: 'No se pudo' };
+const PILL_C = { idea: 'Idea', lista: 'Toca Publicar', poraprobar: 'Aprobar', programado: 'Listo', publicado: 'Publicado', aprobada: 'Aprobado', publicando: 'Publicando', fallida: 'No se pudo' };
 const DT = window.__coDatos;
 const DOW = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'], DOWF = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -423,7 +424,7 @@ class Component extends DCLogic {
     this.onVivo = () => {
       if (!window.__coReal) return;
       const V = window.__coMotor && window.__coMotor.vivo, rows = (V && V.calendario && Array.isArray(V.calendario.items)) ? V.calendario.items : [];
-      const NET = { instagram: 'ig', facebook: 'fb', tiktok: 'tt', youtube: 'yt' }, ST = { idea: 'idea', programado: 'programado', publicado: 'publicado', fallido: 'fallida', por_aprobar: 'poraprobar', aprobada: 'aprobada', programada: 'programado', publicando: 'publicando', publicada: 'publicado', fallida: 'fallida' };
+      const NET = { instagram: 'ig', facebook: 'fb', tiktok: 'tt', youtube: 'yt' }, ST = { idea: 'idea', lista: 'lista', programado: 'programado', publicado: 'publicado', fallido: 'fallida', por_aprobar: 'poraprobar', aprobada: 'aprobada', programada: 'programado', publicando: 'publicando', publicada: 'publicado', fallida: 'fallida' };
       const KD = { reel: 'Reel', carrusel: 'Carrusel', historia: 'Historia', estatica: 'Estática' };
       const pieces = rows.filter(x => x && /^\d{4}-\d{2}-\d{2}$/.test(String(x.fecha || '')) && NET[x.red]).map((x, i) => {
         const [y, m, d] = String(x.fecha).split('-').map(Number), [hh, mm] = String(x.hora || '09:00').split(':').map(Number);

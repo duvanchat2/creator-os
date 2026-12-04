@@ -204,7 +204,9 @@ Esta sección manda si algo de arriba la contradice. Escriben la ronda y sus age
   - La oficina crea las suyas con el id `<pedido>-<n>`, para no duplicarlas, y escribe `estado`, `external_id` y `permalink` al publicar.
   - Con `aprobacion: "cambios"`, la oficina rehace la pieza y la devuelve con `pendiente` y `version + 1`.
 
-**`clientes/{cid}/vivo/calendario`**: `{items: [{pieza_id, titulo, red, formato, fecha "AAAA-MM-DD", hora "HH:MM", estado: idea|programado|publicado|fallido, permalink, caption}]}`. Al escribir, se reemplaza `items[]` completo.
+**`clientes/{cid}.publicar_navegador`**: `{activo, redes: ["instagram","tiktok",…], at}`. Autorización del cliente para que la oficina publique por su navegador lo aprobado mientras no hay API oficial.
+
+**`clientes/{cid}/vivo/calendario`**: `{items: [{pieza_id, titulo, red, formato, fecha "AAAA-MM-DD", hora "HH:MM", estado: idea|programado|lista|publicado|fallido, permalink, caption, error}]}`. `lista` = la oficina dejó la publicación cargada en el navegador del cliente y falta que él toque Publicar; `error` explica un `fallido`. Al escribir, se reemplaza `items[]` completo.
 
 **`clientes/{cid}/vivo/metricas`**: una clave por red.
 ```
