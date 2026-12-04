@@ -77,6 +77,15 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
                   <button onClick="{{ c.onOff }}" data-off="{{ c.key }}" style="height:44px; padding:0 12px; border:0; border-radius:999px; background:transparent; color:#8a8a8a; font-size:14px; font-weight:600; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.05);color:#FFFFFF" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">Desconectar</button>
                 </div>
               </sc-if>
+              <sc-if value="{{ c.askAcc }}">
+                <div role="group" aria-label="Confirmar la cuenta" style="display:flex; flex-direction:column; gap:12px; padding:12px 14px; border-radius:12px; background:#000000; box-shadow:inset 0 0 0 1px rgba(245,165,36,.45); animation:rd-in 160ms cubic-bezier(.2,.8,.2,1)">
+                  <span style="font-size:14px; font-weight:600; line-height:1.35; text-wrap:pretty">{{ c.accQ }}</span>
+                  <div style="display:flex; gap:8px">
+                    <button onClick="{{ c.onAccYes }}" style="flex:1; min-width:0; height:44px; padding:0 8px; border:0; border-radius:20px; background:#FFFFFF; color:#000000; font-weight:700; font-size:14px; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">Sí, es mía</button>
+                    <button onClick="{{ c.onAccNo }}" style="flex:1; min-width:0; height:44px; padding:0 8px; border:1px solid rgba(242,84,91,.45); border-radius:20px; background:transparent; color:#FF8A90; font-weight:700; font-size:14px; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(242,84,91,.12)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">No, desconectar</button>
+                  </div>
+                </div>
+              </sc-if>
               <sc-if value="{{ c.confirm }}">
                 <div role="group" aria-label="Confirmar desconexión" style="display:flex; flex-direction:column; gap:12px; padding:12px 14px; border-radius:12px; background:#000000; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); animation:rd-in 160ms cubic-bezier(.2,.8,.2,1)">
                   <span style="font-size:14px; font-weight:600; line-height:1.35; text-wrap:pretty">¿Desconectar {{ c.name }}? Dejamos de publicar y medir, y olvidamos tu sesión. Para volver, entras de nuevo.</span>
@@ -181,7 +190,7 @@ const DT = window.__coDatos;
 const CODE = { conectada: 'ok', conectando: 'conn', sesion_caida: 'warn', sin_conectar: 'off', error: 'err' };
 const EST_OF = { ok: 'conectada', conn: 'conectando', warn: 'sesion_caida', off: 'sin_conectar', err: 'error' };
 const FOLLOWERS = { instagram: 18420, tiktok: 9310, facebook: 6240 };
-const fromGlobal = (g, prev) => Object.fromEntries(['instagram', 'tiktok', 'youtube', 'facebook'].map(k => { const n = (g && g[k]) || { estado: 'sin_conectar' }; const e = typeof n === 'string' ? ({ ok: 'conectada', warn: 'sesion_caida', off: 'sin_conectar' }[n]) : n.estado; return [k, { ...((prev && prev[k]) || {}), st: CODE[e] || 'off', handle: n.handle || null, metricasAt: n.metricasAt || null, fuente: n.fuente || null, followers: (typeof n.seguidores === 'number' ? n.seguidores : null) ?? (prev && prev[k] && prev[k].followers) ?? (window.__coMotor && window.__coMotor.cid ? null : FOLLOWERS[k]) }]; }));
+const fromGlobal = (g, prev) => Object.fromEntries(['instagram', 'tiktok', 'youtube', 'facebook'].map(k => { const n = (g && g[k]) || { estado: 'sin_conectar' }; const e = typeof n === 'string' ? ({ ok: 'conectada', warn: 'sesion_caida', off: 'sin_conectar' }[n]) : n.estado; return [k, { ...((prev && prev[k]) || {}), st: CODE[e] || 'off', handle: n.handle || null, metricasAt: n.metricasAt || null, fuente: n.fuente || null, confirmada: n.confirmada !== false, followers: (typeof n.seguidores === 'number' ? n.seguidores : null) ?? (prev && prev[k] && prev[k].followers) ?? (window.__coMotor && window.__coMotor.cid ? null : FOLLOWERS[k]) }]; }));
 
 class Component extends DCLogic {
   state = {
@@ -209,6 +218,7 @@ class Component extends DCLogic {
     }, 1200);
   }
   cancelConnect(k) { const MM = window.__coMotor; if (MM && MM.ok && MM.cancelarConexion) MM.cancelarConexion(k).catch(() => {}); this.setState(s => ({ flow: s.flow && s.flow.k === k ? null : s.flow, nets: { ...s.nets, [k]: { st: 'off', handle: null } } })); this.focusSel('[data-main="' + k + '"]'); }
+  confirmar(k) { const MM = window.__coMotor; if (MM && MM.ok && MM.confirmarCuenta) MM.confirmarCuenta(k).catch(() => {}); this.setState(s => ({ nets: { ...s.nets, [k]: { ...s.nets[k], confirmada: true } } })); this.focusSel('[data-off="' + k + '"]'); }
   askOff(k) { this.setState({ conf: k }); this.focusSel('[data-cancel="' + k + '"]'); }
   cancelOff(k) { this.setState({ conf: null }); this.focusSel('[data-off="' + k + '"]'); }
   doOff(k) { if (window.__coMotor && window.__coMotor.ok) window.__coMotor.desconectar(k).catch(() => {}); this.setState(s => ({ conf: null, nets: { ...s.nets, [k]: { st: 'off', handle: null, metricasAt: null, fuente: null } } })); this.focusSel('[data-main="' + k + '"]'); }
@@ -227,6 +237,8 @@ class Component extends DCLogic {
     const N = NETS[k], ok = st.st === 'ok', warn = st.st === 'warn', off = st.st === 'off', conn = st.st === 'conn', err = st.st === 'err';
     const accent = this.accent;
     const rec = !this.est && !!(this.state.rec || {})[k], conf = !this.est && this.state.conf === k;
+    // La ronda conectó la cuenta que estaba abierta en el navegador: el cliente confirma que es la suya
+    const acc = !this.est && ok && st.confirmada === false && !conf;
     return {
       ...N, key: k,
       role: ok ? (k === 'youtube' ? 'Publicamos tus Shorts y medimos' : 'Publicamos y medimos') : warn ? 'En pausa hasta que vuelvas a entrar' : conn ? (DT.fuenteDe(k) === 'api' ? '' : 'Abriendo ' + N.name + ' en tu navegador') : err ? 'No pudimos conectarla. Intenta otra vez' : 'Conéctala y empezamos a publicar', // PROPUESTA solo «No pudimos conectarla. Intenta otra vez»; «Abriendo <Red> en tu navegador» está confirmado
@@ -240,7 +252,8 @@ class Component extends DCLogic {
       hasAccount: ok || warn, noAccount: !(ok || warn), handle: st.handle || '', avatarRing: ok ? '#3DD9A8' : warn ? '#F5A524' : '#2E3647',
       data: ok || warn ? `Seguidores ${fmt(st.followers || 0)}` : 'Conéctala y verás tus números',
       dataIcon: ok || warn ? 'group' : 'monitoring', dataIconFg: ok ? '#3DD9A8' : warn ? '#F5A524' : '#8a8a8a',
-      isWarn: warn && !rec, isOk: ok && !conf, hasMain: !ok, upd: st.metricasAt && DT ? 'Actualizado ' + DT.hace(st.metricasAt) : (st.upd || ''),
+      isWarn: warn && !rec, isOk: ok && !conf && !acc, hasMain: !ok,
+      askAcc: acc, accQ: '¿' + (st.handle || 'Esta cuenta') + ' es tu cuenta de ' + N.name + '? La encontramos abierta en tu navegador.', onAccYes: () => this.confirmar(k), onAccNo: () => this.doOff(k), upd: st.metricasAt && DT ? 'Actualizado ' + DT.hace(st.metricasAt) : (st.upd || ''),
       btn: rec ? 'Reconectando…' : warn ? 'Volver a entrar' : conn ? 'Cancelar' : err ? 'Reintentar' : 'Conectar', btnIcon: rec ? 'progress_activity' : warn ? 'login' : conn ? 'close' : err ? 'replay' : 'link', btnBg: conn || err ? 'rgba(255,255,255,.10)' : warn ? '#FFFFFF' : (Object.values(this.state.nets || {}).some(n => n && n.st === 'warn') ? 'rgba(255,255,255,.10)' : accent), btnFg: conn || err ? '#FFFFFF' : warn || !Object.values(this.state.nets || {}).some(n => n && n.st === 'warn') ? '#000000' : '#FFFFFF', btnBorder: '0',
       onMain: () => warn ? this.reconnect(k) : conn ? this.cancelConnect(k) : this.connect(k), onOff: () => this.askOff(k), onOffGo: () => this.doOff(k), onCancel: () => this.cancelOff(k),
       confetti: null
