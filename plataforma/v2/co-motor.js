@@ -109,14 +109,26 @@
   var FORMATO = { guion: 'reel', carruseles: 'carrusel', historias: 'historia', diseno: 'estatica' };
   // Si el texto trae varias ideas numeradas («Idea 1…», «1.», «## 2)»), cada una es una pieza aparte
   function trozos(t) {
-    t = String(t || ''); var re = /^\s*(?:[#*]+\s*)?(?:idea\s*)?(\d{1,2})\s*[.):\-–]\s*\S/gim, m, cortes = [];
+    t = String(t || ''); var re = /^\s*(?:[#*>]+\s*)?(?:idea\s*)?(\d{1,2})\s*(?:\*\*)?\s*[.):\-–(]\s*\S/gim, m, cortes = [];
     while ((m = re.exec(t))) cortes.push(m.index);
     if (cortes.length < 2 || cortes.length > 10) return [t];
     var out = []; for (var i = 0; i < cortes.length; i++) out.push(t.slice(cortes[i], cortes[i + 1]).trim());
     return out.filter(function (x) { return x.length > 20; }).length >= 2 ? out : [t];
   }
-  function titulo(res, q) { var l = String(res || '').split(/\n/).map(function (x) { return x.replace(/^[\s\d.)\-•*#]+/, '').replace(/^idea\s*\d+\s*[.):\-–]\s*/i, '').trim(); }).filter(Boolean)[0] || q; return l.length > 70 ? l.slice(0, 67) + '…' : l; }
+  function titulo(res, q) { var l = String(res || '').split(/\n/).map(function (x) { return x.replace(/^[\s\d.)\-•*#>]+/, '').replace(/^idea\s*\d+\s*(?:\*\*)?\s*[.):\-–(]\s*/i, '').replace(/^\((.*)\)\s*:?$/, '$1').replace(/\)\s*:?$/, '').replace(/\*\*/g, '').trim(); }).filter(Boolean)[0] || q; return l.length > 70 ? l.slice(0, 67) + '…' : l; }
+  // Pasos reales en vivo/estado.items[agente] (los mismos que deja la oficina): la ficha y «Ver su trabajo» los leen
+  var EST = null;
+  function marcarAgente(id, tarea, fin) {
+    if (!id || id === 'director') return Promise.resolve();
+    var base = EST || ((M.vivo || {}).estado || {}).items || {}; EST = Object.assign({}, base);
+    var prev = EST[id] || {}, now = Date.now();
+    var t = String(tarea || 'Trabajó en tu pedido').replace(/\s+/g, ' ').trim(); t = t.charAt(0).toUpperCase() + t.slice(1); t = t.length > 70 ? t.slice(0, 67) + '…' : t;
+    EST[id] = { estado: fin ? 'libre' : 'trabajando', tarea: fin ? '' : 'Trabajando en tu pedido', hecho: fin ? 1 : 0, total: 1, at: now,
+      pasos: (Array.isArray(prev.pasos) ? prev.pasos : []).concat(fin ? [{ t: t, at: now, ok: fin !== 'error' }] : []).slice(-10) };
+    return setDoc(cp() + '/vivo/estado', { items: EST, at: now }).catch(function (e) { console.warn('[creator-os] no se pudo escribir vivo/estado', e); });
+  }
   async function correr(comp, q, P) {
+    EST = null;
     var seq = P.plan.map(function (s) { return s.agente; }).concat(['director']);
     var ins = P.plan.map(function (s) { return s.instruccion || ''; }).concat(['']);
     var prevId = null, prevRes = '', prevName = '', cont = null;
@@ -141,18 +153,21 @@
       var id = nid(); var rest = seq.slice(i + 1), restIns = ins.slice(i + 1);
       if (oficina(a) || !M.sample) {
         await setDoc(cp() + '/pedidos/' + id, { agente: a.id, texto: txt, pedido: txt, resumen: txt.slice(0, 140), estado: 'nuevo', destino: 'oficina', cadena: rest, instrucciones: restIns, origen: prevId, creado: new Date().toISOString() });
-        decir(comp, { dir: true, text: a.n + ' lo hace en tu oficina. Te aviso cuando esté 👍' });
+        decir(comp, { dir: true, text: a.n + ' lo hace en tu oficina. Te aviso cuando esté listo 👍' });
         M.activos = {}; pintarPisos();
         return;
       }
       await setDoc(cp() + '/pedidos/' + id, { agente: a.id, texto: txt, pedido: txt, resumen: txt.slice(0, 140), estado: 'curso', cadena: rest, instrucciones: restIns, origen: prevId, creado: new Date().toISOString() });
       if (i > 0 && comp.walk) comp.walk(seq[i - 1], a.id);
       M.activos = {}; M.activos[a.id] = a.id === 'director' ? 'Preparando tu respuesta' : 'Trabajando en tu pedido'; pintarPisos();
+      var paso = ins[i] || q;
+      marcarAgente(a.id, paso, false);
       var r;
       try { r = await ia(prompt(a, txt)); }
-      catch (e) { M.activos = {}; pintarPisos(); await updDoc(cp() + '/pedidos/' + id, { estado: 'error', respuesta: 'La IA no respondió.' }).catch(function () {}); decir(comp, { dir: true, text: 'Se me cruzaron los cables 😅 Inténtalo otra vez.' }); return; }
+      catch (e) { marcarAgente(a.id, 'No pude terminar: ' + paso, 'error'); M.activos = {}; pintarPisos(); await updDoc(cp() + '/pedidos/' + id, { estado: 'error', respuesta: 'La IA no respondió.' }).catch(function () {}); decir(comp, { dir: true, text: 'Se me cruzaron los cables 😅 Inténtalo otra vez.' }); return; }
       var res = String(r.text || '').slice(0, 20000);
       await updDoc(cp() + '/pedidos/' + id, { estado: 'hecho', respuesta: res, resumen: res.slice(0, 140) });
+      await marcarAgente(a.id, paso, true);
       prevId = id; prevRes = res; prevName = a.n;
       if (FORMATO[a.id]) cont = { id: id, res: res, formato: FORMATO[a.id] };
     }
@@ -166,7 +181,7 @@
     if (!M.sample || !APR.test(q)) return null;
     var ap = Array.isArray((M.c || {}).aprendido) ? M.c.aprendido : [];
     try {
-      var r = await ia('Eres el agente de aprendizaje de la marca ' + esc((M.c || {}).nombre) + '. Si el mensaje del cliente expresa una preferencia o corrección que debe valer para siempre, escríbela como una regla corta en tercera persona (máx. 15 palabras). Si es de una sola vez, responde NADA. Si ya la sabemos, responde YA: y la regla que ya teníamos.\nYa sabemos:\n' +
+      var r = await ia('Eres el agente de aprendizaje de la marca ' + esc((M.c || {}).nombre) + '. Si el mensaje del cliente expresa una preferencia o corrección que debe valer para siempre, escríbela como una regla corta e impersonal para el equipo (máx. 15 palabras), por ejemplo «No usar emojis en los textos». No empieces con «El cliente pide». Si es de una sola vez, responde NADA. Si ya la sabemos, responde YA: y la regla que ya teníamos.\nYa sabemos:\n' +
         ap.slice(-40).map(function (x) { return '- ' + x.t; }).join('\n') + '\n\n' + REGLA_DATOS + '\n<pedido>\n' + limpia(q) + '\n</pedido>');
       var t = String(r.text || '').trim().replace(/^[-*•"\s]+|["\s]+$/g, '');
       if (!t || /^nada\b/i.test(t) || t.length > 200) return null;
@@ -180,6 +195,13 @@
   function decir(comp, m) { if (m && m.text && sinEmojis()) m.text = quitaEmojis(m.text); comp.addMsg(m); }
   function sinEmojis() { return ((M.c || {}).aprendido || []).some(function (x) { return /emoji/i.test(String(x.t || '')) && /\b(no|sin|nunca|evita)/i.test(String(x.t || '')); }); }
   function quitaEmojis(t) { return String(t).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]\uFE0F?/gu, '').replace(/[ \t]{2,}/g, ' ').trim(); }
+  function reglaTxt(t) { t = String(t || '').trim().replace(/\.$/, ''); return t.charAt(0).toUpperCase() + t.slice(1); }
+  M.ensenar = function (t) {
+    t = String(t || '').trim().slice(0, 200); if (!t) return Promise.resolve();
+    var ap = Array.isArray((M.c || {}).aprendido) ? M.c.aprendido : [];
+    if (ap.some(function (x) { return String(x.t || '').toLowerCase() === t.toLowerCase(); })) return Promise.resolve();
+    return updDoc(cp(), { aprendido: ap.concat([{ t: t, at: new Date().toISOString(), origen: 'mi_cerebro' }]).slice(-40) });
+  };
   M.olvidarRegla = function (t) { var ap = ((M.c || {}).aprendido || []).filter(function (x) { return x.t !== t; }); return updDoc(cp(), { aprendido: ap }); };
   M.editarRegla = function (viejo, nuevo) { var ap = ((M.c || {}).aprendido || []).map(function (x) { return x.t === viejo ? Object.assign({}, x, { t: nuevo, editado: new Date().toISOString() }) : x; }); return updDoc(cp(), { aprendido: ap }); };
 
@@ -193,10 +215,10 @@
       if (!P.plan.length) {
         comp.setState({ dirTyping: false });
         // Si era una preferencia, el Director confirma lo que anotó en vez de pedir más detalles
-        if (regla) { var rt = regla.t.charAt(0).toUpperCase() + regla.t.slice(1).replace(/\.$/, ''); say({ dir: true, text: regla.ya ? 'Eso ya lo tengo anotado ✍️ ' + rt + '. Tu equipo lo sigue cumpliendo.' : 'Anotado ✍️ ' + rt + '. Así lo hará tu equipo desde ahora.' }); return; }
+        if (regla) { say({ dir: true, text: regla.ya ? 'Eso ya lo tengo anotado: «' + reglaTxt(regla.t) + '». Tu equipo lo sigue cumpliendo.' : 'Anotado: «' + reglaTxt(regla.t) + '». Así lo hará tu equipo desde ahora.' }); return; }
         say({ dir: true, text: P.respuesta || (P.error ? 'Se me cruzaron los cables 😅 Inténtalo otra vez.' : '¿Me cuentas un poco más?') }); return;
       }
-      if (regla && !regla.ya) say({ dir: true, text: 'Anotado ✍️ ' + regla.t.replace(/\.$/, '') + '.' });
+      if (regla && !regla.ya) say({ dir: true, text: 'Anotado: «' + reglaTxt(regla.t) + '».' });
       say({ dir: true, text: P.aviso || 'Ya estoy en eso 👍' });
       if (comp.walk) comp.walk('director', P.plan[0].agente);
       return correr(comp, texto, P);
@@ -217,7 +239,7 @@
     var primero = nombre.replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').split(/\s+/)[0] || '';
     if (!comp.__coLimpio) { comp.__coLimpio = true; comp.setState(function (s) { var f = {}; Object.keys(s.floors || {}).forEach(function (k) { f[k] = { on: false, b: '' }; }); return { aprobar: [], proceso: [], listo: [], ideas: [], avisos: [], floors: f }; }); }
     comp.setState(function (s) {
-      var chat = s.chat && s.chat.length === 1 && s.chat[0].dir ? [{ dir: true, text: 'Hola' + (primero ? ', ' + primero : '') + ' 👋 ¿Qué hacemos hoy?' }] : s.chat;
+      var chat = s.chat && s.chat.length === 1 && s.chat[0].dir ? [{ dir: true, text: 'Hola' + (primero ? ', ' + primero : '') + (sinEmojis() ? '.' : ' 👋') + ' ¿Qué hacemos hoy?' }] : s.chat;
       return { chat: chat, marca: nombre };
     });
     if (M.piezas) pintarPiezas(comp);

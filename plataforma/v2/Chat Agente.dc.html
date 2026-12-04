@@ -215,6 +215,16 @@ class Component extends DCLogic {
   constructor(p) {
     super(p);
     const g = p.group && PLANS[p.group] ? p.group : 'ideas';
+    // Cliente real: solo los pasos que dejó el trabajo de verdad (vivo/estado.items[agente].pasos); nada simulado
+    if (window.__coReal) {
+      const M = window.__coMotor || {}, it = (((M.vivo || {}).estado || {}).items || {})[p.agentId || p['agent-id']] || {};
+      const plan = (Array.isArray(it.pasos) ? it.pasos : []).filter(x => x && x.t).slice(-6).map(x => ({ text: String(x.t).slice(0, 80), think: '', st: 'done', t: x.at ? new Date(x.at).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }) : '' }));
+      const nm = (p.agentName ?? p.name) || 'tu agente';
+      const first = plan.length ? `Hola, soy ${nm}. Estos son mis últimos pasos para ti. Si quieres algo nuevo, pídeselo al Director.` : `Hola, soy ${nm}. Todavía no he trabajado para ti. Pídele algo al Director y aquí verás mis pasos.`;
+      this.real = true;
+      this.state = { plan, msgs: [{ id: 1, role: 'agent', think: '', text: first, full: first, thinkOpen: false, shown: first.length }], draft: '', paused: false, planOpen: !p.compact, now: Date.now() };
+      this.nid = 2; return;
+    }
     const plan = PLANS[g].map(([text, think], i) => ({ text, think, st: i < START ? 'done' : i === START ? 'now' : 'todo', t: i < START ? (i === 0 ? 'hace 12 min' : 'hace 4 min') : '' }));
     this.reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const first = (p.agentName ?? p.name) ? `Hola, soy ${(p.agentName ?? p.name)}. Estoy en «${plan[START].text.toLowerCase()}». Ya hice ${START} de ${plan.length} pasos.` : '';
@@ -222,6 +232,7 @@ class Component extends DCLogic {
     this.nid = 2;
   }
   componentDidMount() {
+    if (this.real) return;
     this.tick = setInterval(() => this.stream(), 28);
     this.stepT = setInterval(() => this.advance(), STEP_MS);
   }
@@ -258,10 +269,10 @@ class Component extends DCLogic {
   }
   send(t) { t = (t || '').trim(); if (!t) return; this.stick = true; this.push({ role: 'user', text: t }); this.setState({ draft: '' });
     // Cliente real: el trabajo lo organiza el Director (nada de pasos simulados aquí)
-    if (window.__coReal) { setTimeout(() => this.push({ role: 'agent', text: 'Se lo paso a tu Director para que organice al equipo 👍 Sigue la respuesta en su chat.' }), 300); try { window.dispatchEvent(new CustomEvent('co-ask-director', { detail: { text: t } })); } catch (e) {} return; } setTimeout(() => this.reply(t), 350); }
+    if (window.__coReal) { setTimeout(() => this.push({ role: 'agent', text: 'Se lo paso a tu Director para que organice al equipo. Sigue la respuesta en su chat.' }), 300); try { window.dispatchEvent(new CustomEvent('co-ask-director', { detail: { text: t } })); } catch (e) {} return; } setTimeout(() => this.reply(t), 350); }
   renderVals() {
     const p = this.props, s = this.state, compact = !!p.compact, color = p.color || '#FFFFFF';
-    const doneN = s.plan.filter(x => x.st === 'done').length, totalN = s.plan.length, allDone = doneN === totalN;
+    const doneN = s.plan.filter(x => x.st === 'done').length, totalN = s.plan.length, allDone = doneN === totalN, vacio = !!this.real && !totalN;
     const streaming = s.msgs.some(m => m.phase);
     const plan = s.plan.map(x => {
       const done = x.st === 'done', now = x.st === 'now';
@@ -282,13 +293,13 @@ class Component extends DCLogic {
     const cur = s.plan.find(x => x.st === 'now');
     return {
       compact, wide: !compact, color, initial: ((p.agentName ?? p.name) || 'A')[0], name: (p.agentName ?? p.name) || 'Agente', upperName: ((p.agentName ?? p.name) || '').toUpperCase(), task: p.task || '',
-      liveColor: allDone ? '#3DD9A8' : s.paused ? '#F5A524' : '#3DD9A8', liveTxt: !allDone && !s.paused ? 'transparent' : '#8a8a8a', liveAnim: !allDone && !s.paused ? 'ca-shine 2.4s ease-in-out infinite' : 'none', liveText: allDone ? 'Terminó' : s.paused ? 'En pausa' : 'Trabajando ahora',
-      doneN, totalN, allDone, pct: Math.round(doneN / totalN * 100), plan,
+      liveColor: allDone ? '#3DD9A8' : s.paused ? '#F5A524' : '#3DD9A8', liveTxt: !allDone && !s.paused ? 'transparent' : '#8a8a8a', liveAnim: !allDone && !s.paused ? 'ca-shine 2.4s ease-in-out infinite' : 'none', liveText: vacio ? 'Sin trabajo todavía' : this.real ? 'Últimos pasos' : allDone ? 'Terminó' : s.paused ? 'En pausa' : 'Trabajando ahora',
+      doneN, totalN, allDone, pct: totalN ? Math.round(doneN / totalN * 100) : 0, plan,
       planOpen: s.planOpen, chevRot: s.planOpen ? 180 : 0, togglePlan: () => compact && this.setState(st => ({ planOpen: !st.planOpen })),
       pauseIcon: s.paused ? 'play_arrow' : 'pause', pauseText: s.paused ? 'Seguir' : 'Pausar', togglePause: () => this.setState(st => ({ paused: !st.paused })),
-      msgs, scrollRef: this.scrollRef, fewMsgs: s.msgs.length <= 2, starters: ['Quiero ideas', 'Edita mi video', '¿Mi mejor video?'].map(label => ({ label, onClick: () => this.send(label) })),
+      msgs, scrollRef: this.scrollRef, fewMsgs: s.msgs.length <= 2, starters: (this.real ? [] : ['Quiero ideas', 'Edita mi video', '¿Mi mejor video?']).map(label => ({ label, onClick: () => this.send(label) })),
       working: !streaming && !s.paused && !allDone && !!cur, workingText: cur ? cur.text + '…' : '',
-      quick: [{ label: '¿Qué te falta?' }, { label: '¿Por qué haces eso?' }, { label: s.paused ? 'Sigue' : 'Pausa un momento' }].map(q => ({ ...q, onClick: () => this.send(q.label) })),
+      quick: (this.real ? [] : [{ label: '¿Qué te falta?' }, { label: '¿Por qué haces eso?' }, { label: s.paused ? 'Sigue' : 'Pausa un momento' }]).map(q => ({ ...q, onClick: () => this.send(q.label) })),
       draft: s.draft, onDraft: (e) => this.setState({ draft: e.target.value }), onSend: (e) => { e.preventDefault(); if (s.listening) { this.stopRec(); return; } if (!s.draft.trim()) { const el = document.querySelector('[data-chat-input]'); if (el) el.focus(); return; } this.send(s.draft); },
       fileRef: this.fileRef, waveRef: this.waveRef, attach: () => { const el = this.fileRef.current; if (el) { el.value = ''; el.click(); } }, attachFg: '#a6a6a6',
       onFile: (e) => { const fl = [...(e.target.files || [])]; if (fl.length) this.send('📎 ' + fl.map(x => x.name).join(', ')); },

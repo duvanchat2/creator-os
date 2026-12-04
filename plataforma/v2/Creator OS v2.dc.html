@@ -178,7 +178,7 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
               <div style="display:flex; flex-direction:column; gap:8px">
                 <span style="font-size:12px; font-weight:600; color:#8a8a8a">Sus últimos pasos</span>
                 <sc-for list="{{ agent.steps }}" as="st" hint-placeholder-count="3">
-                  <div style="display:flex; align-items:center; gap:10px; font-size:14px"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; flex:none; overflow:hidden; line-height:1; color:#3DD9A8; font-variation-settings:'FILL' 1,'wght' 400,'GRAD' -25,'opsz' 20">check_circle</span>{{ st.text }}</div>
+                  <div style="display:flex; align-items:center; gap:10px; font-size:14px"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; flex:none; overflow:hidden; line-height:1; color:{{ st.color }}; font-variation-settings:'FILL' 1,'wght' 400,'GRAD' -25,'opsz' 20">{{ st.icon }}</span>{{ st.text }}</div>
                 </sc-for>
               </div>
               <button onClick="{{ agent.onChat }}" style="height:44px; border:0; border-radius:20px; background:#FFFFFF; color:#000000; font-weight:700; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)" style-hover="background:#e6e6e6"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">forum</span>Ver su trabajo</button>
@@ -187,7 +187,7 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
           <sc-if value="{{ hasAgentChat }}">
             <div style="position:absolute; z-index:6; inset:0; display:flex; align-items:center; justify-content:center; padding:{{ chatPadV }}; background:rgba(0,0,0,.55); backdrop-filter:blur(4px); animation:co-in 220ms cubic-bezier(.2,.8,.2,1)">
               <div style="width:100%; max-width:1000px; height:100%; max-height:720px">
-                <dc-import name="Chat Agente" key="{{ ag.key }}" agent-name="{{ ag.name }}" group="{{ ag.group }}" color="{{ ag.color }}" task="{{ ag.task }}" compact="{{ m }}" style="width:100%; height:100%" hint-size="100%,100%"></dc-import>
+                <dc-import name="Chat Agente" key="{{ ag.key }}" agent-id="{{ ag.id }}" agent-name="{{ ag.name }}" group="{{ ag.group }}" color="{{ ag.color }}" task="{{ ag.task }}" compact="{{ m }}" style="width:100%; height:100%" hint-size="100%,100%"></dc-import>
               </div>
             </div>
           </sc-if>
@@ -821,10 +821,10 @@ class Component extends DCLogic {
 
   // Cliente real: solo pasos que la oficina dejó en vivo/estado.items[agente].pasos; nunca los de ejemplo
   pasosDe(a) {
-    if (!window.__coReal) return (a.steps || []).map(t => ({ text: t }));
+    if (!window.__coReal) return (a.steps || []).map(t => ({ text: t, icon: 'check_circle', color: '#3DD9A8' }));
     const M = window.__coMotor || {}, it = (((M.vivo || {}).estado || {}).items || {})[a.id] || {};
-    const P = (Array.isArray(it.pasos) ? it.pasos : []).filter(p => p && p.t).slice(-3).map(p => ({ text: String(p.t).slice(0, 80) }));
-    return P.length ? P : [{ text: 'Todavía no ha trabajado para ti. Pídele algo al Director.' }];
+    const P = (Array.isArray(it.pasos) ? it.pasos : []).filter(p => p && p.t).slice(-3).map(p => ({ text: String(p.t).slice(0, 80), icon: 'check_circle', color: '#3DD9A8' }));
+    return P.length ? P : [{ text: 'Todavía no ha trabajado para ti. Pídele algo al Director.', icon: 'schedule', color: '#8a8a8a' }];
   }
   openPreview(id) { this.lastFocus = document.activeElement; this.setState({ previewId: id }); }
   closePreview() { this.setState({ previewId: null }); const el = this.lastFocus; setTimeout(() => el && el.focus && el.focus(), 30); }

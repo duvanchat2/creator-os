@@ -16,7 +16,7 @@ const FH = 3.2;
 // Letrero de un piso sin trabajo. Cliente real: dice qué espera; demo: «Descansando»
 const libre = (k) => {
   const M = window.__coMotor; if (!window.__coReal || !M) return 'Descansando';
-  if (k === 'direccion') return M.c && M.c.md ? 'Listo para ti' : 'Esperando tu marca';
+  if (k === 'direccion') return M.c && (M.c.md || M.c.cerebro || M.c.nombre) ? 'Listo para ti' : 'Esperando tu marca';
   if (k === 'redes') { const N = window.__coNets || {}; return Object.keys(N).some(r => N[r] && N[r].estado === 'conectada') ? 'Esperando encargo' : 'Conecta tus redes'; }
   return 'Esperando encargo';
 };

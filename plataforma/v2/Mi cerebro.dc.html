@@ -522,7 +522,10 @@ class Component extends DCLogic {
   cancelEdit(id) { this.setState({ editId: null }); this.focusSel('[data-edit-btn="' + id + '"]', 40); }
   teachNow() {
     const raw = this.state.teach.trim(); if (!raw) return;
-    this.setState({ teach: '' }); this.learn(raw.charAt(0).toUpperCase() + raw.slice(1), false, true);
+    const t = raw.charAt(0).toUpperCase() + raw.slice(1);
+    this.setState({ teach: '' }); this.learn(t, false, true);
+    // Cliente real: lo que enseña aquí también se guarda en la base (si no, se pierde al recargar)
+    if (window.__coReal && window.__coMotor && window.__coMotor.ensenar) window.__coMotor.ensenar(t).catch(() => this.avisoFallo());
   }
   renderVals() {
     const s = this.state, p = this.props;
