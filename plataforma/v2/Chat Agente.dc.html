@@ -67,11 +67,11 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
           </li>
         </sc-for>
       </ol>
-      <sc-if value="{{ allDone }}">
+      <sc-if value="{{ showDone }}">
         <div style="display:flex; align-items:center; gap:10px; padding:12px; border-radius:12px; background:rgba(61,217,168,.12); color:#3DD9A8; font-weight:700; animation:ca-in 220ms ease"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">celebration</span>Terminó todo · ya va a tu Bandeja</div>
       </sc-if>
       <div style="display:flex; gap:8px; flex-wrap:wrap">
-        <button onClick="{{ togglePause }}" style="height:40px; padding:0 14px; border:0; border-radius:20px; background:rgba(255,255,255,.10); cursor:pointer; font-weight:700; font-size:14px; display:flex; align-items:center; gap:6px; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)" style-hover="background:rgba(255,255,255,.16)"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">{{ pauseIcon }}</span>{{ pauseText }}</button>
+        <sc-if value="{{ canPause }}"><button onClick="{{ togglePause }}" style="height:40px; padding:0 14px; border:0; border-radius:20px; background:rgba(255,255,255,.10); cursor:pointer; font-weight:700; font-size:14px; display:flex; align-items:center; gap:6px; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)" style-hover="background:rgba(255,255,255,.16)"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">{{ pauseIcon }}</span>{{ pauseText }}</button></sc-if>
         <button onClick="{{ onGo }}" style="height:40px; padding:0 14px; border:0; border-radius:999px; background:transparent; cursor:pointer; font-weight:700; font-size:14px; color:#8a8a8a; display:flex; align-items:center; gap:6px; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="color:#FFFFFF" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">Ver en su sección<span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">arrow_forward</span></button>
       </div>
     </sc-if>
@@ -217,8 +217,8 @@ class Component extends DCLogic {
     const g = p.group && PLANS[p.group] ? p.group : 'ideas';
     // Cliente real: solo los pasos que dejó el trabajo de verdad (vivo/estado.items[agente].pasos); nada simulado
     if (window.__coReal) {
-      const M = window.__coMotor || {}, it = (((M.vivo || {}).estado || {}).items || {})[p.agentId || p['agent-id']] || {};
-      const plan = (Array.isArray(it.pasos) ? it.pasos : []).filter(x => x && x.t).slice(-6).map(x => ({ text: String(x.t).slice(0, 80), think: '', st: 'done', t: x.at ? new Date(x.at).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }) : '' }));
+      const M = window.__coMotor || {}, it = (((M.vivo || {}).estado || {}).items || {}), aid = p.agentId || p['agent-id'], ALIAS = { guionista: 'guion', analizador: 'analista', referenciador: 'referentes', community: 'comunidad', gerente: 'redes' }, it0 = it[aid] || it[ALIAS[aid]] || {};
+      const plan = (Array.isArray(it0.pasos) ? it0.pasos : []).filter(x => x && x.t).slice(-6).map(x => ({ text: String(x.t).slice(0, 80), think: '', st: 'done', t: x.at ? new Date(x.at).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }) : '' }));
       const nm = (p.agentName ?? p.name) || 'tu agente';
       const first = plan.length ? `Hola, soy ${nm}. Estos son mis últimos pasos para ti. Si quieres algo nuevo, pídeselo al Director.` : `Hola, soy ${nm}. Todavía no he trabajado para ti. Pídele algo al Director y aquí verás mis pasos.`;
       this.real = true;
@@ -294,7 +294,7 @@ class Component extends DCLogic {
     return {
       compact, wide: !compact, color, initial: ((p.agentName ?? p.name) || 'A')[0], name: (p.agentName ?? p.name) || 'Agente', upperName: ((p.agentName ?? p.name) || '').toUpperCase(), task: p.task || '',
       liveColor: allDone ? '#3DD9A8' : s.paused ? '#F5A524' : '#3DD9A8', liveTxt: !allDone && !s.paused ? 'transparent' : '#8a8a8a', liveAnim: !allDone && !s.paused ? 'ca-shine 2.4s ease-in-out infinite' : 'none', liveText: vacio ? 'Sin trabajo todavía' : this.real ? 'Últimos pasos' : allDone ? 'Terminó' : s.paused ? 'En pausa' : 'Trabajando ahora',
-      doneN, totalN, allDone, pct: totalN ? Math.round(doneN / totalN * 100) : 0, plan,
+      doneN, totalN, allDone, showDone: allDone && !this.real, canPause: !this.real, pct: totalN ? Math.round(doneN / totalN * 100) : 0, plan,
       planOpen: s.planOpen, chevRot: s.planOpen ? 180 : 0, togglePlan: () => compact && this.setState(st => ({ planOpen: !st.planOpen })),
       pauseIcon: s.paused ? 'play_arrow' : 'pause', pauseText: s.paused ? 'Seguir' : 'Pausar', togglePause: () => this.setState(st => ({ paused: !st.paused })),
       msgs, scrollRef: this.scrollRef, fewMsgs: s.msgs.length <= 2, starters: (this.real ? [] : ['Quiero ideas', 'Edita mi video', '¿Mi mejor video?']).map(label => ({ label, onClick: () => this.send(label) })),

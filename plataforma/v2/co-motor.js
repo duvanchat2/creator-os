@@ -32,7 +32,7 @@
       var x = R[r] || {}; var est = x.estado || 'sin_conectar';
       if (est === 'pedida') est = 'conectando';
       // «Conectando…» viejo (más de 15 min) o de Meta sin enlace activo: se muestra como sin conectar
-      if (est === 'conectando') { var nav = x.fuente === 'navegador'; var viejo = x.at && (Date.now() - Date.parse(x.at)) > (nav ? 75 : 15) * 60000; var sinMeta = !nav && (r === 'instagram' || r === 'facebook') && !(c && c.meta_conectar && enlaceMeta(c.meta_conectar)); if (viejo || sinMeta) est = 'sin_conectar'; }
+      if (est === 'conectando') { var nav = x.fuente === 'navegador'; var viejo = x.at && (Date.now() - Date.parse(x.at)) > (nav ? 24 * 60 + 15 : 15) * 60000; var sinMeta = !nav && (r === 'instagram' || r === 'facebook') && !(c && c.meta_conectar && enlaceMeta(c.meta_conectar)); if (viejo || sinMeta) est = 'sin_conectar'; }
       nets[r] = Object.assign({}, nets[r] || {}, {
         estado: est, st: LEGACY[est] || 'off', handle: x.cuenta || (est === 'conectada' ? (c.handle || null) : null),
         metricasAt: x.metricasAt || (c.metricas_al && c.metricas_al[r]) || null, fuente: x.fuente || FUENTE[r]
@@ -49,9 +49,9 @@
       window.open(c.meta_conectar, '_blank', 'noopener');
     } else if (red === 'instagram' || red === 'facebook') {
       // Sin enlace de Meta todavía: se conecta por el navegador (solo lectura de métricas) mientras Meta aprueba
-      try { window.dispatchEvent(new CustomEvent('co-aviso', { detail: { texto: 'Mientras Meta aprueba la conexión oficial, tu oficina leerá tus números desde Chrome. Deja tu cuenta abierta en Chrome; en la próxima ronda queda conectada.' } })); } catch (e) {}
+      try { window.dispatchEvent(new CustomEvent('co-aviso', { detail: { texto: 'Mientras Meta aprueba la conexión oficial, tu oficina leerá tus números desde tu navegador. Deja tu cuenta abierta en tu navegador (Chrome o Brave, con la extensión de Claude); en la próxima ronda queda conectada.' } })); } catch (e) {}
     } else {
-      try { window.dispatchEvent(new CustomEvent('co-aviso', { detail: { texto: 'Deja tu cuenta abierta en Chrome (con la extensión de Claude). En la próxima ronda tu oficina la revisa y queda conectada.' } })); } catch (e) {}
+      try { window.dispatchEvent(new CustomEvent('co-aviso', { detail: { texto: 'Deja tu cuenta abierta en tu navegador (Chrome o Brave, con la extensión de Claude). En la próxima ronda tu oficina la revisa y queda conectada.' } })); } catch (e) {}
     }
     var fuente = (red === 'instagram' || red === 'facebook') && !(c.meta_conectar && enlaceMeta(c.meta_conectar)) ? 'navegador' : FUENTE[red];
     var X = Object.assign({}, c.redes || {}); X[red] = Object.assign({}, X[red] || {}, { estado: 'conectando', at: new Date().toISOString(), fuente: fuente });
@@ -109,13 +109,13 @@
   var FORMATO = { guion: 'reel', carruseles: 'carrusel', historias: 'historia', diseno: 'estatica' };
   // Si el texto trae varias ideas numeradas («Idea 1…», «1.», «## 2)»), cada una es una pieza aparte
   function trozos(t) {
-    t = String(t || ''); var re = /^\s*(?:[#*>]+\s*)?(?:idea\s*)?(\d{1,2})\s*(?:\*\*)?\s*[.):\-–(]\s*\S/gim, m, cortes = [];
+    t = String(t || ''); var re = /^\s*(?:[#*>]+\s*)?(?:idea\s*(\d{1,2})\b|(\d{1,2})\s*(?:\*\*)?\s*[.):\-–(·])\s*\S/gim, m, cortes = [];
     while ((m = re.exec(t))) cortes.push(m.index);
     if (cortes.length < 2 || cortes.length > 10) return [t];
     var out = []; for (var i = 0; i < cortes.length; i++) out.push(t.slice(cortes[i], cortes[i + 1]).trim());
     return out.filter(function (x) { return x.length > 20; }).length >= 2 ? out : [t];
   }
-  function titulo(res, q) { var l = String(res || '').split(/\n/).map(function (x) { return x.replace(/^[\s\d.)\-•*#>]+/, '').replace(/^idea\s*\d+\s*(?:\*\*)?\s*[.):\-–(]\s*/i, '').replace(/^\((.*)\)\s*:?$/, '$1').replace(/\)\s*:?$/, '').replace(/\*\*/g, '').trim(); }).filter(Boolean)[0] || q; return l.length > 70 ? l.slice(0, 67) + '…' : l; }
+  function titulo(res, q) { var l = String(res || '').split(/\n/).map(function (x) { return x.replace(/^[\s\d.)\-•*#>]+/, '').replace(/^idea\s*\d+\s*(?:\*\*)?\s*[.):\-–(·]?\s*/i, '').replace(/^\((.*)\)\s*:?$/, '$1').replace(/\)\s*:?$/, '').replace(/\*\*/g, '').trim(); }).filter(Boolean)[0] || q; return l.length > 70 ? l.slice(0, 67) + '…' : l; }
   // Pasos reales en vivo/estado.items[agente] (los mismos que deja la oficina): la ficha y «Ver su trabajo» los leen
   var EST = null;
   function marcarAgente(id, tarea, fin) {
@@ -127,6 +127,8 @@
       pasos: (Array.isArray(prev.pasos) ? prev.pasos : []).concat(fin ? [{ t: t, at: now, ok: fin !== 'error' }] : []).slice(-10) };
     return setDoc(cp() + '/vivo/estado', { items: EST, at: now }).catch(function (e) { console.warn('[creator-os] no se pudo escribir vivo/estado', e); });
   }
+  // El paso cuenta lo que entregó el agente (primera línea útil de su respuesta), no la instrucción que recibió
+  function hecho(res, paso) { var l = String(res || '').split(/\n/).map(function (x) { return x.replace(/[*#_`>]+/g, '').trim(); }).filter(function (x) { return x.length > 8; })[0]; return l || paso; }
   async function correr(comp, q, P) {
     EST = null;
     var seq = P.plan.map(function (s) { return s.agente; }).concat(['director']);
@@ -167,7 +169,7 @@
       catch (e) { marcarAgente(a.id, 'No pude terminar: ' + paso, 'error'); M.activos = {}; pintarPisos(); await updDoc(cp() + '/pedidos/' + id, { estado: 'error', respuesta: 'La IA no respondió.' }).catch(function () {}); decir(comp, { dir: true, text: 'Se me cruzaron los cables 😅 Inténtalo otra vez.' }); return; }
       var res = String(r.text || '').slice(0, 20000);
       await updDoc(cp() + '/pedidos/' + id, { estado: 'hecho', respuesta: res, resumen: res.slice(0, 140) });
-      await marcarAgente(a.id, paso, true);
+      await marcarAgente(a.id, hecho(res, paso), true);
       prevId = id; prevRes = res; prevName = a.n;
       if (FORMATO[a.id]) cont = { id: id, res: res, formato: FORMATO[a.id] };
     }

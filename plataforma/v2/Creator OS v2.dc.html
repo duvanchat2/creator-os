@@ -822,7 +822,7 @@ class Component extends DCLogic {
   // Cliente real: solo pasos que la oficina dejó en vivo/estado.items[agente].pasos; nunca los de ejemplo
   pasosDe(a) {
     if (!window.__coReal) return (a.steps || []).map(t => ({ text: t, icon: 'check_circle', color: '#3DD9A8' }));
-    const M = window.__coMotor || {}, it = (((M.vivo || {}).estado || {}).items || {})[a.id] || {};
+    const M = window.__coMotor || {}, its = ((M.vivo || {}).estado || {}).items || {}, ALIAS = { guionista: 'guion', analizador: 'analista', referenciador: 'referentes', community: 'comunidad', gerente: 'redes' }, it = its[a.id] || its[ALIAS[a.id]] || {};
     const P = (Array.isArray(it.pasos) ? it.pasos : []).filter(p => p && p.t).slice(-3).map(p => ({ text: String(p.t).slice(0, 80), icon: 'check_circle', color: '#3DD9A8' }));
     return P.length ? P : [{ text: 'Todavía no ha trabajado para ti. Pídele algo al Director.', icon: 'schedule', color: '#8a8a8a' }];
   }
