@@ -250,7 +250,7 @@ class Component extends DCLogic {
       pill: ok ? 'Conectada' : warn ? 'Vuelve a entrar' : conn ? 'Conectando…' : err ? 'No se pudo conectar' : 'Sin conectar', pillIcon: ok ? 'check_circle' : warn ? 'warning' : 'radio_button_unchecked',
       pillBg: ok ? 'rgba(61,217,168,.14)' : warn ? 'rgba(245,165,36,.14)' : '#1F1F1F', pillFg: ok ? '#3DD9A8' : warn || conn || err ? '#F5A524' : '#8a8a8a',
       hasAccount: ok || warn, noAccount: !(ok || warn), handle: st.handle || '', avatarRing: ok ? '#3DD9A8' : warn ? '#F5A524' : '#2E3647',
-      data: ok || warn ? `Seguidores ${fmt(st.followers || 0)}` : 'Conéctala y verás tus números',
+      data: ok || warn ? (typeof st.followers === 'number' ? `Seguidores ${fmt(st.followers)}` : 'Leyendo tus números…') : 'Conéctala y verás tus números',
       dataIcon: ok || warn ? 'group' : 'monitoring', dataIconFg: ok ? '#3DD9A8' : warn ? '#F5A524' : '#8a8a8a',
       isWarn: warn && !rec, isOk: ok && !conf && !acc, hasMain: !ok,
       askAcc: acc, accQ: '¿' + (st.handle || 'Esta cuenta') + ' es tu cuenta de ' + N.name + '? La encontramos abierta en tu navegador.', onAccYes: () => this.confirmar(k), onAccNo: () => this.doOff(k), upd: st.metricasAt && DT ? 'Actualizado ' + DT.hace(st.metricasAt) : (st.upd || ''),
