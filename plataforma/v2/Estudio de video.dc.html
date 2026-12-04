@@ -445,6 +445,7 @@ class Component extends DCLogic {
     this.later(() => this.setState(s => ({ videos: s.videos.map(x => x.id === id && x.status === 'aprobado' ? { ...x, status: 'programado', when: 'Jue · 7:00 pm' } : x) })), 1800);
   }
   addUpload(name) {
+    if (window.__coReal) { this.toast('info', '#5EB8FF', 'Este estudio todavía no sube archivos. Guarda el video en tu carpeta de contenido y pide la edición al Director.'); return; }
     const n = pad(this.state.videos.length + 1);
     const title = (name || 'Tu video nuevo').replace(/\.[a-z0-9]+$/i, '').slice(0, 40);
     this.setState(s => ({ filter: 'todos', ask: '', videos: [{ id: 'u' + Date.now(), n, title, status: 'subiendo', p: 0, stage: 0, isNew: true }, ...s.videos] }));

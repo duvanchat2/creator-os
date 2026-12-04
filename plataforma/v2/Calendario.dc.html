@@ -336,6 +336,7 @@ const LOGO_PATHS = {"facebook":"M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4
 const LOGO_FILL = { instagram: '#E1306C', tiktok: '#22D3E6', youtube: '#FF3B30', facebook: '#1877F2' };
 const NET_KEY = { ig: 'instagram', tt: 'tiktok', yt: 'youtube', fb: 'facebook' };
 const ST = {
+  idea: ['Idea', '#a6a6a6', 'rgba(166,166,166,.14)', 'lightbulb'],
   publicado: ['Publicado', '#3DD9A8', 'rgba(61,217,168,.14)', 'check_circle'],
   programado: ['Programado', '#5EB8FF', 'rgba(94,184,255,.14)', 'schedule'],
   poraprobar: ['Por aprobar', '#F5A524', 'rgba(245,165,36,.14)', 'pending_actions'],
@@ -344,9 +345,9 @@ const ST = {
   fallida: ['No se pudo publicar', '#F5A524', 'rgba(245,165,36,.14)', 'replay']
 };
 // estado de la pieza en el motor (A23)
-const EST = { poraprobar: 'por_aprobar', aprobada: 'aprobada', programado: 'programada', publicando: 'publicando', publicado: 'publicada', fallida: 'fallida' };
-const PILL_S = { poraprobar: 'Aprobar', programado: 'Program.', publicado: 'Publicado', aprobada: 'Aprobado', publicando: 'Publicando', fallida: 'No se pudo' };
-const PILL_C = { poraprobar: 'Aprobar', programado: 'Listo', publicado: 'Publicado', aprobada: 'Aprobado', publicando: 'Publicando', fallida: 'No se pudo' };
+const EST = { idea: 'idea', poraprobar: 'por_aprobar', aprobada: 'aprobada', programado: 'programada', publicando: 'publicando', publicado: 'publicada', fallida: 'fallida' };
+const PILL_S = { idea: 'Idea', poraprobar: 'Aprobar', programado: 'Program.', publicado: 'Publicado', aprobada: 'Aprobado', publicando: 'Publicando', fallida: 'No se pudo' };
+const PILL_C = { idea: 'Idea', poraprobar: 'Aprobar', programado: 'Listo', publicado: 'Publicado', aprobada: 'Aprobado', publicando: 'Publicando', fallida: 'No se pudo' };
 const DT = window.__coDatos;
 const DOW = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'], DOWF = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -422,11 +423,11 @@ class Component extends DCLogic {
     this.onVivo = () => {
       if (!window.__coReal) return;
       const V = window.__coMotor && window.__coMotor.vivo, rows = (V && V.calendario && Array.isArray(V.calendario.items)) ? V.calendario.items : [];
-      const NET = { instagram: 'ig', facebook: 'fb', tiktok: 'tt', youtube: 'yt' }, ST = { por_aprobar: 'poraprobar', aprobada: 'aprobada', programada: 'programado', publicando: 'publicando', publicada: 'publicado', fallida: 'fallida' };
+      const NET = { instagram: 'ig', facebook: 'fb', tiktok: 'tt', youtube: 'yt' }, ST = { idea: 'idea', programado: 'programado', publicado: 'publicado', fallido: 'fallida', por_aprobar: 'poraprobar', aprobada: 'aprobada', programada: 'programado', publicando: 'publicando', publicada: 'publicado', fallida: 'fallida' };
       const KD = { reel: 'Reel', carrusel: 'Carrusel', historia: 'Historia', estatica: 'Estática' };
       const pieces = rows.filter(x => x && /^\d{4}-\d{2}-\d{2}$/.test(String(x.fecha || '')) && NET[x.red]).map((x, i) => {
         const [y, m, d] = String(x.fecha).split('-').map(Number), [hh, mm] = String(x.hora || '09:00').split(':').map(Number);
-        return { id: String(x.pieza_id || x.id || 'c' + i), i, y, m: m - 1, d, h: (hh || 0) + (mm || 0) / 60, st: ST[x.estado] || 'programado', cuenta: x.cuenta || '', url: x.permalink || null, error: x.error || null, net: NET[x.red], kind: KD[x.formato] || 'Reel', title: String(x.titulo || 'Publicación'), cap: String(x.caption || ''), likes: 0, saves: 0, shares: 0, real: true };
+        return { id: String(x.pieza_id || x.id || 'c' + i), i, y, m: m - 1, d, h: (hh || 0) + (mm || 0) / 60, st: ST[x.estado] || 'programado', cuenta: x.cuenta || '', url: x.permalink || null, error: x.error || null, net: NET[x.red], kind: KD[x.formato] || 'Reel', title: String(x.titulo || 'Publicación'), cap: String(x.caption || ''), likes: null, saves: null, shares: null, real: true };
       });
       this.setState({ pieces });
     };
@@ -495,7 +496,10 @@ class Component extends DCLogic {
   }
   openUrl(id) {
     const p = this.state.pieces.find(x => x.id === id); if (!p) return;
-    if (p.url) { window.open(p.url, '_blank', 'noopener'); return; }
+    if (p.url) {
+      try { const u = new URL(p.url); if (u.protocol === 'https:' && !u.username && !u.password) { window.open(u.href, '_blank', 'noopener,noreferrer'); return; } } catch (_) {}
+      this.toast('open_in_new', '#FFFFFF', 'Esta publicación todavía no tiene un enlace válido.'); return;
+    }
     this.toast('open_in_new', '#FFFFFF', 'En tu plataforma, esto abre tu publicación en ' + NETS[p.net].name);
   }
   moveTo(id, date, h) {
@@ -537,6 +541,9 @@ class Component extends DCLogic {
 
   pv(p, extra) {
     const N = NETS[p.net], S = ST[p.st];
+    // El contrato de calendario no incluye el archivo ni métricas de la pieza.
+    // No sustituirlos por el video, la cuenta o el poster de demostración.
+    if (p.real) extra = { ...extra, lineTxt: `${N.name}${p.cuenta ? ' · ' + p.cuenta : ''} · ${DT.cuando(pWhen(p).getTime())}`, isVid: false, noVid: false, dlSrc: undefined, vSrc: undefined, poster: undefined };
     return { id: p.id, title: p.title, kind: p.kind, time: fmtH(p.h), logoPath: LOGO_PATHS[NET_KEY[p.net] || p.net] || LOGO_PATHS.instagram, logoFill: LOGO_FILL[NET_KEY[p.net] || p.net] || '#E1306C', netIcon: N.icon, netBg: N.bg, netRing: N.ring, netName: N.name, pill: S[0], pillFg: S[1], pillBg: S[2], pillIcon: S[3], pulse: p.st === 'poraprobar' ? 'cal-pulse 2s ease-in-out  3' : 'none', thumbBg: this.state.seen[p.id] ? stripes(p.i) : '#1F1F1F', lineTxt: `${N.name} · ${p.cuenta || '@dralaura'} · ${DT.cuando(pWhen(p).getTime())}`, lineIcon: N.icon, lock: p.st === 'aprobada', isFail: p.st === 'fallida', isBusy: p.st === 'publicando', errTxt: p.error || '', viewLabel: 'Ver en ' + N.name, estado: EST[p.st], isVid: p.kind !== 'Carrusel', isCar: p.kind === 'Carrusel', coverB: p.title === HABITOS ? 'Hábitos' : '', coverBOp: p.title === HABITOS ? 1 : 0, noVid: false, dlSrc: 'demo.mp4', dlName: (p.title || 'video').replace(/[^\w\sáéíóúñ-]/gi, '').trim().replace(/\s+/g, '-').toLowerCase() + '.mp4', vSrc: `demo.mp4#t=${(((p.i || 0) * 5) % 30) + 1}`, poster: `posters/demo-${(((p.i || 0) * 5) % 30) + 1}.jpg`, border: p.st === 'poraprobar' ? 'rgba(245,165,36,.5)' : '#232A38', ...extra };
   }
   renderVals() {
@@ -606,7 +613,7 @@ class Component extends DCLogic {
     const cells = Array.from({ length: nCells }, (_, i) => {
       const dd = addD(start, i), out = dd.getMonth() !== M, today = same(dd, TODAY), list = out ? [] : vis.filter(x => same(pDate(x), dd)).sort(byTime);
       const key = `${dd.getFullYear()}-${dd.getMonth()}-${dd.getDate()}`, act = selDay === key;
-      return { num: out ? '' : dd.getDate(), out, count: list.length, showCount: false, dots: list.map(x => ({ c: ST[x.st][1] })), hasThumb: d && list.length > 0, thumbBg: list[0] ? stripes(list[0].i) : 'none', poster: list[0] ? `posters/demo-${(((list[0].i || 0) * 5) % 30) + 1}.jpg` : '', more: '+' + (list.length - 1), hasMore: d && list.length > 1,
+      return { num: out ? '' : dd.getDate(), out, count: list.length, showCount: false, dots: list.map(x => ({ c: ST[x.st][1] })), hasThumb: d && list.length > 0 && !list[0].real, thumbBg: list[0] ? stripes(list[0].i) : 'none', poster: list[0] && !list[0].real ? `posters/demo-${(((list[0].i || 0) * 5) % 30) + 1}.jpg` : undefined, more: '+' + (list.length - 1), hasMore: d && list.length > 1,
         bg: out ? 'transparent' : act ? `color-mix(in oklch, ${accent} 12%, #141414)` : '#141414', border: out ? '1px solid transparent' : act ? `1.5px solid ${accent}` : '1px solid #232A38',
         opacity: out ? 0 : 1, cursor: out ? 'default' : 'pointer', numBg: today ? accent : 'transparent', numFg: today ? '#000000' : '#FFFFFF',
         anim: out ? 'none' : anim(i), aria: out ? '' : `${dd.getDate()} de ${MES[M]}, ${list.length} piezas`,
@@ -618,7 +625,7 @@ class Component extends DCLogic {
 
     const detailOf = (x, opts = {}) => {
       const dd = pDate(x), pub = x.st === 'publicado';
-      const fmt = (n) => n.toLocaleString('es-CO');
+      const fmt = (n) => n == null ? '—' : n.toLocaleString('es-CO');
       return this.pv(x, {
         date: `${cap(DOW[dow(dd)])} ${dd.getDate()} ${MES[dd.getMonth()].slice(0, 3)}`,
         cap: x.cap, capWs: s.capOpen && !opts.static ? 'normal' : 'nowrap', capBtn: s.capOpen && !opts.static ? 'ver menos' : 'ver todo',

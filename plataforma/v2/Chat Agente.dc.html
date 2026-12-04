@@ -212,15 +212,19 @@ class Component extends DCLogic {
     if (cancel) return;
     if (R.text) this.setState({ draft: R.text }); else this.send('🎤 Nota de voz · ' + dur);
   }
+  realView(p) {
+      const M = window.__coMotor || {}, it = (((M.vivo || {}).estado || {}).items || {}), aid = p.agentId || p['agent-id'], ALIAS = { guionista: 'guion', analizador: 'analista', referenciador: 'referentes', community: 'comunidad', gerente: 'redes' }, it0 = it[aid] || it[ALIAS[aid]] || {};
+      const plan = (Array.isArray(it0.pasos) ? it0.pasos : []).filter(x => x && x.t).slice(-6).map(x => ({ text: String(x.t).slice(0, 80), think: '', st: 'done', t: x.at ? new Date(x.at).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }) : '' }));
+      const nm = (p.agentName ?? p.name) || 'tu agente';
+      const first = plan.length ? `Hola, soy ${nm}. Estos son mis últimos pasos para ti. Si quieres algo nuevo, pídeselo al Director.` : `Hola, soy ${nm}. Todavía no he trabajado para ti. Pídele algo al Director y aquí verás mis pasos.`;
+      return { plan, first };
+  }
   constructor(p) {
     super(p);
     const g = p.group && PLANS[p.group] ? p.group : 'ideas';
     // Cliente real: solo los pasos que dejó el trabajo de verdad (vivo/estado.items[agente].pasos); nada simulado
     if (window.__coReal) {
-      const M = window.__coMotor || {}, it = (((M.vivo || {}).estado || {}).items || {}), aid = p.agentId || p['agent-id'], ALIAS = { guionista: 'guion', analizador: 'analista', referenciador: 'referentes', community: 'comunidad', gerente: 'redes' }, it0 = it[aid] || it[ALIAS[aid]] || {};
-      const plan = (Array.isArray(it0.pasos) ? it0.pasos : []).filter(x => x && x.t).slice(-6).map(x => ({ text: String(x.t).slice(0, 80), think: '', st: 'done', t: x.at ? new Date(x.at).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }) : '' }));
-      const nm = (p.agentName ?? p.name) || 'tu agente';
-      const first = plan.length ? `Hola, soy ${nm}. Estos son mis últimos pasos para ti. Si quieres algo nuevo, pídeselo al Director.` : `Hola, soy ${nm}. Todavía no he trabajado para ti. Pídele algo al Director y aquí verás mis pasos.`;
+      const { plan, first } = this.realView(p);
       this.real = true;
       this.state = { plan, msgs: [{ id: 1, role: 'agent', think: '', text: first, full: first, thinkOpen: false, shown: first.length }], draft: '', paused: false, planOpen: !p.compact, now: Date.now() };
       this.nid = 2; return;
@@ -232,11 +236,19 @@ class Component extends DCLogic {
     this.nid = 2;
   }
   componentDidMount() {
-    if (this.real) return;
+    if (this.real) {
+      this.onVivo = () => {
+        const { plan, first } = this.realView(this.props);
+        this.setState(s => ({ plan, msgs: s.msgs.map(m => m.id === 1 ? { ...m, text: first, full: first, shown: first.length } : m) }));
+      };
+      window.addEventListener('co-vivo', this.onVivo);
+      this.onVivo();
+      return;
+    }
     this.tick = setInterval(() => this.stream(), 28);
     this.stepT = setInterval(() => this.advance(), STEP_MS);
   }
-  componentWillUnmount() { clearInterval(this.tick); clearInterval(this.stepT); this.stopRec(true); }
+  componentWillUnmount() { if (this.onVivo) window.removeEventListener('co-vivo', this.onVivo); clearInterval(this.tick); clearInterval(this.stepT); this.stopRec(true); }
   componentDidUpdate() { const el = this.scrollRef.current; if (el && this.stick !== false) el.scrollTop = el.scrollHeight; }
   stream() {
     const s = this.state; const i = s.msgs.findIndex(m => m.phase); if (i < 0) return;

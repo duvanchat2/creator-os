@@ -106,7 +106,7 @@
     } catch (e) { return { plan: [], respuesta: null, error: true }; }
   }
 
-  var FORMATO = { guion: 'reel', carruseles: 'carrusel', historias: 'historia', diseno: 'estatica' };
+  var FORMATO = { guion: 'reel', carruseles: 'carrusel', historias: 'historia', disenador: 'estatica', diseno: 'estatica' };
   // Si el texto trae varias ideas numeradas («Idea 1…», «1.», «## 2)»), cada una es una pieza aparte
   function trozos(t) {
     t = String(t || ''); var re = /^\s*(?:[#*>]+\s*)?(?:idea\s*(\d{1,2})\b|(\d{1,2})\s*(?:\*\*)?\s*[.):\-–(·])\s*\S/gim, m, cortes = [];
@@ -262,6 +262,14 @@
 
   // ---------- piezas ----------
   function numId(s) { var h = 5381; s = String(s); for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return 1000 + (h % 1e9); }
+  // Mantener la identidad de cada tarjeta durante toda la sesión, incluso si
+  // cambia el orden del snapshot o una pieza desaparece y vuelve a llegar.
+  var numerosPieza = Object.create(null), numerosReservados = Object.create(null);
+  function numeroPieza(pid) {
+    if (numerosPieza[pid] !== undefined) return numerosPieza[pid];
+    var n = numId(pid); while (numerosReservados[n]) n++;
+    numerosReservados[n] = true; numerosPieza[pid] = n; return n;
+  }
   var KINDP = { reel: 'reel', historia: 'reel', carrusel: 'carrusel', estatica: 'carrusel' };
   function lineas(t) { return String(t || '').split(/\n/).map(function (x) { return x.replace(/^[\s\d.)\-•*#]+/, '').replace(/^idea\s*\d+\s*[.):\-–]\s*/i, '').trim(); }).filter(Boolean); }
   function pintarPiezas(comp) {
@@ -276,11 +284,11 @@
     });
   }
   // Pedir cambios: el agente que hizo la pieza la rehace con la nota y vuelve a la Bandeja
-  var AUTOR = { reel: 'guion', historia: 'historias', carrusel: 'carruseles', estatica: 'diseno' };
+  var AUTOR = { reel: 'guion', historia: 'historias', carrusel: 'carruseles', estatica: 'disenador' };
   M.rehacer = async function (id, nota) {
     var x = (M.piezas || []).filter(function (p) { return p.n === id; })[0]; if (!x) throw new Error('pieza no encontrada');
     await M.marcarPieza(id, { aprobacion: 'cambios', nota: nota || '' });
-    var a = agente(AUTOR[x.formato]) || agente('guion');
+    var a = agente(AUTOR[x.formato]) || (x.formato === 'estatica' && agente('diseno')) || agente('guion');
     if (!a || !M.sample || oficina(a)) return; // sin IA en el navegador: queda en «cambios» para la ronda
     try {
       var r = await ia(prompt(a, 'Rehaz esta pieza aplicando la nota del cliente. Devuelve solo la pieza nueva.\nNota del cliente: ' + (nota || 'mejórala') + '\n\nPieza actual:\n' + (x.texto || '')));
@@ -338,10 +346,7 @@
     }, function () {});
     // Piezas (Bandeja y Por hacer): las crea la cadena del Director; el cliente las aprueba aquí y la ronda las publica
     db.collection(cp() + '/piezas').onSnapshot(function (snap) {
-      var vistos = {};
-      M.piezas = snap.docs.map(function (d, i) { var x = Object.assign({}, d.data() || {}); x.pid = docId(d, x); x.n = numId(x.pid || (x.creado + '|' + x.titulo + '|' + i));
-        // ids únicos siempre: si dos tarjetas chocan, la pantalla abriría la confirmación en todas
-        while (vistos[x.n]) x.n++; vistos[x.n] = 1;
+      M.piezas = snap.docs.map(function (d, i) { var x = Object.assign({}, d.data() || {}); x.pid = docId(d, x); x.n = numeroPieza(x.pid || (x.creado + '|' + x.titulo + '|' + i));
         if (!x.pid) console.warn('[creator-os] pieza sin id de documento', d);
         return x; })
         .sort(function (a, b) { return String(b.creado || '').localeCompare(String(a.creado || '')); });
