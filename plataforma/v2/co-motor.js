@@ -106,7 +106,7 @@
     var c = M.c || {};
     return (a.sys || ('Eres ' + a.n + ' del equipo de contenido.')) + '\nTrabajas solo para la marca ' + esc(c.nombre) + '. Respeta su cerebro de marca.\n\n' + ctxMarca(c) +
       '\n\n<pedido>\n' + limpia(txt) + '\n</pedido>\n\nResponde en español, corto y claro, sin asteriscos ni markdown, máximo 180 palabras.' +
-      ' Termina con una última línea aparte que empiece con «Entregué:» y diga en una frase corta qué entregaste (por ejemplo «Entregué: 2 ideas de reels sobre herramientas de IA»).';
+      ' Termina con una última línea aparte que empiece con «Entregué:» y diga en una frase corta lo que hiciste tú en tu parte (no el pedido completo ni el trabajo de otros agentes), con el formato «Entregué: <lo que hiciste>».';
   }
   function oficina(a) { return !a || a.modo === 'cola' || a.modo === 'oficina'; }
 
@@ -159,7 +159,13 @@
     return L[0] || paso;
   }
   // «IDEA 1: …» al inicio de cada pieza sobra: el título ya la nombra
-  function sinNumero(t) { return String(t || '').replace(/^\s*(?:[#*>]+\s*)?(?:idea\s*\d{1,2}|\d{1,2})\s*(?:\*\*)?\s*(?:[.):·]|\s[\-–]|[\-–](?=\s))(?!\d)\s*(?:\*\*\s*)?/i, '').trim(); }
+  // «IDEA 1 (Título)» sola en su línea: se quita la línea entera (el título ya va en la pieza)
+  var IDEA_LINEA = /^\s*(?:[#*>]+\s*)?(?:\*\*)?idea\s*\d{1,2}\s*(?:\*\*)?\s*\([^)\n]{1,120}\)\s*(?:\*\*)?\s*:?[ \t]*(?:\n|$)/i;
+  function sinNumero(t) {
+    t = String(t || '');
+    if (IDEA_LINEA.test(t)) return t.replace(IDEA_LINEA, '').trim();
+    return t.replace(/^\s*(?:[#*>]+\s*)?(?:idea\s*\d{1,2}|\d{1,2})\s*(?:\*\*)?\s*(?:[.):·]|\s[\-–]|[\-–](?=\s))(?!\d)\s*(?:\*\*\s*)?/i, '').trim();
+  }
   async function correr(comp, q, P) {
     EST = null;
     var seq = P.plan.map(function (s) { return s.agente; }).concat(['director']);
