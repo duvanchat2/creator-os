@@ -166,6 +166,14 @@
     if (IDEA_LINEA.test(t)) return t.replace(IDEA_LINEA, '').trim();
     return t.replace(/^\s*(?:[#*>]+\s*)?(?:idea\s*\d{1,2}|\d{1,2})\s*(?:\*\*)?\s*(?:[.):·]|\s[\-–]|[\-–](?=\s))(?!\d)\s*(?:\*\*\s*)?/i, '').trim();
   }
+  // «Título · 30 s» como primera línea sobra: el título ya va en la pieza. Solo se quita si es un encabezado corto;
+  // si es contenido («Gancho (0-3 s): …», una frase con punto o pregunta), se queda aunque el título salga de ahí.
+  function sinTitulo(t, tit) {
+    t = String(t || ''); var m = t.match(/^\s*([^\n]*)\n+([\s\S]*)$/); if (!m || !tit) return t;
+    var l = m[1].replace(/\*\*/g, '').trim(), resto = m[2].trim();
+    if (!l || l.length > 80 || /[:.!?…]\s*$|:\s/.test(l) || resto.length < 20) return t;
+    return titulo(l, '') === tit ? resto : t;
+  }
   async function correr(comp, q, P) {
     EST = null;
     var seq = P.plan.map(function (s) { return s.agente; }).concat(['director']);
@@ -181,7 +189,7 @@
           for (var pi = 0; pi < partes.length; pi++) {
             // id fijo por pedido y posición: si se reintenta, se reescribe la misma pieza en vez de duplicarla
             var npid = String(cont.id || nid()) + '-' + (pi + 1);
-            try { await setDoc(cp() + '/piezas/' + npid, { id: npid, titulo: titulo(partes[pi], q), formato: cont.formato, etapa: 'guion', texto: partes.length > 1 ? (sinNumero(partes[pi]) || partes[pi]) : partes[pi], aprobacion: 'pendiente', version: 1, origen: 'director', pedido: cont.id, creado: new Date().toISOString() }); creada++; }
+            try { await setDoc(cp() + '/piezas/' + npid, { id: npid, titulo: titulo(partes[pi], q), formato: cont.formato, etapa: 'guion', texto: sinTitulo(partes.length > 1 ? (sinNumero(partes[pi]) || partes[pi]) : partes[pi], titulo(partes[pi], q)), aprobacion: 'pendiente', version: 1, origen: 'director', pedido: cont.id, creado: new Date().toISOString() }); creada++; }
             catch (e) { console.warn('[creator-os] no se pudo crear la pieza', npid, e); }
           }
         }
