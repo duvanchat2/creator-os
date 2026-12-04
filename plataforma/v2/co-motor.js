@@ -65,20 +65,24 @@
       try { window.dispatchEvent(new CustomEvent('co-aviso', { detail: { texto: 'Deja tu cuenta abierta en tu navegador (Chrome o Brave, con la extensión de Claude). En la próxima ronda tu oficina la revisa y queda conectada.' } })); } catch (e) {}
     }
     var fuente = (red === 'instagram' || red === 'facebook') && !(c.meta_conectar && enlaceMeta(c.meta_conectar)) ? 'navegador' : FUENTE[red];
-    var X = Object.assign({}, c.redes || {}); X[red] = Object.assign({}, X[red] || {}, { estado: 'conectando', at: new Date().toISOString(), fuente: fuente });
+    // solo los campos de esta red: update() mezcla objetos anidados y no pisa lo que la ronda escribió en otras redes
+    var X = {}; X[red] = { estado: 'conectando', at: new Date().toISOString(), fuente: fuente };
     return updDoc(cp(), { redes: X });
   };
   M.cancelarConexion = function (red) {
-    var c = M.c || {}; var X = Object.assign({}, c.redes || {}); X[red] = Object.assign({}, X[red] || {}, { estado: 'sin_conectar', at: new Date().toISOString() });
+    var c = M.c || {}; // solo los campos de esta red: update() mezcla objetos anidados y no pisa lo que la ronda escribió en otras redes
+    var X = {}; X[red] = { estado: 'sin_conectar', at: new Date().toISOString() };
     return updDoc(cp(), { redes: X });
   };
   // «¿Es tu cuenta?» → Sí: queda confirmada (la ronda la conectó con la sesión abierta en el navegador)
   M.confirmarCuenta = function (red) {
-    var c = M.c || {}; var X = Object.assign({}, c.redes || {}); X[red] = Object.assign({}, X[red] || {}, { confirmada: true });
+    var c = M.c || {}; // solo los campos de esta red: update() mezcla objetos anidados y no pisa lo que la ronda escribió en otras redes
+    var X = {}; X[red] = { confirmada: true };
     return updDoc(cp(), { redes: X });
   };
   M.desconectar = function (red) {
-    var c = M.c || {}; var X = Object.assign({}, c.redes || {}); X[red] = Object.assign({}, X[red] || {}, { estado: 'desconectar', at: new Date().toISOString() });
+    var c = M.c || {}; // solo los campos de esta red: update() mezcla objetos anidados y no pisa lo que la ronda escribió en otras redes
+    var X = {}; X[red] = { estado: 'desconectar', at: new Date().toISOString() };
     return updDoc(cp(), { redes: X });
   };
 
@@ -145,16 +149,17 @@
     return setDoc(cp() + '/vivo/estado', { items: EST, at: now }).catch(function (e) { console.warn('[creator-os] no se pudo escribir vivo/estado', e); });
   }
   // El paso cuenta lo que entregó el agente (su línea «Entregué: …»), no la instrucción que recibió ni un aviso
-  var ENTREGUE = /^\s*[*_>#\s]*entregu[eé]\s*:\s*(.+)$/im;
-  var AVISO = /^(falta|faltan|sin |no hay|no tengo|no llegaron|no puedo|nota|ojo|aviso|ojo:|importante|advertencia|antes de)/i;
-  function sinEntregue(res) { return String(res || '').replace(ENTREGUE, '').replace(/\n{3,}/g, '\n\n').trim(); }
+  var ENTREGUE = /^[ \t]*(?:[-•*_>#]+[ \t]*|\d{1,2}[.)][ \t]*)*(?:\*\*)?entregu[eé](?:\*\*)?[ \t]*[:—–-][ \t]*(?:\*\*)?[ \t]*(.+)$/im;
+  var AVISO = /^(faltan?\b|sin (datos|acceso|informaci[oó]n|tu |el |la |los |las )|no hay\b|no tengo\b|no llegaron\b|no puedo\b|nota\s*:|ojo\b|aviso\b|importante\s*:|advertencia\b|antes de\b)/i;
+  var ENTREGUE_MEDIO = /[ \t]*(?:\*\*)?entregu[eé](?:\*\*)?[ \t]*:[ \t]*(?:\*\*)?([^\n]+)$/im; // «… Entregué: …» al final de una línea
+  function sinEntregue(res) { var t = String(res || ''); t = ENTREGUE.test(t) ? t.replace(ENTREGUE, '') : t.replace(ENTREGUE_MEDIO, ''); return t.replace(/\n{3,}/g, '\n\n').trim(); }
   function hecho(res, paso) {
-    var m = String(res || '').match(ENTREGUE); if (m && m[1].trim().length > 3) return m[1].replace(/[*#_`]+/g, '').trim();
-    var L = String(res || '').split(/\n/).map(function (x) { return x.replace(/[*#_`>]+/g, '').trim(); }).filter(function (x) { return x.length > 8 && !AVISO.test(x); });
+    var m = String(res || '').match(ENTREGUE) || String(res || '').match(ENTREGUE_MEDIO), e = m ? m[1].replace(/[*#_`]+/g, '').trim() : ''; if (e.length > 3) return e;
+    var L = sinEntregue(res).split(/\n/).map(function (x) { return x.replace(/[*#_`>]+/g, '').trim(); }).filter(function (x) { return x.length > 8 && !AVISO.test(x); });
     return L[0] || paso;
   }
   // «IDEA 1: …» al inicio de cada pieza sobra: el título ya la nombra
-  function sinNumero(t) { return String(t || '').replace(/^\s*(?:[#*>]+\s*)?(?:idea\s*\d{1,2}|\d{1,2})\s*(?:\*\*)?\s*[.):\-–(·]\s*/i, '').trim(); }
+  function sinNumero(t) { return String(t || '').replace(/^\s*(?:[#*>]+\s*)?(?:idea\s*\d{1,2}|\d{1,2})\s*(?:\*\*)?\s*(?:[.):·]|\s[\-–]|[\-–](?=\s))(?!\d)\s*(?:\*\*\s*)?/i, '').trim(); }
   async function correr(comp, q, P) {
     EST = null;
     var seq = P.plan.map(function (s) { return s.agente; }).concat(['director']);
@@ -383,6 +388,7 @@
       var V = {}; snap.docs.forEach(function (d) { var x = d.data() || {}; V[docId(d, x)] = x; }); M.vivo = V;
       var met = V.metricas || {};
       aplicarMetricas();
+      try { window.dispatchEvent(new CustomEvent('co-nets', { detail: window.__coNets })); } catch (e) {}
       M.metricas = met;
       pintarPisos();
       try { window.dispatchEvent(new CustomEvent('co-vivo')); } catch (e) {}

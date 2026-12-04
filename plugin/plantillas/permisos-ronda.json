@@ -17,7 +17,9 @@
       "Bash(python -c:*)",
       "Bash(py -c:*)",
       "Bash(date:*)",
-      "Bash(<PYTHON_DEL_MOTOR>:*)"
+      "Bash(<PYTHON_DEL_MOTOR>:*)",
+      "Bash(git -C \"<MOTOR>\" fetch -q origin)",
+      "Bash(git -C \"<MOTOR>\" show origin/main:plugin/.claude-plugin/plugin.json)"
     ]
   }
 }
