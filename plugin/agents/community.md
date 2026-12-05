@@ -41,7 +41,7 @@ Usa las horas que mejor le funcionan a la cuenta según el Analizador (`vivo/res
 **Programar no es publicar:** dejar la pieza en `vivo/calendario` con `estado: "programado"` es la agenda de la plataforma. Programarla en Meta Business Suite o publicarla solo se hace con la conexión con Meta o con `publicar_navegador.activo` (modo publicar). El `caption` es el `texto` aprobado de la pieza, tal cual.
 
 ## Qué entregas (en la plataforma)
-- Cada pieza programada: en `vivo/calendario` con `estado: "programado"`, `red`, `fecha`, `hora`, `caption`; y una línea en `vivo/actividad`.
+- Cada pieza programada: en `vivo/calendario` con `estado: "programado"`, `red`, `fecha`, `hora`, `caption`, y en la pieza `estado: "programada"` (en el mismo `batch`, con `if_version`; así la ronda ya no la cuenta como trabajo); y una línea en `vivo/actividad`.
 - Borradores de respuesta a comentarios (2 opciones, en la Voz de la marca): en `vivo/bandeja` como `tipo: "proceso"`, para que el cliente los apruebe. Nunca los envías tú.
 - Responde al Director: qué programaste, qué no y por qué.
 
