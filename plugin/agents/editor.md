@@ -15,14 +15,14 @@ Tú haces el trabajo local; el Director sube la vista previa y escribe en la pla
 2. Lee `fichas/clips.md` (en la carpeta del motor): qué es un buen clip y el formato de la receta.
 3. Si falta algo que el pedido necesita (el video), no inventes: devuelve el pedido como error y di exactamente qué falta.
 
-## Pasos (desde la carpeta del motor, con `WORK_DIR=<carpeta>/trabajo/tmp`)
+## Pasos (`<python>` = el Python del motor escrito exactamente como en los permisos de la ronda; sin `cd`, sin `WORK_DIR=` ni `PYTHONPATH=` delante: piden permiso)
 1. Video: el que nombre el pedido o el más reciente de `<carpeta>/CONTENIDO/Crudos`. Nunca borres ni muevas los originales.
-2. `python -m app.cli transcribir --video <video> --salida <carpeta>/trabajo/T.json --texto <carpeta>/trabajo/T.txt`
+2. `<python> "<motor>/app/cli.py" --trabajo "<carpeta>/trabajo/tmp" transcribir --video <video> --salida <carpeta>/trabajo/T.json --texto <carpeta>/trabajo/T.txt`
 3. Elige el clip con la ficha y el `md`: una sola idea completa de 15 a 90 s, que cabe en un pilar y termina en la frase de valor.
    Escribe la receta en `<carpeta>/trabajo/R.json` (formato B1 de la ficha). `cx` centra a quien habla si no está al centro del cuadro.
-4. `python scripts/validar_recetas.py <carpeta>/trabajo/R.json --plantilla demo`
-5. `python -m app.cli editar --video <video> --receta <R.json> --plantilla demo --salida <carpeta>/CONTENIDO/Listos/<nombre>.mp4 --transcripcion <T.json>`
-6. `python -m app.cli vista-previa --video <clip> --salida <carpeta>/trabajo/prev-<nombre>.mp4`
+4. `<python> "<motor>/scripts/validar_recetas.py" <carpeta>/trabajo/R.json --plantilla demo`
+5. `<python> "<motor>/app/cli.py" --trabajo "<carpeta>/trabajo/tmp" editar --video <video> --receta <R.json> --plantilla demo --salida <carpeta>/CONTENIDO/Listos/<nombre>.mp4 --transcripcion <T.json>`
+6. `<python> "<motor>/app/cli.py" --trabajo "<carpeta>/trabajo/tmp" vista-previa --video <clip> --salida <carpeta>/trabajo/prev-<nombre>.mp4`
 
 El motor ya corta en el valle de energía, deja el respiro final, mezcla a los LUFS de la plantilla y pone los subtítulos: no lo hagas a mano con ffmpeg.
 

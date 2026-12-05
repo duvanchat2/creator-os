@@ -18,7 +18,10 @@ Funciona igual en un Proyecto de Claude y en un GPT: solo usa texto de entrada y
 - Se quitan:
   - los conteos ("uno, dos", "tres") y las preguntas al equipo ("¿ahí la sigo?");
   - las frases repetidas: se deja la toma buena, por lo general la última;
-  - las muletillas largas y los arranques en falso.
+  - las muletillas largas y los arranques en falso;
+  - **la muletilla del arranque**: si el clip empieza en la primera palabra del video y esa palabra es «Entonces», «Bueno», «Ok», «Eh» o «Pues», el tramo empieza en la palabra siguiente.
+- Si el video entero ya es una sola idea, el clip puede ser casi todo el video, pero igual se quitan la muletilla del arranque y los silencios largos; dilo en la respuesta («usé casi todo el video porque…»).
+- Si el video crudo mide menos de 1080 px de alto, avísalo en la respuesta: el clip se agranda y puede verse menos nítido.
 - **No se repiten momentos:** dos clips no pueden usar el mismo pedazo del video.
 - Respeta lo prohibido del MD. Si el mejor momento lo rompe, descártalo y dilo.
 

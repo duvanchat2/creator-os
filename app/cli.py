@@ -20,14 +20,19 @@ import tempfile
 import time
 from pathlib import Path
 
-from app.config import Settings, get_settings
-from app.render import vista_previa
-from app.render.service import Renderer, RenderError
-from app.render.validar import lineas_reporte, resumen, validar_recetas
-from app.templates.loader import TemplateError
-from app.transcribe.assemblyai import TranscriberConfigError, TranscriberUpstreamError
-from app.transcribe.service import AudioExtractionError, crear_transcriber
-from app.transcribe.texto import formatear
+# Llamado como archivo (python <motor>/app/cli.py …) desde cualquier carpeta: el paquete app sale de la raíz del motor.
+# Así la ronda no necesita «cd» ni PYTHONPATH (comandos distintos que piden permiso).
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from app.config import Settings, get_settings  # noqa: E402
+from app.render import vista_previa  # noqa: E402
+from app.render.service import Renderer, RenderError  # noqa: E402
+from app.render.validar import lineas_reporte, resumen, validar_recetas  # noqa: E402
+from app.templates.loader import TemplateError  # noqa: E402
+from app.transcribe.assemblyai import TranscriberConfigError, TranscriberUpstreamError  # noqa: E402
+from app.transcribe.service import AudioExtractionError, crear_transcriber  # noqa: E402
+from app.transcribe.texto import formatear  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 FALLAS = (TemplateError, RenderError, AudioExtractionError, TranscriberConfigError, TranscriberUpstreamError,
@@ -173,6 +178,7 @@ def cmd_vista_previa(a, s: Settings) -> int:
 
 def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m app.cli", description="Motor de edicion sin servidor.")
+    p.add_argument("--trabajo", type=Path, help="carpeta de temporales (en lugar de la variable WORK_DIR); va antes del comando")
     sub = p.add_subparsers(dest="comando", required=True)
 
     t = sub.add_parser("transcribir", help="video -> palabras con tiempos y texto pegable (JSON)")
@@ -205,6 +211,8 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     a = _parser().parse_args(argv)
     cargar_env_local()
+    if a.trabajo:
+        os.environ["WORK_DIR"] = str(a.trabajo)
     t0 = time.perf_counter()
     try:
         code = a.fn(a, ajustes())
