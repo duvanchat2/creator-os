@@ -24,6 +24,8 @@ Tú haces el trabajo local; el Director sube la vista previa y escribe en la pla
 5. `<python> "<motor>/app/cli.py" --trabajo "<carpeta>/trabajo/tmp" editar --video <video> --receta <R.json> --plantilla demo --salida <carpeta>/CONTENIDO/Listos/<nombre>.mp4 --transcripcion <T.json>`
 6. `<python> "<motor>/app/cli.py" --trabajo "<carpeta>/trabajo/tmp" vista-previa --video <clip> --salida <carpeta>/trabajo/prev-<nombre>.mp4`
 
+Copia en tu respuesta toda línea `aviso:` que imprima el motor (por ejemplo, video original de poca resolución). No digas que quitaste algo que la receta no saca.
+
 El motor ya corta en el valle de energía, deja el respiro final, mezcla a los LUFS de la plantilla y pone los subtítulos: no lo hagas a mano con ffmpeg.
 
 ## Al terminar

@@ -147,6 +147,14 @@ def cmd_editar(a, s: Settings) -> int:
     if not out["valida"]:
         return 1
 
+    # Un crudo de poca resolución se agranda al formato vertical: el cliente debe saberlo (lo copia el Editor en su respuesta)
+    try:
+        info = vista_previa.sondear(video)
+        if info.get("alto") and info["alto"] < 1080:
+            print(f"      aviso: el video original mide {info.get('ancho')}x{info['alto']} (menos de 1080 px de alto): "
+                  "el clip se agranda y puede verse menos nitido.")
+    except Exception:  # el aviso nunca detiene la edicion (sin ffprobe, archivo raro, etc.)
+        pass
     s.work_dir.mkdir(parents=True, exist_ok=True)
     for clave, receta, destino in _elegir(resultados, a.clave, a.salida):
         job = Path(tempfile.mkdtemp(prefix="cli-", dir=s.work_dir))

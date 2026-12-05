@@ -122,8 +122,14 @@ class Cortador:
         s, fin_golpe = self._tras_golpe(s)  # tras un conteo en voz baja, el corte cae en el valle antes de la palabra
         # no retroceder hasta la palabra anterior (puede ser justo lo que se quito)
         db, st = self.db, self.step
-        prev = max([e for _, _, e in self.words if e <= s - 0.01] or [0])
-        piso = max(0, s - 0.25, prev + 0.03, fin_golpe or 0)
+        # La palabra anterior es la que empieza antes del corte y termina cerca de él, aunque termine justo en
+        # el corte o un poco después (Whisper pega las palabras): antes solo contaba si terminaba 0,01 s antes,
+        # y una muletilla quitada («Entonces») que acababa en el inicio del tramo dejaba retroceder hasta ella.
+        # Una palabra que sigue mucho después del corte es la primera del tramo, no la anterior.
+        prev = max([e for _, a, e in self.words if a < s - 0.05 and e <= s + 0.15] or [0])
+        sig = min([a for _, a, _ in self.words if a >= s - 0.05] or [1e9])
+        piso_prev = min(prev + 0.03, max(prev, sig - 0.02)) if prev else 0
+        piso = max(0, s - 0.25, piso_prev, fin_golpe or 0)
         i, lim = int(s / st), int(piso / st)
         while i > lim and not np.all(db[i - 4:i] < self.th):
             i -= 1

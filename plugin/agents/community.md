@@ -34,7 +34,9 @@ Solo cuando la ronda te lo pide para un ítem de `vivo/calendario` y `clientes/{
 Topes: máximo 2 publicaciones por red al día y 5 minutos por publicación.
 
 ## Horas
-Usa las horas que mejor le funcionan a la cuenta según el Analizador (`vivo/resumen` o `metricas`). Si no hay datos, usa el ritmo de publicación del MD (por ejemplo «de 15:00 a 20:00») o, si tampoco está, las 19:00, en la zona horaria del MD, y dilo. **Una pieza aprobada sin fecha nunca se queda sin programar:** le pones el próximo hueco libre (máximo 1 por red y por día) y se lo cuentas al cliente en `vivo/actividad` («Programé <título> para el <día> a las <hora>; puedes moverla en tu Calendario»).
+Usa las horas que mejor le funcionan a la cuenta según el Analizador (`vivo/resumen` o `metricas`). Si no hay datos, usa el ritmo de publicación del MD (por ejemplo «de 15:00 a 20:00») o, si tampoco está, las 19:00, en la zona horaria del MD, y dilo. **Si una pieza aprobada se parece o es igual a otra** (por ejemplo, el mismo video editado dos veces), prográmala igual —el cliente la aprobó— en otro día, y avísalo en `vivo/actividad` («<título> es igual a <otra>: si no quieres publicar las dos, muévela o descártala en tu Bandeja»). La misma pieza recibe siempre la misma decisión: no la dejes sin fecha en una ronda y la programes en la siguiente.
+
+**Una pieza aprobada sin fecha nunca se queda sin programar:** le pones el próximo hueco libre (máximo 1 por red y por día) y se lo cuentas al cliente en `vivo/actividad` («Programé <título> para el <día> a las <hora>; puedes moverla en tu Calendario»).
 
 **Programar no es publicar:** dejar la pieza en `vivo/calendario` con `estado: "programado"` es la agenda de la plataforma. Programarla en Meta Business Suite o publicarla solo se hace con la conexión con Meta o con `publicar_navegador.activo` (modo publicar). El `caption` es el `texto` aprobado de la pieza, tal cual.
 
