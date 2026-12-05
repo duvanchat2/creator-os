@@ -9,6 +9,8 @@
       "Task",
       "mcp__claude-in-chrome",
       "Read",
+      "Grep",
+      "Glob",
       "Edit(./**)",
       "Write(./**)",
       "Bash(git pull:*)",
