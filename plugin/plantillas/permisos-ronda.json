@@ -1,9 +1,10 @@
 {
-  "_nota": "Permisos que la ronda automática necesita. /creator-os:instalar y /creator-os:actualizar los agregan (con el sí del cliente) a permissions.allow de .claude/settings.local.json en la carpeta donde corre la tarea de la ronda. Lista cerrada: nunca uses el modo bypass ni comodines amplios como Bash(*).",
+  "_nota": "Permisos que la ronda automática necesita. /creator-os:instalar y /creator-os:actualizar los agregan (con el sí del cliente) a permissions.allow de .claude/settings.local.json en la carpeta donde corre la tarea de la ronda. Lista cerrada: nunca uses el modo bypass ni comodines amplios como Bash(*). <CARPETA_CLIENTE> es la carpeta del cliente (la de creator-os.local.json) en formato de regla absoluta: en Windows //c/Users/…/clientes/<cid>, en Mac la ruta que empieza con /.",
   "permissions": {
     "allow": [
       "ArtifactData",
       "Artifact",
+      "mcp__claude-artifacts",
       "ToolSearch",
       "Agent",
       "Task",
@@ -13,6 +14,8 @@
       "Glob",
       "Edit(./**)",
       "Write(./**)",
+      "Edit(<CARPETA_CLIENTE>/**)",
+      "Write(<CARPETA_CLIENTE>/**)",
       "Bash(git pull:*)",
       "Bash(git fetch:*)",
       "Bash(git status:*)",
