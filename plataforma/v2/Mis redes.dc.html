@@ -53,7 +53,7 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
             </div>
             <div style="display:flex; align-items:center; gap:12px; min-height:48px">
               <sc-if value="{{ c.hasAccount }}">
-                <span style="width:48px; height:48px; flex:none; border-radius:50%; background:radial-gradient(70% 55% at 22% 6%, #2A3344, transparent 72%), radial-gradient(60% 45% at 85% 92%, #232B3A, transparent 70%), linear-gradient(160deg, #1F1F1F, #141414); border:2px solid {{ c.avatarRing }}; display:flex; align-items:center; justify-content:center; font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:20px; color:#FFFFFF">{{ marcaIni }}</span>
+                <span style="width:48px; height:48px; flex:none; border-radius:50%; background:radial-gradient(70% 55% at 22% 6%, #2A3344, transparent 72%), radial-gradient(60% 45% at 85% 92%, #232B3A, transparent 70%), linear-gradient(160deg, #1F1F1F, #141414); border:2px solid {{ c.avatarRing }}; display:flex; align-items:center; justify-content:center; font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:20px; color:#FFFFFF">{{ c.ini }}</span>
                 <span style="min-width:0; font-weight:700; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ c.handle }}</span>
               </sc-if>
               <sc-if value="{{ c.noAccount }}">
@@ -250,7 +250,9 @@ class Component extends DCLogic {
       pill: ok ? 'Conectada' : warn ? 'Vuelve a entrar' : conn ? 'Conectando…' : err ? 'No se pudo conectar' : 'Sin conectar', pillIcon: ok ? 'check_circle' : warn ? 'warning' : 'radio_button_unchecked',
       pillBg: ok ? 'rgba(61,217,168,.14)' : warn ? 'rgba(245,165,36,.14)' : '#1F1F1F', pillFg: ok ? '#3DD9A8' : warn || conn || err ? '#F5A524' : '#8a8a8a',
       hasAccount: ok || warn, noAccount: !(ok || warn), handle: st.handle || '', avatarRing: ok ? '#3DD9A8' : warn ? '#F5A524' : '#2E3647',
-      data: ok || warn ? (typeof st.followers === 'number' ? `Seguidores ${fmt(st.followers)}` : 'Leyendo tus números…') : 'Conéctala y verás tus números',
+      data: ok || warn ? (typeof st.followers === 'number' ? `${k === 'youtube' ? 'Suscriptores' : 'Seguidores'} ${fmt(st.followers)}` : 'Leyendo tus números…') : 'Conéctala y verás tus números',
+      // con cliente real, las iniciales salen de la cuenta conectada (por ejemplo Mi_Canal → MI); la demo sigue con las de la marca
+      ini: window.__coReal && st.handle ? String(st.handle).replace(/^@/, '').replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9]/g, '').slice(0, 2).toUpperCase() || ((window.__coMotor && window.__coMotor.marca) || (window.__coMotor && window.__coMotor.cid ? 'TM' : 'DL')).replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().slice(0, 2).toUpperCase() : ((window.__coMotor && window.__coMotor.marca) || (window.__coMotor && window.__coMotor.cid ? 'TM' : 'DL')).replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().slice(0, 2).toUpperCase(),
       dataIcon: ok || warn ? 'group' : 'monitoring', dataIconFg: ok ? '#3DD9A8' : warn ? '#F5A524' : '#8a8a8a',
       isWarn: warn && !rec, isOk: ok && !conf && !acc, hasMain: !ok,
       askAcc: acc, accQ: '¿' + (st.handle || 'Esta cuenta') + ' es tu cuenta de ' + N.name + '? La encontramos abierta en tu navegador.', onAccYes: () => this.confirmar(k), onAccNo: () => this.doOff(k), upd: st.metricasAt && DT ? 'Actualizado ' + DT.hace(st.metricasAt) : (st.upd || ''),

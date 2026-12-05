@@ -102,15 +102,28 @@
       (md ? '\n\nMD de la marca:\n' + md : '');
     return cuerpo ? REGLA_DATOS + '\n<datos_marca>\n' + limpia(cuerpo) + '\n</datos_marca>' : '';
   }
+  // Lo que ya hay en la Bandeja y en el calendario: el PM y el Gerente de redes lo necesitan para no decir «no hay nada»
+  var VEN_TRABAJO = { pm: 1, redes: 1, gerente: 1 };
+  function ctxTrabajo() {
+    var P = (M.piezas || []).slice(0, 25).map(function (x) { return '- ' + String(x.titulo || 'Sin título').slice(0, 80) + ' (' + (x.formato || '?') + ') · ' + (x.aprobacion || 'pendiente') + (x.estado ? ' · ' + x.estado : ''); });
+    var C = ((((M.vivo || {}).calendario) || {}).items || []).slice(0, 25).map(function (x) { return '- ' + String(x.titulo || '').slice(0, 80) + ' · ' + (x.red || '') + ' · ' + (x.fecha || '') + ' ' + (x.hora || '') + ' · ' + (x.estado || ''); });
+    return '\n\n<datos_marca>\nPiezas en la plataforma (' + (M.piezas || []).length + '):\n' + (P.length ? limpia(P.join('\n')) : '- ninguna') + '\n\nCalendario:\n' + (C.length ? limpia(C.join('\n')) : '- vacío') + '\n</datos_marca>';
+  }
   function prompt(a, txt) {
     var c = M.c || {};
-    return (a.sys || ('Eres ' + a.n + ' del equipo de contenido.')) + '\nTrabajas solo para la marca ' + esc(c.nombre) + '. Respeta su cerebro de marca.\n\n' + ctxMarca(c) +
+    return (a.sys || ('Eres ' + a.n + ' del equipo de contenido.')) + '\nTrabajas solo para la marca ' + esc(c.nombre) + '. Respeta su cerebro de marca.\n\n' + ctxMarca(c) + (VEN_TRABAJO[a.id] ? ctxTrabajo() : '') +
       '\n\n<pedido>\n' + limpia(txt) + '\n</pedido>\n\nResponde en español, corto y claro, sin asteriscos ni markdown, máximo 180 palabras.' +
+      ' Empieza directo con el trabajo. Si te falta un dato, dilo al final en una línea que empiece con «Falta:», nunca al principio.' +
+      ' Si entregas varias piezas, empieza cada una con «Idea 1:», «Idea 2:»… en su propia línea.' +
+      ' No digas que programaste, publicaste o enviaste algo: desde aquí solo se prepara el trabajo.' +
       ' Termina con una última línea aparte que empiece con «Entregué:» y diga en una frase corta lo que hiciste tú en tu parte (no el pedido completo ni el trabajo de otros agentes), con el formato «Entregué: <lo que hiciste>».';
   }
-  function oficina(a) { return !a || a.modo === 'cola' || a.modo === 'oficina'; }
+  // A la oficina van los agentes que necesitan el navegador o tocar el calendario de verdad: el Referenciador
+  // (mira Instagram) y el Gerente de redes (programa). El Analizador sigue en el navegador para que las ideas salgan al momento.
+  var OFICINA_ID = { referentes: 1, redes: 1, gerente: 1 };
+  function oficina(a) { return !a || a.modo === 'cola' || a.modo === 'oficina' || !!OFICINA_ID[a.id]; }
 
-  var RECETAS = '- Ideas o «quiero subir más contenido»: analista → estratega → guion\n- Editar un video: editor\n- Carrusel o pieza gráfica: carruseles → calidad\n- Guion: guion → calidad\n- Historias: historias\n- Programar o publicar: redes\n- Comentarios o mensajes: comunidad\n- Métricas / cómo me fue: analista → estratega\n- Repetir un ganador: estratega → carruseles → calidad';
+  var RECETAS = '- Ideas o «quiero subir más contenido»: analista → estratega → guion\n- Temas para grabar: ideas\n- ¿Esta idea va con mi marca? / validar un concepto: creativo\n- Referentes del nicho: referentes\n- Formatos virales: viralidad\n- Editar un video: editor\n- Carrusel o pieza gráfica: carruseles → calidad\n- Portada o diseño: disenador → calidad\n- Revisar un texto: calidad\n- Guion: guion → calidad\n- Historias: historias\n- ¿En qué va todo? / pendientes: pm\n- Programar o publicar: redes\n- Comentarios o mensajes: comunidad\n- Novedades de Instagram o TikTok: actualizaciones\n- Métricas / cómo me fue: analista → estratega\n- Repetir un ganador: estratega → carruseles → calidad';
 
   async function plan(q) {
     var A = agentes().filter(function (x) { return x.id !== 'director'; });
@@ -118,25 +131,54 @@
     var pr = 'Eres el Director del equipo de contenido de ' + esc((M.c || {}).nombre) + '. El cliente solo habla contigo; tú decides qué agentes trabajan y en qué orden.\n\nAgentes:\n' + cat +
       '\n\nRecetas:\n' + RECETAS + '\n\nReglas: usa una receta si encaja; si no, la cadena más corta (máx. 5). Si es un saludo o una duda simple, plan vacío y contesta tú en "respuesta". Cada instrucción es una frase concreta. Solo puedes elegir agentes de la lista; nunca publicas ni borras nada desde aquí. ' + REGLA_DATOS + '\n\n<pedido>\n' + limpia(q) + '\n</pedido>' +
       '\n\nResponde SOLO JSON: {"plan":[{"agente":"id","instruccion":"..."}],"aviso":"frase corta y cercana con un emoji","respuesta":"solo si el plan está vacío"}';
+    var nombrado = agenteNombrado(q, A), r = null;
     try {
-      var r = await ia(pr);
+      r = await ia(pr);
       var m = String(r.text || '').match(/\{[\s\S]*\}/); var P = m ? JSON.parse(m[0]) : {};
       var ids = A.map(function (x) { return x.id; });
-      P.plan = (Array.isArray(P.plan) ? P.plan : []).filter(function (s) { return s && ids.indexOf(s.agente) >= 0; }).slice(0, 5);
+      P.plan = (Array.isArray(P.plan) ? P.plan : []).filter(function (s) { return s && ids.indexOf(s.agente) >= 0; })
+        .filter(function (s, i, L) { return i === 0 || L[i - 1].agente !== s.agente; }); // sin el mismo agente dos veces seguidas
+      // Si el cliente nombró a un agente («Pídele al Referenciador…»), ese agente trabaja sí o sí
+      if (nombrado && !P.plan.some(function (s) { return s.agente === nombrado.id; })) P.plan.unshift({ agente: nombrado.id, instruccion: 'Haz lo que pide el cliente' });
+      P.plan = P.plan.slice(0, 5);
       return P;
-    } catch (e) { return { plan: [], respuesta: null, error: true }; }
+    } catch (e) {
+      console.warn('[creator-os] el plan del Director no se pudo leer', e, r && String(r.text || '').slice(0, 500));
+      return nombrado ? { plan: [{ agente: nombrado.id, instruccion: 'Haz lo que pide el cliente' }] } : { plan: [], respuesta: null, error: true };
+    }
+  }
+  // «Pídele al Referenciador…», «Que el Jefe de Calidad revise…»: el agente que el cliente nombra por su nombre
+  function sinTilde(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  function agenteNombrado(q, A) {
+    var t = ' ' + sinTilde(q).replace(/[^a-z0-9ñ]+/g, ' ') + ' ', mejor = null;
+    (A || []).forEach(function (a) {
+      var n = ' ' + sinTilde(a.n).replace(/[^a-z0-9ñ]+/g, ' ').trim() + ' ';
+      if (n.trim().length > 3 && t.indexOf(n) >= 0 && (!mejor || n.length > mejor.n.length)) mejor = { id: a.id, n: n };
+    });
+    return mejor;
   }
 
   var FORMATO = { guion: 'reel', carruseles: 'carrusel', historias: 'historia', disenador: 'estatica', diseno: 'estatica' };
   // Si el texto trae varias ideas numeradas («Idea 1…», «1.», «## 2)»), cada una es una pieza aparte
+  // Palabras con las que los agentes numeran piezas distintas: «Idea 1», «REEL 2», «Guion 3», «Propuesta 2», «Video 1».
+  // «Opción 1» o «Historia 1» no cortan: suelen ser partes de una misma pieza (dos ganchos, los días de la semana).
+  var PIEZA_N = '(?:idea|reel|gui[oó]n|propuesta|video)';
   function trozos(t) {
-    t = String(t || ''); var re = /^\s*(?:[#*>]+\s*)?(?:idea\s*(\d{1,2})\b|(\d{1,2})\s*(?:\*\*)?\s*[.):\-–(·])\s*\S/gim, m, cortes = [];
+    t = String(t || ''); var re = new RegExp('^\\s*(?:[#*>]+\\s*)?(?:\\*\\*)?(?:' + PIEZA_N + '\\s*(\\d{1,2})\\b|(\\d{1,2})\\s*(?:\\*\\*)?\\s*[.):\\-–(·])\\s*\\S', 'gim'), m, cortes = [];
     while ((m = re.exec(t))) cortes.push(m.index);
     if (cortes.length < 2 || cortes.length > 10) return [t];
     var out = []; for (var i = 0; i < cortes.length; i++) out.push(t.slice(cortes[i], cortes[i + 1]).trim());
     return out.filter(function (x) { return x.length > 20; }).length >= 2 ? out : [t];
   }
-  function titulo(res, q) { var l = String(res || '').split(/\n/).map(function (x) { return x.replace(/^[\s\d.)\-•*#>]+/, '').replace(/^idea\s*\d+\s*(?:\*\*)?\s*[.):\-–(·]?\s*/i, '').replace(/^\((.*)\)\s*:?$/, '$1').replace(/\)\s*:?$/, '').replace(/\*\*/g, '').trim(); }).filter(Boolean)[0] || q; return l.length > 70 ? l.slice(0, 67) + '…' : l; }
+  // El título nunca sale de un aviso («Faltan tres datos…») ni de la línea «Entregué:»
+  function lineaLimpia(x) { return String(x || '').replace(/^[\s\d.)\-•*#>]+/, '').replace(new RegExp('^' + PIEZA_N + '\\s*\\d+\\s*(?:\\*\\*)?\\s*[.):\\-–(·]?\\s*', 'i'), '').replace(/^\((.*)\)\s*:?$/, '$1').replace(/\)\s*:?$/, '').replace(/\*\*/g, '').trim(); }
+  function titulo(res, q) { var l = String(res || '').split(/\n/).map(function (x) { return lineaLimpia(x).replace(/^(?:l[aá]mina|slide|diapositiva)\s*\d+\s*(?:\([^)\n]*\))?\s*[:.\-–]\s*/i, ''); }).filter(function (x) { return x && !AVISO.test(x) && !/^entregu[eé]\b/i.test(x); })[0] || q; return l.length > 70 ? l.slice(0, 67) + '…' : l; }
+  // Avisos al inicio de la respuesta («Faltan tres datos: …»): salen del texto de la pieza y van al final como nota
+  function avisosAlInicio(t) {
+    var L = String(t || '').split('\n'), av = [];
+    while (L.length && (!L[0].trim() || AVISO.test(lineaLimpia(L[0])))) { var x = L.shift().trim(); if (x) av.push(x.replace(/\*\*/g, '')); }
+    return { texto: L.join('\n').trim(), avisos: av };
+  }
   // Pasos reales en vivo/estado.items[agente] (los mismos que deja la oficina): la ficha y «Ver su trabajo» los leen
   var EST = null;
   function marcarAgente(id, tarea, fin) {
@@ -160,11 +202,12 @@
   }
   // «IDEA 1: …» al inicio de cada pieza sobra: el título ya la nombra
   // «IDEA 1 (Título)» sola en su línea: se quita la línea entera (el título ya va en la pieza)
-  var IDEA_LINEA = /^\s*(?:[#*>]+\s*)?(?:\*\*)?idea\s*\d{1,2}\s*(?:\*\*)?\s*\([^)\n]{1,120}\)\s*(?:\*\*)?\s*:?[ \t]*(?:\n|$)/i;
+  var IDEA_LINEA = new RegExp('^\\s*(?:[#*>]+\\s*)?(?:\\*\\*)?' + PIEZA_N + '\\s*\\d{1,2}\\s*(?:\\*\\*)?\\s*\\([^)\\n]{1,120}\\)\\s*(?:\\*\\*)?\\s*:?[ \\t]*(?:\\n|$)', 'i');
+  var NUMERO = new RegExp('^\\s*(?:[#*>]+\\s*)?(?:\\*\\*)?(?:' + PIEZA_N + '\\s*\\d{1,2}|\\d{1,2})\\s*(?:\\*\\*)?\\s*(?:[.):·]|\\s[\\-–]|[\\-–](?=\\s))(?!\\d)\\s*(?:\\*\\*\\s*)?', 'i');
   function sinNumero(t) {
     t = String(t || '');
     if (IDEA_LINEA.test(t)) return t.replace(IDEA_LINEA, '').trim();
-    return t.replace(/^\s*(?:[#*>]+\s*)?(?:idea\s*\d{1,2}|\d{1,2})\s*(?:\*\*)?\s*(?:[.):·]|\s[\-–]|[\-–](?=\s))(?!\d)\s*(?:\*\*\s*)?/i, '').trim();
+    return t.replace(NUMERO, '').trim();
   }
   // «Título · 30 s» como primera línea sobra: el título ya va en la pieza. Solo se quita si es un encabezado corto;
   // si es contenido («Gancho (0-3 s): …», una frase con punto o pregunta), se queda aunque el título salga de ahí.
@@ -174,6 +217,8 @@
     if (!l || l.length > 80 || /[:.!?…]\s*$|:\s/.test(l) || resto.length < 20) return t;
     return titulo(l, '') === tit ? resto : t;
   }
+  // El Jefe de Calidad responde APROBADO, CORREGIR o RECHAZADO (equipo.json); se toma el primero que aparezca
+  function veredictoCalidad(t) { var m = String(t || '').match(/\b(APROBADO|CORREGIR|RECHAZADO)\b/) || String(t || '').match(/\b(aprobado|corregir|rechazado)\b/i); return m ? m[1].toUpperCase() : ''; }
   async function correr(comp, q, P) {
     EST = null;
     var seq = P.plan.map(function (s) { return s.agente; }).concat(['director']);
@@ -183,17 +228,27 @@
       var a = agente(seq[i]) || { id: seq[i], n: seq[i] };
       if (i === seq.length - 1) {
         // Antes del resumen: si un agente de contenido entregó algo, se guarda como pieza por aprobar (Bandeja)
-        var creada = 0, total = 0;
-        if (cont) {
-          var partes = trozos(cont.res); total = partes.length;
+        var creada = 0, total = 0, veredicto = cont && cont.calidad ? veredictoCalidad(cont.calidad) : '';
+        if (cont && veredicto !== 'RECHAZADO') {
+          var ini = avisosAlInicio(cont.res), partes = trozos(ini.texto); total = partes.length;
+          // lo que va antes de la primera pieza («Faltan tres datos…») no es pieza: si trae avisos, va como nota al final de cada una
+          var antes = partes.length > 1 ? ini.texto.slice(0, ini.texto.indexOf(partes[0])).trim() : '';
+          var avisos = ini.avisos.concat(antes && antes.split('\n').some(function (x) { return AVISO.test(lineaLimpia(x)); }) ? [antes] : []);
+          var notaEquipo = (avisos.length ? '\n\nNota del equipo: ' + avisos.join(' ') : '') +
+            (veredicto === 'CORREGIR' ? '\n\nCambios que pidió el Jefe de Calidad (todavía sin aplicar):\n' + cont.calidad : '');
           for (var pi = 0; pi < partes.length; pi++) {
             // id fijo por pedido y posición: si se reintenta, se reescribe la misma pieza en vez de duplicarla
-            var npid = String(cont.id || nid()) + '-' + (pi + 1);
-            try { await setDoc(cp() + '/piezas/' + npid, { id: npid, titulo: titulo(partes[pi], q), formato: cont.formato, etapa: 'guion', texto: sinTitulo(partes.length > 1 ? (sinNumero(partes[pi]) || partes[pi]) : partes[pi], titulo(partes[pi], q)), aprobacion: 'pendiente', version: 1, origen: 'director', pedido: cont.id, creado: new Date().toISOString() }); creada++; }
+            var npid = String(cont.id || nid()) + '-' + (pi + 1), tit = titulo(partes[pi], q);
+            var tx = sinTitulo(partes.length > 1 ? (sinNumero(partes[pi]) || partes[pi]) : partes[pi], tit) + notaEquipo;
+            try { await setDoc(cp() + '/piezas/' + npid, { id: npid, titulo: tit, formato: cont.formato, etapa: 'guion', texto: tx, aprobacion: 'pendiente', version: 1, origen: 'director', pedido: cont.id, creado: new Date().toISOString() }); creada++; }
             catch (e) { console.warn('[creator-os] no se pudo crear la pieza', npid, e); }
           }
         }
-        ins[i] = 'Cuéntale al cliente en 2 o 3 frases cortas, sin asteriscos ni listas, qué hizo el equipo y qué sigue.' + (creada ? ' Dile que dejaste ' + (creada === 1 ? 'una pieza' : creada + ' piezas') + ' en su Bandeja para que las apruebe' + (creada < total ? ' y que ' + (total - creada) + ' no se pudo guardar, que la pida otra vez' : '') + '.' : (total ? ' Dile que el trabajo quedó hecho pero no se pudo guardar en la Bandeja, que lo pida otra vez.' : ' No digas que hay algo en la Bandeja.'));
+        ins[i] = 'Cuéntale al cliente en 2 o 3 frases cortas, sin asteriscos ni listas, qué hizo el equipo y qué sigue. Cuenta solo lo que de verdad pasó: no digas que algo se corrigió, programó o publicó si no se hizo.' +
+          (veredicto === 'RECHAZADO' ? ' El Jefe de Calidad lo rechazó: dile por qué en una frase y qué hace falta para rehacerlo. No lo dejaste en la Bandeja.' :
+          (creada ? ' Dile que dejaste ' + (creada === 1 ? 'una pieza' : creada + ' piezas') + ' en su Bandeja para que las apruebe' + (creada < total ? ' y que ' + (total - creada) + ' no se pudo guardar, que la pida otra vez' : '') + '.' +
+            (veredicto === 'CORREGIR' ? ' Dile que el Jefe de Calidad pidió cambios y que los dejó escritos dentro de la pieza, para que los revise antes de aprobar.' : '') :
+          (total ? ' Dile que el trabajo quedó hecho pero no se pudo guardar en la Bandeja, que lo pida otra vez.' : ' No digas que hay algo en la Bandeja.')));
       }
       var txt = i === 0 ? ('Tu parte: ' + ins[0] + '\n\nPedido del cliente: ' + q) :
         ((ins[i] ? 'Tu parte: ' + ins[i] + '\n\n' : '') + 'Viene de ' + prevName + ':\n' + prevRes + '\n\nPedido original del cliente: ' + q);
@@ -217,6 +272,7 @@
       await marcarAgente(a.id, ent, true);
       prevId = id; prevRes = res; prevName = a.n;
       if (FORMATO[a.id]) cont = { id: id, res: res, formato: FORMATO[a.id] };
+      else if (a.id === 'calidad' && cont) cont.calidad = res; // el veredicto de Calidad sobre la pieza de contenido
     }
     M.activos = {}; pintarPisos();
     decir(comp, { dir: true, text: prevRes.replace(/[*#_`]+/g, '').trim() || 'Listo 👍' });
