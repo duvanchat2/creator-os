@@ -102,6 +102,18 @@
       (md ? '\n\nMD de la marca:\n' + md : '');
     return cuerpo ? REGLA_DATOS + '\n<datos_marca>\n' + limpia(cuerpo) + '\n</datos_marca>' : '';
   }
+  // Qué redes están conectadas y leídas de verdad. Sin esto, el Director y los agentes «analizan» una red que no ven.
+  function ctxRedes() {
+    var R = (M.c && M.c.redes) || {}, met = M.metricas || {}, N = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook' };
+    var filas = Object.keys(N).map(function (k) {
+      var r = R[k] || {}, ok = r.estado === 'conectada', m = met[k] || {}, leida = typeof m.al === 'number' && isFinite(m.al) && m.al > 0;
+      return '- ' + N[k] + ': ' + (ok ? 'conectada' + (r.cuenta ? ' (' + esc(r.cuenta) + ')' : '') + (leida ? ', con números leídos' : ', todavía SIN lectura de números') : 'NO conectada');
+    });
+    return '\n\n<estado_redes>\n' + filas.join('\n') + '\n</estado_redes>\n' +
+      'REGLA DE VERDAD: solo hables de resultados, métricas, patrones o «lo que funcionó» de una red que esté conectada Y con números leídos. ' +
+      'Si te piden analizar o revisar una red que no está conectada o aún no se lee, NO digas que la revisaste ni que «vas a revisarla»: dilo en una frase simple (todavía no está conectada, o aún no se leen sus números), ' +
+      'cómo arreglarlo (en «Mis redes», tocar «Conectar» e iniciar sesión en el navegador de Claude) y qué sí puedes hacer ahora con su marca. Nunca inventes cifras ni resultados.';
+  }
   // Lo que ya hay en la Bandeja y en el calendario: el PM y el Gerente de redes lo necesitan para no decir «no hay nada»
   var VEN_TRABAJO = { pm: 1, redes: 1, gerente: 1 };
   function ctxTrabajo() {
@@ -111,8 +123,9 @@
   }
   function prompt(a, txt) {
     var c = M.c || {};
-    return (a.sys || ('Eres ' + a.n + ' del equipo de contenido.')) + '\nTrabajas solo para la marca ' + esc(c.nombre) + '. Respeta su cerebro de marca.\n\n' + ctxMarca(c) + (VEN_TRABAJO[a.id] ? ctxTrabajo() : '') +
+    return (a.sys || ('Eres ' + a.n + ' del equipo de contenido.')) + '\nTrabajas solo para la marca ' + esc(c.nombre) + '. Respeta su cerebro de marca.\n\n' + ctxMarca(c) + ctxRedes() + (VEN_TRABAJO[a.id] ? ctxTrabajo() : '') +
       '\n\n<pedido>\n' + limpia(txt) + '\n</pedido>\n\nResponde en español, corto y claro, sin asteriscos ni markdown, máximo 180 palabras.' +
+      ' Hazlo fácil de leer: frases cortas, un párrafo es una sola idea (máximo 2 frases), una línea en blanco entre bloques y, si enumeras, una línea por punto que empiece con «• ». Nada de bloques largos de texto.' +
       ' Empieza directo con el trabajo. Si te falta un dato, dilo al final en una línea que empiece con «Falta:», nunca al principio.' +
       ' Si entregas varias piezas, empieza cada una con «Idea 1:», «Idea 2:»… en su propia línea.' +
       ' No digas que programaste, publicaste o enviaste algo: desde aquí solo se prepara el trabajo.' +
@@ -128,8 +141,8 @@
   async function plan(q) {
     var A = agentes().filter(function (x) { return x.id !== 'director'; });
     var cat = A.map(function (x) { return '- ' + x.id + ': ' + x.n + ' · ' + (x.hace || ''); }).join('\n');
-    var pr = 'Eres el Director del equipo de contenido de ' + esc((M.c || {}).nombre) + '. El cliente solo habla contigo; tú decides qué agentes trabajan y en qué orden.\n\nAgentes:\n' + cat +
-      '\n\nRecetas:\n' + RECETAS + '\n\nReglas: usa una receta si encaja; si no, la cadena más corta (máx. 5). Si es un saludo o una duda simple, plan vacío y contesta tú en "respuesta". Cada instrucción es una frase concreta. Solo puedes elegir agentes de la lista; nunca publicas ni borras nada desde aquí. ' + REGLA_DATOS + '\n\n<pedido>\n' + limpia(q) + '\n</pedido>' +
+    var pr = 'Eres el Director del equipo de contenido de ' + esc((M.c || {}).nombre) + '. El cliente solo habla contigo; tú decides qué agentes trabajan y en qué orden.\n\nAgentes:\n' + cat + ctxRedes() +
+      '\n\nRecetas:\n' + RECETAS + '\n\nReglas: usa una receta si encaja; si no, la cadena más corta (máx. 5). Si es un saludo o una duda simple, plan vacío y contesta tú en "respuesta". Cada instrucción es una frase concreta. Solo puedes elegir agentes de la lista; nunca publicas ni borras nada desde aquí. En «aviso» nunca prometas revisar o analizar una red que no esté conectada y leída: si el cliente pide eso, deja el plan vacío y contesta tú en «respuesta» (corto, con líneas en blanco entre ideas): todavía no está conectada, cómo conectarla (Mis redes → Conectar) y qué sí puedes hacer ahora con su marca. ' + REGLA_DATOS + '\n\n<pedido>\n' + limpia(q) + '\n</pedido>' +
       '\n\nResponde SOLO JSON: {"plan":[{"agente":"id","instruccion":"..."}],"aviso":"frase corta y cercana con un emoji","respuesta":"solo si el plan está vacío"}';
     var nombrado = agenteNombrado(q, A), r = null;
     try {
@@ -375,7 +388,7 @@
   function lineas(t) { return String(t || '').split(/\n/).map(function (x) { return x.replace(/^[\s\d.)\-•*#]+/, '').replace(/^idea\s*\d+\s*[.):\-–]\s*/i, '').trim(); }).filter(Boolean); }
   function pintarPiezas(comp) {
     var P = M.piezas || []; if (!comp.setState) return;
-    var card = function (x) { return { id: x.n, pid: x.pid, title: x.titulo || 'Pieza nueva', kind: KINDP[x.formato] || 'reel', len: x.formato === 'reel' ? 'Guion' : '', texto: x.texto || '', nota: x.nota || '', real: true }; };
+    var card = function (x) { return { id: x.n, pid: x.pid, title: x.titulo || 'Pieza nueva', kind: KINDP[x.formato] || 'reel', len: x.formato === 'reel' ? 'Guion' : '', texto: x.texto || '', nota: x.nota || '', preview: /^\/_blob\/[A-Za-z0-9_-]+$/.test(x.preview || '') ? x.preview : '', real: true }; };
     comp.setState({
       aprobar: P.filter(function (x) { return x.aprobacion === 'pendiente'; }).map(card),
       proceso: P.filter(function (x) { return x.aprobacion === 'cambios'; }).map(function (x) { var c = card(x); c.status = 'Haciendo tus cambios'; c.p = 15; c.note = x.nota || ''; return c; }),

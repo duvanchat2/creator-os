@@ -488,7 +488,7 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
             <div ref="{{ chatRef }}" style="max-height:{{ L.chatMax }}; overflow:auto; display:flex; flex-direction:column; gap:8px; padding:0 4px">
               <sc-for list="{{ chat }}" as="msg">
                 <div style="align-self:{{ msg.align }}; max-width:85%; display:flex; flex-direction:column; gap:8px; animation:co-pop 220ms cubic-bezier(.2,.8,.2,1)">
-                  <div style="padding:10px 14px; border-radius:16px; background:{{ msg.bg }}; color:{{ msg.fg }}; font-size:16px">{{ msg.text }}</div>
+                  <div style="padding:10px 14px; border-radius:16px; background:{{ msg.bg }}; color:{{ msg.fg }}; font-size:16px; line-height:1.5; white-space:pre-line; overflow-wrap:anywhere">{{ msg.text }}</div>
                   <sc-if value="{{ msg.hasCard }}">
                     <button onClick="{{ msg.onCard }}" style="display:flex; align-items:center; gap:12px; padding:8px 14px 8px 8px; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); border-radius:16px; background:#000000; cursor:pointer; text-align:left; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.05)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">
                       <span style="width:44px; height:44px; flex:none; border-radius:12px; background:color-mix(in oklch, var(--acc,#FFFFFF) 18%, transparent); color:var(--acc,#FFFFFF); display:flex; align-items:center; justify-content:center"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">{{ msg.cardIcon }}</span></span>
@@ -733,17 +733,17 @@ class Component extends DCLogic {
   }
   state = {
     screen: (this.props && this.props.screen) || 'edificio', w: window.innerWidth,
-    aprobar: [
+    aprobar: window.__coReal ? [] : [
       { ...D.pieza(1), id: 1, title: 'Mito: el blanqueamiento daña el esmalte', kind: 'reel', len: '0:32' },
       { ...D.pieza(2), id: 2, title: '3 hábitos para una sonrisa sana', kind: 'carrusel', len: '6 fotos' },
       { ...D.pieza(3), id: 3, title: 'Un día en el consultorio con Laura', kind: 'reel', len: '0:45' }],
-    proceso: [
+    proceso: window.__coReal ? [] : [
       { id: 4, title: 'Caso real: la sonrisa de Ana', kind: 'reel', status: 'Editando tu video', p: 64 },
       { id: 5, title: '¿Duele el blanqueamiento?', kind: 'reel', status: 'Escribiendo el guion', p: 30 }],
-    listo: [
+    listo: window.__coReal ? [] : [
       { ...D.pieza(6), id: 6, title: 'Mitos de la sonrisa #4', kind: 'carrusel' },
       { ...D.pieza(7), id: 7, title: 'Tu sonrisa es tuya', kind: 'reel' }],
-    ideas: [
+    ideas: window.__coReal ? [] : [
       { id: 11, col: 'ideas', title: 'Lo que nadie te dice del blanqueamiento', shares: '12 k', acct: '@dentistamx', guion: ['Gancho: «¿Te da miedo blanquearte?»', 'Explica el mito en 10 segundos', 'Cierre: escríbeme SONRISA'], notes: [] },
       { id: 12, col: 'ideas', title: 'Antes y después en 15 segundos', shares: '18 k', acct: '@smile.studio', guion: ['Muestra el antes sin hablar', 'Corte al después con música suave', 'Texto: tu sonrisa es tuya'], notes: ['Usar el caso de Ana'] },
       { id: 13, col: 'grabando', title: '3 hábitos que dañan tu sonrisa', shares: '24 k', acct: '@drsonrie', guion: ['Morder el lapicero', 'Cepillarte muy fuerte', 'Olvidar el hilo dental'], notes: [] },
@@ -872,7 +872,7 @@ class Component extends DCLogic {
   pvData(list, id, card, ver) {
     const i = list.findIndex(x => x.id === id); if (i < 0) return '';
     const x = card(list[i]); const av = (this.state.avItems || []).find(a => a.piece === id) || {};
-    return JSON.stringify({ id, slides: x.kind === 'carrusel' ? (SLIDES[id] || []) : undefined, idx: i, total: list.length, title: x.title, kind: x.kind, len: x.len, ratio: x.ratio, t1: x.t1, t2: x.t2, steps: av.steps || [], meta: x.kindLabel, cuenta: x.cuenta, linea: x.linea, redIcon: x.redIcon, lock: x.lock, pillTxt: x.pillTxt, pillDot: x.pillDot, ver: !!ver, counter: ver ? `Listo · ${i + 1} de ${list.length}` : undefined });
+    return JSON.stringify({ id, real: !!x.real, src: x.real && /^\/_blob\/[A-Za-z0-9_-]+$/.test(x.preview || '') ? x.preview : '', texto: x.real ? String(x.texto || '').slice(0, 4000) : '', slides: x.kind === 'carrusel' && !x.real ? (SLIDES[id] || []) : undefined, idx: i, total: list.length, title: x.title, kind: x.kind, len: x.len, ratio: x.ratio, t1: x.t1, t2: x.t2, steps: av.steps || [], meta: x.kindLabel, cuenta: x.cuenta, linea: x.linea, redIcon: x.redIcon, lock: x.lock, pillTxt: x.pillTxt, pillDot: x.pillDot, ver: !!ver, counter: ver ? `Listo · ${i + 1} de ${list.length}` : undefined });
   }
   approveUndo(id) {
     const snap = { aprobar: this.state.aprobar, listo: this.state.listo }, p = this.state.aprobar.find(x => x.id === id);
@@ -1025,7 +1025,7 @@ class Component extends DCLogic {
     const aprobarL = vacio ? [] : s.aprobar, procesoL = vacio ? [] : s.proceso, listoL = vacio ? [] : s.listo, ideasL = vacio ? [] : s.ideas;
     let ti = 0;
     const anim = (x) => x.isNew ? 'co-pop 360ms cubic-bezier(.2,.8,.2,1)' : `co-in 220ms cubic-bezier(.2,.8,.2,1) ${Math.min(ti++, 5) * 40}ms both`;
-    const card = (x) => { const [kindIcon, kindLabel, slot] = KIND[x.kind]; return { ...x, ...tone(x.id), kindIcon, kindLabel, slot, anim: anim(x), pw: (x.p || 0) + '%', ratio: x.kind === 'carrusel' ? '4 / 5' : '9 / 16', isVid: !x.real && (x.kind === 'reel' || x.kind === 'video'), isCar: x.kind === 'carrusel', cover: (SLIDES[x.id] || [])[0] || { b: '', t: x.title }, hasLinea: !!x.red, linea: x.red ? D.linea(x) : '', redIcon: x.red && D.RED[x.red] ? D.RED[x.red].icon : 'public', lock: !!x.bloqueada, pillTxt: x.estado === 'publicando' ? 'Publicando…' : x.estado === 'fallida' ? 'No se pudo publicar' : x.estado === 'publicada' ? 'Publicado' : x.estado === 'programada' ? 'Programado' : 'Aprobado', pillDot: x.estado === 'publicando' ? '#5EB8FF' : x.estado === 'fallida' ? '#F5A524' : '#3DD9A8', hasCover: x.kind === 'carrusel' && !!SLIDES[x.id], noCover: !(x.kind === 'carrusel' && !!SLIDES[x.id]) }; };
+    const card = (x) => { const [kindIcon, kindLabel, slot] = KIND[x.kind]; return { ...x, ...tone(x.id), kindIcon, kindLabel, slot, anim: anim(x), pw: (x.p || 0) + '%', ratio: x.kind === 'carrusel' ? '4 / 5' : '9 / 16', isVid: !x.real && (x.kind === 'reel' || x.kind === 'video'), isCar: x.kind === 'carrusel', cover: (!x.real && SLIDES[x.id] || [])[0] || { b: '', t: x.title }, hasLinea: !!x.red, linea: x.red ? D.linea(x) : '', redIcon: x.red && D.RED[x.red] ? D.RED[x.red].icon : 'public', lock: !!x.bloqueada, pillTxt: x.estado === 'publicando' ? 'Publicando…' : x.estado === 'fallida' ? 'No se pudo publicar' : x.estado === 'publicada' ? 'Publicado' : x.estado === 'programada' ? 'Programado' : 'Aprobado', pillDot: x.estado === 'publicando' ? '#5EB8FF' : x.estado === 'fallida' ? '#F5A524' : '#3DD9A8', hasCover: !x.real && x.kind === 'carrusel' && !!SLIDES[x.id], noCover: x.real || !(x.kind === 'carrusel' && !!SLIDES[x.id]) }; };
 
     const navDef = [['edificio', 'apartment', 'Edificio', 'Edificio'], ['bandeja', 'inbox', 'Bandeja', 'Bandeja'], ['porhacer', 'checklist', 'Por hacer', 'Por hacer'], ['calendario', 'calendar_month', 'Calendario', 'Agenda'], ['metricas', 'monitoring', 'Métricas', 'Métricas']];
     const nav = navDef.map(([k, icon, label, short]) => {
@@ -1169,7 +1169,7 @@ class Component extends DCLogic {
       camNav: { up: () => this.h3d && this.h3d.nav('up'), down: () => this.h3d && this.h3d.nav('down'), left: () => this.h3d && this.h3d.nav('left'), right: () => this.h3d && this.h3d.nav('right'), zin: () => this.h3d && this.h3d.nav('in'), zout: () => this.h3d && this.h3d.nav('out') },
       micDisp: window.__coReal ? 'none' : 'flex', mic: () => this.state.listening ? this.stopRec() : this.startRec(), cancelRec: () => this.stopRec(true),
       hasRef: s.refId != null && !!s.ideas.find(x => x.id === s.refId), refV: (() => { const x = s.ideas.find(y => y.id === s.refId); if (!x) return {}; const tn = tone(x.id + 3), t = s.refT || 0, playing = !!s.refPlay, D = s.refDur || 15, mm = (v) => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
-        return { ...tn, poster: window.__coReal ? (x.preview || '') : `posters/demo-${[1, 6, 11, 16, 21, 26][x.id % 6]}.jpg`, title: x.title, acct: x.acct, shares: x.shares, caption: (x.guion[0] || '').replace(/^Gancho: /, '').replace(/[«»]/g, ''), guion: x.guion.map((g, i) => ({ n: i + 1, text: g })), scenes: (FULL_SCRIPT[x.id] || x.guion.map((g, i) => [`Paso ${i + 1}`, '', g])).map(([t, see, say]) => ({ t, see, say })), dur: ((FULL_SCRIPT[x.id] || []).slice(-1)[0] || [''])[0].split('–').pop() || '', canRecord: x.col !== 'listo',
+        return { ...tn, poster: window.__coReal ? (x.preview || '') : `posters/demo-${[1, 6, 11, 16, 21, 26][x.id % 6]}.jpg`, title: x.title, acct: x.acct, shares: x.shares, caption: (x.guion[0] || '').replace(/^Gancho: /, '').replace(/[«»]/g, ''), guion: x.guion.map((g, i) => ({ n: i + 1, text: g })), scenes: ((!x.real && FULL_SCRIPT[x.id]) || x.guion.map((g, i) => [`Paso ${i + 1}`, '', g])).map(([t, see, say]) => ({ t, see, say })), dur: ((FULL_SCRIPT[x.id] || []).slice(-1)[0] || [''])[0].split('–').pop() || '', canRecord: x.col !== 'listo',
           panelRef: this.refPanel, dir: d ? 'row' : 'column', h: d ? 'min(600px, calc(100vh - 160px))' : 'min(460px, 60vh)', infoW: d ? '400px' : '100%',
           cur: mm(t), total: mm(D), pct: Math.min(100, t / D * 100).toFixed(1) + '%', playIcon: playing ? 'pause' : (t >= D - .05 ? 'replay' : 'play_arrow'), videoRef: (el) => { this.refVideo.current = el; if (el) { const poster = window.__coReal ? (x.preview || '') : `posters/demo-${[1, 6, 11, 16, 21, 26][x.id % 6]}.jpg`; if (poster) { if (el.getAttribute('poster') !== poster) el.setAttribute('poster', poster); } else el.removeAttribute('poster'); } }, onVTime: (e) => this.setState({ refT: e.target.currentTime }), onVMeta: (e) => { this.setState({ refDur: e.target.duration }); this.syncRef(); }, onVEnd: () => this.setState({ refPlay: false }), playLabel: playing ? 'Pausar' : 'Reproducir', playOp: playing ? 0 : 1,
           toggle: (e) => { e.stopPropagation(); const el = this.refVideo.current; if (t >= D - .05) { if (el) el.currentTime = 0; this.setState({ refT: 0, refPlay: true }); } else this.setState({ refPlay: !playing }); },

@@ -20,7 +20,8 @@ html,body{font-family:'Inter',system-ui,sans-serif}
   <div ref="{{ panelRef }}" role="dialog" aria-modal="true" aria-labelledby="vp-title" tabindex="-1" onClick="{{ stop }}" style="position:relative; width:min(880px, 100%); max-height:100%; display:grid; grid-template-columns:minmax(0,1fr) 320px; border-radius:30px; overflow:hidden; background:#141414; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.2); outline:none; animation:vp-in 360ms cubic-bezier(.2,.8,.2,1)">
     <div style="position:relative; min-height:0; display:flex; align-items:center; justify-content:center; padding:24px; background:#000000">
       <div ref="{{ playerRef }}" style="position:relative; height:min(560px, calc(100vh - 140px)); max-width:100%; aspect-ratio:{{ ratio }}; border-radius:12px; overflow:hidden; background:radial-gradient(70% 55% at 22% 6%, {{ t1 }}, transparent 72%), radial-gradient(60% 45% at 85% 92%, {{ t2 }}, transparent 70%), linear-gradient(160deg, #1F1F1F, #141414)">
-        <sc-if value="{{ isVideo }}"><video ref="{{ videoRef }}" preload="none" onClick="{{ togglePlay }}" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000; cursor:pointer" poster="posters/demo-1.jpg"></video></sc-if>
+        <sc-if value="{{ isVideo }}"><video ref="{{ videoRef }}" preload="none" onClick="{{ togglePlay }}" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000; cursor:pointer" poster="{{ poster }}"></video></sc-if>
+        <sc-if value="{{ hasTexto }}"><div style="position:absolute; inset:0; overflow:auto; box-sizing:border-box; padding:24px 20px; background:#0b0f14; color:#EEF2F6; font-size:16px; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere">{{ texto }}</div></sc-if>
         <sc-if value="{{ hasSlide }}"><div style="position:absolute; inset:0; display:flex; flex-direction:column; justify-content:space-between; box-sizing:border-box; padding:9% 9% 14%; background:#0b0f14; font-family:'Inter',system-ui,sans-serif"><span style="align-self:flex-start; padding:4px 12px; border-radius:999px; background:#2bb6a3; color:#0b0f14; font-size:12px; font-weight:700">{{ slideBadge }}</span><span style="color:#eef2f6; font-size:{{ slideFs }}; font-weight:700; line-height:1.15; letter-spacing:-.03em; text-wrap:balance">{{ slideTitle }}</span><span style="color:#2bb6a3; font-size:12px; font-weight:700">{{ cuenta }}</span></div></sc-if>
         <span style="position:absolute; left:10%; right:10%; top:16%; display:{{ hookDisp }}; justify-content:center"><span style="padding:4px 8px; border-radius:8px; background:#FFFFFF; color:#000000; font-weight:700; font-size:16px; line-height:1.25; text-align:center; text-wrap:balance">{{ slideText }}</span></span>
         <sc-if value="{{ isVideo }}">
@@ -106,7 +107,7 @@ class Component extends DCLogic {
   state = { playing: false, t: 0, muted: false, slide: 0, menu: false, pid: null, noting: false, note: '' };
   panelRef = React.createRef(); playerRef = React.createRef(); videoRef = React.createRef();
   syncVideo() { const el = this.videoRef.current; if (!el) return; el.playsInline = true;
-    if (el.__coBound !== true) { el.__coBound = true; el.addEventListener('timeupdate', () => this.setState({ t: el.currentTime })); el.addEventListener('loadedmetadata', () => { this.setState({ vdur: el.duration }); this.syncVideo(); }); el.addEventListener('ended', () => this.setState({ playing: false })); el.src = 'demo.mp4'; } el.muted = !!this.state.muted; if (this.state.playing && el.paused) el.play().catch(() => this.setState({ playing: false })); else if (!this.state.playing && !el.paused) el.pause(); }
+    if (el.__coBound !== true) { el.__coBound = true; el.addEventListener('timeupdate', () => this.setState({ t: el.currentTime })); el.addEventListener('loadedmetadata', () => { this.setState({ vdur: el.duration }); this.syncVideo(); }); el.addEventListener('ended', () => this.setState({ playing: false })); el.src = this.data().real ? (this.data().src || '') : 'demo.mp4'; } el.muted = !!this.state.muted; if (this.state.playing && el.paused) el.play().catch(() => this.setState({ playing: false })); else if (!this.state.playing && !el.paused) el.pause(); }
   data() { try { return JSON.parse(this.props.data || '{}'); } catch (e) { return {}; } }
   componentDidMount() { this.syncVideo(); this.setState({ pid: this.data().id }); this.onWinKey = (e) => this.keyHandler && this.keyHandler(e); window.addEventListener('keydown', this.onWinKey); this.focusPanel(); this.iv = setInterval(() => { const d = this.data(); if (this.state.playing && !this.videoRef.current) { const dur = secs(d.len); const t = Math.min(dur, this.state.t + .25); this.setState({ t, playing: t < dur }); } }, 250); }
   focusPanel() { const el = this.panelRef.current; if (el) { if (!el.contains(document.activeElement)) el.focus(); } else setTimeout(() => this.focusPanel(), 40); }
@@ -115,16 +116,18 @@ class Component extends DCLogic {
   renderVals() {
     const d = this.data(), s = this.state, kind = d.kind || 'reel';
     const vEl = this.videoRef.current;
-    const isVideo = kind === 'reel' || kind === 'video', isCarousel = kind === 'carrusel';
+    const real = !!d.real, hasTexto = real && !d.src && !!d.texto;
+    const isVideo = (kind === 'reel' || kind === 'video') && (!real || !!d.src), isCarousel = kind === 'carrusel' && !real;
     const n = isCarousel ? ((d.slides || []).length || parseInt(d.len, 10) || 6) : 1, dur = (isVideo && s.vdur) ? Math.round(s.vdur * 4) / 4 : secs(d.len);
     const slides = isCarousel ? (d.slides || []) : [], slide0 = slides[Math.min(s.slide, Math.max(0, slides.length - 1))], hasSlide = slides.length > 0;
     const go = (k) => this.setState({ slide: Math.max(0, Math.min(n - 1, k)) });
     return {
+      poster: real ? '' : 'posters/demo-1.jpg', hasTexto, texto: d.texto || '',
       ratio: d.ratio || (isCarousel ? '4 / 5' : '9 / 16'), t1: d.t1 || '#2E3647', t2: d.t2 || '#1F1F1F',
       slideText: isCarousel ? (s.slide === 0 ? d.title : `Lámina ${s.slide + 1}`) : d.title,
       isVideo, isCarousel, playIcon: s.playing ? 'pause' : 'play_arrow', playLabel: s.playing ? 'Pausar' : 'Reproducir', bigPlayOp: s.playing ? 0 : 1,
       togglePlay: () => { const el = this.videoRef.current; if (el && !this.state.playing && el.ended) el.currentTime = 0; this.setState(st => ({ playing: !st.playing, t: st.t >= dur ? 0 : st.t })); },
-      videoRef: this.videoRef, hookDisp: isVideo || hasSlide ? 'none' : 'flex', hasSlide, slideBadge: (slide0 || {}).b, slideTitle: (slide0 || {}).t, slideFs: s.slide === 0 ? '34px' : '30px',
+      videoRef: this.videoRef, hookDisp: isVideo || hasSlide || hasTexto ? 'none' : 'flex', hasSlide, slideBadge: (slide0 || {}).b, slideTitle: (slide0 || {}).t, slideFs: s.slide === 0 ? '34px' : '30px',
       onVTime: (e) => this.setState({ t: e.target.currentTime }), onVMeta: (e) => { this.setState({ vdur: e.target.duration }); this.syncVideo(); }, onVEnd: () => this.setState({ playing: false }),
       muteIcon: s.muted ? 'volume_off' : 'volume_up', muteLabel: s.muted ? 'Activar sonido' : 'Silenciar', toggleMute: () => this.setState(st => ({ muted: !st.muted })),
       dur, t: s.t, onSeek: (e) => { const el = this.videoRef.current; if (el) el.currentTime = +e.target.value; this.setState({ t: +e.target.value }); }, timeText: `${fmtT(s.t)} / ${fmtT(dur)}`,
