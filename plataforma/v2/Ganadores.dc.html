@@ -57,7 +57,7 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
     <div style="display:flex; flex-direction:column; align-items:center; gap:14px; padding:56px 16px; border:1px dashed rgba(255,255,255,.16); border-radius:16px; text-align:center">
       <span aria-hidden="true" style="position:relative; width:168px; height:140px; display:block"><span style="position:absolute; left:56px; top:4px; width:96px; height:120px; border-radius:12px; transform:rotate(3deg); z-index:1; overflow:hidden; background:radial-gradient(70% 55% at 30% 0%, color-mix(in srgb, var(--acc,#FFFFFF) 10%, transparent), transparent 72%), #141414; border:0; display:flex; align-items:center; justify-content:center; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)"><span style="position:absolute; inset:0; background-image:none; background-size:160px 160px; mix-blend-mode:soft-light; opacity:0"></span></span><span style="position:absolute; left:36px; top:10px; width:96px; height:120px; border-radius:12px; transform:rotate(-1deg); z-index:2; overflow:hidden; background:radial-gradient(70% 55% at 30% 0%, color-mix(in srgb, var(--acc,#FFFFFF) 10%, transparent), transparent 72%), #141414; border:0; display:flex; align-items:center; justify-content:center; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)"><span style="position:absolute; inset:0; background-image:none; background-size:160px 160px; mix-blend-mode:soft-light; opacity:0"></span></span><span style="position:absolute; left:16px; top:16px; width:96px; height:120px; border-radius:12px; transform:rotate(-4deg); z-index:3; overflow:hidden; background:radial-gradient(70% 55% at 30% 0%, color-mix(in srgb, var(--acc,#FFFFFF) 10%, transparent), transparent 72%), #141414; border:0; display:flex; align-items:center; justify-content:center; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)"><span style="position:absolute; inset:0; background-image:none; background-size:160px 160px; mix-blend-mode:soft-light; opacity:0"></span><span style="position:relative; font-family:'Material Symbols Rounded'; font-size:40px; width:40px; height:40px; overflow:hidden; line-height:1; color:#a6a6a6; font-variation-settings:'FILL' 0,'wght' 300,'GRAD' -25,'opsz' 40">trophy</span></span></span>
       <span style="font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:20px">Aún no hay ganadores aquí</span>
-      <span style="font-size:14px; color:#8a8a8a">Tu equipo revisa cada publicación a los 7 días</span>
+      <span style="font-size:14px; color:#8a8a8a">{{ emptyReason }}</span>
     </div>
   </sc-if>
 
@@ -154,18 +154,20 @@ class Component extends DCLogic {
     const w = el.clientWidth; if (w > 200) this.setState({ bw: w });
   }
   componentDidMount() {
+    if (window.__coReal) this.ageTimer = setInterval(() => this.forceUpdate(), 60000);
     this.onNets = () => this.setState({ nets: { ...window.__coNets } }); window.addEventListener('co-nets', this.onNets);
     this.onR = () => this.setState({ w: window.innerWidth }); window.addEventListener('resize', this.onR);
     this.ensureRO();
   }
   componentDidUpdate() { this.ensureRO(); }
-  componentWillUnmount() { window.removeEventListener('co-nets', this.onNets); window.removeEventListener('resize', this.onR); this.ro && this.ro.disconnect(); clearTimeout(this.tt); }
+  componentWillUnmount() { clearInterval(this.ageTimer); window.removeEventListener('co-nets', this.onNets); window.removeEventListener('resize', this.onR); this.ro && this.ro.disconnect(); clearTimeout(this.tt); }
   renderVals() {
     const s = this.state, p = this.props, accent = p.accent ?? '#FFFFFF';
     const dev = p.device ?? 'auto', bw = s.bw || (dev === 'mobile' ? 360 : window.innerWidth);
     const m = dev === 'mobile' || (dev !== 'desktop' && s.w < 760);
     const connected = Object.keys(NETS).filter(k => STN(s.nets[k]) === 'ok' || STN(s.nets[k]) === 'warn');
     const cur = connected.includes(s.net) ? s.net : (connected[0] || 'instagram');
+    const reading = window.__coReal && window.__coMotor ? window.__coMotor.estadoMetricas(cur) : null;
     const handleTxt = (s.nets[cur] && typeof s.nets[cur] === 'object' && s.nets[cur].handle) || (window.__coMotor && window.__coMotor.ok ? '' : '@dralaura');
     const N = NETS[cur], k = MULT[cur];
     const goRedes = () => window.dispatchEvent(new CustomEvent('co-go', { detail: { screen: 'redes' } }));
@@ -220,7 +222,7 @@ class Component extends DCLogic {
       };
     });
 
-    return { revTxt: window.__coReal ? 'Tu equipo revisa cada publicación a los 7 días' : 'Última revisión del Analizador · 26 de nov, 9:00 a. m.', marcaTxt: (window.__coMotor && window.__coMotor.marca) || (window.__coMotor && window.__coMotor.cid ? 'Tu marca' : 'Tu marca'), marcaIni: ((window.__coMotor && window.__coMotor.marca) || (window.__coMotor && window.__coMotor.cid ? 'TM' : 'DL')).replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().slice(0, 2).toUpperCase(),
+    return { emptyReason: reading ? (RP.length ? 'No hay publicaciones en este filtro. Prueba con Todas.' : (reading.empty ? reading.empty + ' ' : '') + 'Faltan publicaciones con métricas y la evaluación del equipo para identificar ganadores.') : 'Tu equipo revisa cada publicación a los 7 días', revTxt: reading ? reading.summary + (reading.stale ? ' · ' + reading.stale : '') : 'Última revisión del Analizador · 26 de nov, 9:00 a. m.', marcaTxt: (window.__coMotor && window.__coMotor.marca) || (window.__coMotor && window.__coMotor.cid ? 'Tu marca' : 'Tu marca'), marcaIni: ((window.__coMotor && window.__coMotor.marca) || (window.__coMotor && window.__coMotor.cid ? 'TM' : 'DL')).replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().slice(0, 2).toUpperCase(),
       rootRef: this.rootRef, accent, tabs, summary, cards, empty: cards.length === 0,
       listLabel: s.filter === 'ganadores' ? 'Ganadores' : s.filter === 'nopegaron' ? 'No pegaron' : 'Todas', listColor: s.filter === 'ganadores' ? '#3DD9A8' : s.filter === 'nopegaron' ? '#FF8A90' : '#8a8a8a', count: cards.length,
       handleTxt, hasToast: !!s.toast, toast: s.toast, toastIcon: s.toastIcon || 'repeat',

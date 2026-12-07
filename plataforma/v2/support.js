@@ -1,4 +1,4 @@
-// GENERATED from dc-runtime/src/*.ts — do not edit. Rebuild with `cd dc-runtime && bun run build`.
+// Upstream generated runtime. Local Inicio precompile hook is documented in tests/e2e/README.md.
 "use strict";
 (() => {
   var __defProp = Object.defineProperty;
@@ -155,7 +155,7 @@
     runtime.markFetched(rootName);
     runtime.setRootName(rootName);
     runtime.adoptParsed(rootName, parsed);
-    if (!window.__resources) {
+    if (!window.__resources && !window.__coPrecompiledUsed) {
       fetch(location.href).then((res) => res.ok ? res.text() : "").then((t) => {
         const raw = t ? parseDcText(t) : null;
         if (raw?.template) runtime.updateHtml(rootName, raw.template);
@@ -1692,7 +1692,14 @@
         if (mode || !r.htmlStreaming) helmet.setDesignDocMode(mode);
       }
       try {
-        r.tpl = compileTemplate(html, host);
+        const compiled = window.__coCompiledInicio;
+        const real = window.__coReal || (document.querySelector('meta[name="creator-os:cid"]')?.content || 'demo') !== 'demo';
+        let hash = 2166136261;
+        if (real && compiled && name === 'Creator OS v2') for (let i = 0; i < html.length; i++) hash = Math.imul(hash ^ html.charCodeAt(i), 16777619);
+        if (real && compiled && name === 'Creator OS v2' && (hash >>> 0) === compiled.hash && !r.htmlStreaming && !document.body.hasAttribute('data-dc-editor-on')) {
+          r.tpl = compiled.create(host, { h, React: getReact(), resolve, cssToObj, hostPositionStyle, walkText, compileTemplate }, html);
+          window.__coPrecompiledUsed = true;
+        } else r.tpl = compileTemplate(html, host);
       } catch (e) {
         console.error("[dc-runtime] template compile FAILED for", name, e);
       }

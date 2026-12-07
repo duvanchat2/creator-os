@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="creator-os:cid" content="demo">
-<script src="./support.js"></script>
+<style>x-dc{display:none!important}</style>
+<script defer src="./inicio.precompiled.js"></script>
+<script defer src="./support.js"></script>
 </head>
 <body>
 <x-dc>
@@ -130,6 +132,7 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
 
     <main id="co-main" tabindex="-1" style="outline:none; flex:1; min-height:0; overflow:auto; padding:{{ L.pad }}; display:flex; flex-direction:column">
 
+      <sc-if value="{{ officeStatus }}"><p data-testid="office-status" role="status" style="margin:0 0 16px; padding:12px 16px; color:#d6d6d6; background:#191919; border-radius:12px; font-size:13px; line-height:1.5">{{ officeStatus }}</p></sc-if>
       <sc-if value="{{ isEdificio }}" hint-placeholder-val="{{ true }}">
         <section data-screen-label="Mi edificio" style="position:relative; flex:1; min-height:{{ L.sceneMin }}; border-radius:30px; overflow:hidden; box-shadow:{{ ringScene }}; transition:box-shadow 360ms cubic-bezier(.2,.8,.2,1); animation:co-screen 260ms cubic-bezier(.2,.8,.2,1)">
           <sc-if value="{{ day }}" hint-placeholder-val="{{ true }}"><div style="position:absolute; inset:0; background:linear-gradient(180deg,#5FA8E8 0%,#CFE8FA 100%)"></div></sc-if>
@@ -781,7 +784,7 @@ class Component extends DCLogic {
     if (!guideOn) this.t1 = setTimeout(this.entryNotice, 1400);
   }
   endGuide() { try { localStorage.setItem('co-guia-v2', '1'); } catch (e) {} this.setState({ guide: 0 }); if (!this.entryDone) { clearTimeout(this.t1); this.t1 = setTimeout(() => this.entryNotice && this.entryNotice(), 1000); } }
-  componentWillUnmount() { clearTimeout(this.dirT); window.removeEventListener('co-aviso', this.onAviso); window.removeEventListener('co-3d-perdido', this.on3dLost); window.removeEventListener('co-ask-director', this.onAskDir); window.removeEventListener('keydown', this.onEsc);  if (this.h3d) this.h3d.destroy(); this.el3d = null; window.removeEventListener('co-focus-chat', this.onFocusChat); window.removeEventListener('co-go', this.onGo); this.stopRec && this.stopRec(true); clearInterval(this.refTimer); window.removeEventListener('co-inbox', this.onInbox); window.removeEventListener('co-preview', this.onPv); window.removeEventListener('co-agent-chat', this.onAgentChat); window.removeEventListener('co-avisos', this.onAvN); window.removeEventListener('resize', this.onR); clearTimeout(this.t1); clearTimeout(this.tt); cancelAnimationFrame(this.raf); (this.timers || []).forEach(clearTimeout); }
+  componentWillUnmount() { this.gone3d = true; cancelAnimationFrame(this.wait3d); clearTimeout(this.defer3d); clearTimeout(this.dirT); window.removeEventListener('co-aviso', this.onAviso); window.removeEventListener('co-3d-perdido', this.on3dLost); window.removeEventListener('co-ask-director', this.onAskDir); window.removeEventListener('keydown', this.onEsc);  if (this.h3d) this.h3d.destroy(); this.el3d = null; window.removeEventListener('co-focus-chat', this.onFocusChat); window.removeEventListener('co-go', this.onGo); this.stopRec && this.stopRec(true); clearInterval(this.refTimer); window.removeEventListener('co-inbox', this.onInbox); window.removeEventListener('co-preview', this.onPv); window.removeEventListener('co-agent-chat', this.onAgentChat); window.removeEventListener('co-avisos', this.onAvN); window.removeEventListener('resize', this.onR); clearTimeout(this.t1); clearTimeout(this.tt); cancelAnimationFrame(this.raf); (this.timers || []).forEach(clearTimeout); }
   componentDidUpdate() { [this.chatRef, this.askRef].forEach(r => { if (r.current) r.current.scrollTop = r.current.scrollHeight; }); this.sync3d(); }
   opts3d() {
     const p = this.props, s = this.state;
@@ -791,6 +794,13 @@ class Component extends DCLogic {
   goDept(k) { const go = { ideas: 'porhacer', produccion: 'bandeja', estrategia: 'metricas', redes: 'calendario', calidad: 'bandeja', direccion: null }[k]; if (go) this.go(go); else { this.setState({ chatOpen: true }); setTimeout(() => this.inputRef.current && this.inputRef.current.focus(), 30); } }
   walk(a, b) { if (this.h3d) this.h3d.handoff(a, b); }
   sync3d() {
+    if (window.__coReal && !this.ready3d) {
+      if (!this.wait3d) this.wait3d = requestAnimationFrame(() => requestAnimationFrame(() => {
+        this.defer3d = setTimeout(() => { this.ready3d = true; if (!this.gone3d) this.sync3d(); }, 100);
+      }));
+      return;
+    }
+    if (this.gone3d) return;
     const el = this.sceneRef.current;
     if (el && this.el3d !== el) {
       this.el3d = el; if (this.h3d) { this.h3d.destroy(); this.h3d = null; }
@@ -1056,7 +1066,7 @@ class Component extends DCLogic {
       bellTop: m ? '64px' : '80px', bellRight: m ? '12px' : '24px', bellW: m ? 'calc(100% - 24px)' : '380px'
     };
 
-    return { marca, marcaIni: (String(marca).replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().charAt(0) || 'K').toUpperCase(),
+    return { officeStatus: window.__coReal && window.__coMotor ? window.__coMotor.estadoOficina() : '', marca, marcaIni: (String(marca).replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().charAt(0) || 'K').toUpperCase(),
       accent, m, d, L, bgFx, mHead: m && !(s.full && s.screen === 'estudio'), showDock: !(m && s.full && s.screen === 'estudio'), title: SCREENS[s.screen],
       skipToMain: () => { const el = document.getElementById('co-main'); if (el) el.focus(); },
       isAyuda: s.screen === 'ayuda', faqs,

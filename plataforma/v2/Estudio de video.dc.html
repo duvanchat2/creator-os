@@ -32,6 +32,8 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
 *{caret-color:var(--acc,#FFFFFF);scrollbar-width:thin;scrollbar-color:#2E3647 transparent}
 </style>
 </helmet>
+<sc-if value="{{ real }}">{{ realStudio }}</sc-if>
+<sc-if value="{{ notReal }}">
 <div ref="{{ rootRef }}" style="--acc: {{ accent }}; position:relative; height:100%; min-width:0; display:flex; flex-direction:column; gap:16px; color:#FFFFFF; font-family:'Inter',system-ui,sans-serif; font-size:16px; box-sizing:border-box; min-height:{{ L.rootMin }}">
   <div style="position:absolute; inset:0; z-index:0; pointer-events:none; border-radius:16px; background:radial-gradient(900px 500px at 0% 0%, color-mix(in srgb, var(--acc,#FFFFFF) 8%, transparent), transparent 60%)"></div>
 
@@ -341,6 +343,7 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
     </div>
   </sc-if>
 </div>
+</sc-if>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:800},&quot;frame&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;live&quot;,&quot;options&quot;:[&quot;live&quot;,&quot;lista&quot;,&quot;editor&quot;,&quot;estados&quot;,&quot;vacio&quot;,&quot;anim-etapas&quot;,&quot;anim-comentario&quot;,&quot;anim-aprobar&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Vista&quot;},&quot;device&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;auto&quot;,&quot;options&quot;:[&quot;auto&quot;,&quot;desktop&quot;,&quot;mobile&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Vista&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#FFFFFF&quot;,&quot;options&quot;:[&quot;#FFFFFF&quot;,&quot;#2BB6A3&quot;,&quot;#F2795B&quot;,&quot;#9B8CFF&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Marca&quot;},&quot;open&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;onFullscreen&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;(on: boolean) =&gt; void&quot;}}">
 const h = React.createElement;
@@ -390,6 +393,11 @@ class Component extends DCLogic {
   isM() { const dev = this.props.device ?? 'auto'; return dev === 'mobile' || (dev !== 'desktop' && this.state.w < 760); }
 
   componentDidMount() {
+    if (window.__coReal) {
+      this.onReal = () => this.forceUpdate();
+      window.addEventListener('co-vivo', this.onReal); window.addEventListener('co-piezas', this.onReal);
+      return;
+    }
     this.onR = () => this.setState({ w: window.innerWidth }); window.addEventListener('resize', this.onR);
     this.ensureRO();
     const f = this.props.frame ?? 'live';
@@ -404,8 +412,8 @@ class Component extends DCLogic {
     if (f === 'live' || f === 'editor' || fast || f === 'lista') this.iv = setInterval(() => this.tick(fast), fast ? 140 : 450);
     this.pv = setInterval(() => { if (this.state.playing && !this.edVideo.current) this.setState(s => ({ t: s.t + .1 >= DUR ? 0 : s.t + .1 })); }, 100);
   }
-  componentWillUnmount() { this.ro && this.ro.disconnect(); window.removeEventListener('resize', this.onR); clearInterval(this.iv); clearInterval(this.iv2); clearInterval(this.pv); this.timers.forEach(clearTimeout); if (this.lastFull) this.props.onFullscreen && this.props.onFullscreen(false); }
-  componentDidUpdate() { this.syncEd();
+  componentWillUnmount() { this.realGone = true; window.removeEventListener('co-vivo', this.onReal); window.removeEventListener('co-piezas', this.onReal); this.ro && this.ro.disconnect(); window.removeEventListener('resize', this.onR); clearInterval(this.iv); clearInterval(this.iv2); clearInterval(this.pv); this.timers.forEach(clearTimeout); if (this.lastFull) this.props.onFullscreen && this.props.onFullscreen(false); }
+  componentDidUpdate() { if (window.__coReal) return; this.syncEd();
     this.ensureRO();
     const full = !!this.state.open && this.isM();
     if (full !== !!this.lastFull) { this.lastFull = full; this.props.onFullscreen && this.props.onFullscreen(full); }
@@ -452,6 +460,57 @@ class Component extends DCLogic {
     this.toast('upload', '#5EB8FF', 'Subiendo tu video…');
     if (this.railRef.current) this.railRef.current.scrollLeft = 0;
   }
+  async uploadReal(file) {
+    if (!file || this.uploading) return;
+    this.uploading = true;
+    this.setState({ uploadState: 'Subiendo el video…', uploadError: '', uploading: true });
+    try {
+      await window.__coMotor.subirVideo(file, () => { if (!this.realGone) this.setState({ uploadState: 'Video almacenado. Enviando el pedido…' }); });
+      if (!this.realGone) this.setState({ uploadState: 'Pedido enviado al Editor. Aquí verás sus pasos.' });
+    } catch (e) { if (!this.realGone) this.setState({ uploadState: '', uploadError: e.message }); }
+    finally { this.uploading = false; if (!this.realGone) this.setState({ uploading: false }); }
+  }
+  async pieceAction(p, changes) {
+    if (this.busyPiece) return;
+    const note = ((this.state.realNotes || {})[p.pid] || '').trim();
+    if (changes && !note) return;
+    this.busyPiece = true; this.setState({ busyPiece: p.pid, pieceError: '' });
+    try {
+      if (changes) await window.__coMotor.rehacer(p.n, note);
+      else await window.__coMotor.marcarPieza(p.n, { aprobacion: 'aprobado' });
+    } catch (_) { if (!this.realGone) this.setState({ pieceError: 'No se pudo guardar. Tu decisión no está confirmada; inténtalo de nuevo.' }); }
+    finally { this.busyPiece = false; if (!this.realGone) this.setState({ busyPiece: null }); }
+  }
+  renderReal() {
+    const M = window.__coMotor || {}, s = this.state;
+    const pieces = (M.piezas || []).filter(p => p.formato === 'reel' && /^\/_blob\/[A-Za-z0-9_-]+$/.test(p.preview || '') && p.aprobacion !== 'descartada');
+    const editor = (((M.vivo || {}).estado || {}).items || {}).editor || {};
+    const steps = Array.isArray(editor.pasos) ? editor.pasos.filter(p => p && typeof p.t === 'string') : [];
+    const hasProgress = Number.isFinite(editor.hecho) && Number.isFinite(editor.total) && editor.total > 0;
+    const buttonStyle = { padding: '12px 20px', borderRadius: 16, cursor: 'pointer', fontWeight: 700 };
+    return h('section', { style: { padding: 24, color: '#fff', background: '#000', minHeight: '100%', boxSizing: 'border-box' } },
+      h('h2', null, 'Estudio de video'),
+      h('p', null, 'Sube un video de hasta 20 MB. El Editor preparará una vista previa para que la revises.'),
+      h('input', { type: 'file', accept: 'video/*', 'aria-label': 'Elegir video', disabled: !!s.uploading, onChange: e => { const file = e.target.files[0]; e.target.value = ''; this.uploadReal(file); } }),
+      s.uploadState ? h('p', { role: 'status' }, s.uploadState) : null,
+      s.uploading ? h('progress', { 'aria-label': 'Subida en curso' }) : null,
+      s.uploadError ? h('p', { role: 'alert' }, s.uploadError) : null,
+      h('section', { 'aria-label': 'Progreso del Editor' }, h('h3', null, 'Editor'),
+        h('p', null, editor.tarea || (steps.length ? 'Últimos pasos' : 'Aún no hay pasos del Editor.')),
+        hasProgress ? h('p', null, editor.hecho + ' de ' + editor.total + ' pasos') : null,
+        h('ul', null, ...steps.map((p,i) => h('li', { key: i }, p.t)))),
+      s.pieceError ? h('p', { role: 'alert' }, s.pieceError) : null,
+      !pieces.length ? h('p', null, 'Aquí aparecerán tus vistas previas. Los guiones sin video siguen en Por hacer.') : null,
+      h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 20 } }, ...pieces.map(p =>
+        h('article', { key: p.pid, style: { padding: 20, borderRadius: 20, background: '#141414' } },
+          h('h3', null, p.titulo || 'Video'),
+          h('video', { src: p.preview, controls: true, playsInline: true, preload: 'metadata', style: { width: '100%', maxHeight: 420 } }),
+          h('p', null, p.aprobacion === 'aprobado' ? 'Aprobado' : p.aprobacion === 'cambios' ? 'Cambios pedidos al Editor' : 'Por aprobar'),
+          h('button', { type: 'button', style: buttonStyle, disabled: !!s.busyPiece || p.aprobacion === 'aprobado', onClick: () => this.pieceAction(p, false) }, 'Aprobar'),
+          h('textarea', { 'aria-label': 'Cambios para ' + (p.titulo || 'Video'), value: (s.realNotes || {})[p.pid] || '', style: { display: 'block', width: '100%', boxSizing: 'border-box', marginTop: 12 }, onChange: e => { const text = e.target.value; this.setState(st => ({ realNotes: { ...st.realNotes, [p.pid]: text } })); } }),
+          h('button', { type: 'button', style: buttonStyle, disabled: !!s.busyPiece || !((s.realNotes || {})[p.pid] || '').trim(), onClick: () => this.pieceAction(p, true) }, 'Pedir cambios')
+        ))));
+  }
   confetti(key, n, spread) {
     const cols = ['#FFFFFF', '#3DD9A8', '#F2795B', '#5EB8FF', '#B9A7FF', '#FFFFFF'];
     return h('div', { key, style: { position: 'absolute', left: '50%', top: '40%', width: 0, height: 0, pointerEvents: 'none', zIndex: 3 } },
@@ -487,6 +546,7 @@ class Component extends DCLogic {
   }
 
   renderVals() {
+    if (window.__coReal) return { real: true, notReal: false, realStudio: this.renderReal() };
     const s = this.state, p = this.props;
     const frame = p.frame ?? 'live';
     const m = this.isM(), d = !m;
@@ -572,7 +632,7 @@ class Component extends DCLogic {
       toastTop: m ? '64px' : '12px'
     };
 
-    return { openEditor,
+    return { real: false, notReal: true, openEditor,
       accent, L, d, m, isList: !isEditor && !isEstados, isEstados, isEditor,
       filters, cards, hasVideos: s.videos.length > 0, noVideos: s.videos.length === 0, stateCards,
       railRef: this.railRef, fileRef: this.fileRef,
