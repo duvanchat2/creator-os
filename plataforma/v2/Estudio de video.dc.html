@@ -356,6 +356,35 @@ const WAVE = Array.from({ length: 96 }, (_, i) => Math.round(18 + 78 * Math.abs(
 const HUES = [205, 285, 35, 165, 15, 250, 120];
 const tone = (i) => ({ t1: `oklch(0.32 0.045 ${HUES[i % 7]})`, t2: `oklch(0.27 0.045 ${HUES[i % 7]})` });
 const pad = (n) => String(Math.floor(n)).padStart(2, '0');
+
+// ---- Estudio con cliente real: estado vigente del Editor, pedidos y su vínculo con cada video ----
+const FRESCO_MS = 45 * 60 * 1000; // contrato: un estado de más de 45 min se toma como libre
+const editorTrabajando = (editor, ahora) => { const at = Number(editor && editor.at); return !!editor && editor.estado === 'trabajando' && Number.isFinite(at) && at > 0 && ahora - at <= FRESCO_MS; };
+const haceTxt = (ms, ahora) => {
+  if (!Number.isFinite(ms) || ms <= 0) return '';
+  const m = Math.max(0, Math.round((ahora - ms) / 60000));
+  if (m < 2) return 'hace un momento';
+  if (m < 60) return 'hace ' + m + ' minutos';
+  const hr = Math.round(m / 60); if (hr < 24) return 'hace ' + hr + (hr === 1 ? ' hora' : ' horas');
+  const d = Math.round(hr / 24); return 'hace ' + d + (d === 1 ? ' día' : ' días');
+};
+const ESTADO_PEDIDO = { nuevo: ['#5EB8FF', 'Esperando al Editor'], 'en cola': ['#5EB8FF', 'En cola'], curso: ['#F5A524', 'El Editor está trabajando'], hecho: ['#3DD9A8', 'Listo'], error: ['#F2545B', 'No se pudo editar'] };
+const pedidoDePieza = (p) => String((p && p.pedido) || ((p && p.pid) || '').replace(/-\d+$/, ''));
+const nombreVideo = (texto) => { const m = /<datos_archivo>([^<]{1,120})<\/datos_archivo>/.exec(String(texto || '')); return m ? m[1].trim() : ''; };
+// Junta, por cada pedido del Editor, su estado, sus pasos (solo los que traen su id) y las vistas previas que salieron de él.
+const armarEstudio = (pedidos, piezas, editor, ahora) => {
+  const activo = editorTrabajando(editor, ahora);
+  const pasos = (Array.isArray(editor && editor.pasos) ? editor.pasos : []).filter(p => p && typeof p.t === 'string');
+  const etiquetados = pasos.some(p => p.pedido);
+  const lista = (pedidos || []).filter(x => x && x.agente === 'editor' && x.id).sort((a, b) => String(b.creado || '').localeCompare(String(a.creado || ''))).slice(0, 6);
+  const usadas = new Set();
+  const grupos = lista.map(x => {
+    const enCurso = x.estado === 'nuevo' || x.estado === 'curso' || x.estado === 'en cola';
+    const mias = (piezas || []).filter(p => pedidoDePieza(p) === x.id); mias.forEach(p => usadas.add(p.pid));
+    return { pedido: x, enCurso, pasos: pasos.filter(p => p.pedido === x.id), piezas: mias };
+  });
+  return { activo, etiquetados, grupos, sueltas: (piezas || []).filter(p => !usadas.has(p.pid)), pasosGenerales: activo && !etiquetados ? pasos.slice(-5) : [] };
+};
 const tc = (t) => `00:00:${pad(t)}`;
 const tcs = (t) => `0:${pad(t)}`;
 const QUICK = ['Corta antes', 'Más rápido', 'Quita esta parte'];
@@ -388,14 +417,15 @@ class Component extends DCLogic {
     draft: '', ask: '', subs: SUBS.map(s => s[2]), editSub: null, subDraft: '', music: 0, preview: null, dur: 30,
     toast: null, approved: false, confN: 0, drag: false, w: window.innerWidth, nid: 10
   };
-  rootRef = React.createRef(); fileRef = React.createRef(); noteRef = React.createRef(); subRef = React.createRef(); railRef = React.createRef();
+  rootRef = React.createRef(); realFileRef = React.createRef(); fileRef = React.createRef(); noteRef = React.createRef(); subRef = React.createRef(); railRef = React.createRef();
   timers = []; later(fn, ms) { const id = setTimeout(fn, ms); this.timers.push(id); return id; }
   isM() { const dev = this.props.device ?? 'auto'; return dev === 'mobile' || (dev !== 'desktop' && this.state.w < 760); }
 
   componentDidMount() {
     if (window.__coReal) {
       this.onReal = () => this.forceUpdate();
-      window.addEventListener('co-vivo', this.onReal); window.addEventListener('co-piezas', this.onReal);
+      window.addEventListener('co-vivo', this.onReal); window.addEventListener('co-piezas', this.onReal); window.addEventListener('co-pedidos', this.onReal);
+      this.ivReal = setInterval(() => this.forceUpdate(), 60000);
       return;
     }
     this.onR = () => this.setState({ w: window.innerWidth }); window.addEventListener('resize', this.onR);
@@ -412,7 +442,7 @@ class Component extends DCLogic {
     if (f === 'live' || f === 'editor' || fast || f === 'lista') this.iv = setInterval(() => this.tick(fast), fast ? 140 : 450);
     this.pv = setInterval(() => { if (this.state.playing && !this.edVideo.current) this.setState(s => ({ t: s.t + .1 >= DUR ? 0 : s.t + .1 })); }, 100);
   }
-  componentWillUnmount() { this.realGone = true; window.removeEventListener('co-vivo', this.onReal); window.removeEventListener('co-piezas', this.onReal); this.ro && this.ro.disconnect(); window.removeEventListener('resize', this.onR); clearInterval(this.iv); clearInterval(this.iv2); clearInterval(this.pv); this.timers.forEach(clearTimeout); if (this.lastFull) this.props.onFullscreen && this.props.onFullscreen(false); }
+  componentWillUnmount() { this.realGone = true; window.removeEventListener('co-vivo', this.onReal); window.removeEventListener('co-piezas', this.onReal); window.removeEventListener('co-pedidos', this.onReal); clearInterval(this.ivReal); this.ro && this.ro.disconnect(); window.removeEventListener('resize', this.onR); clearInterval(this.iv); clearInterval(this.iv2); clearInterval(this.pv); this.timers.forEach(clearTimeout); if (this.lastFull) this.props.onFullscreen && this.props.onFullscreen(false); }
   componentDidUpdate() { if (window.__coReal) return; this.syncEd();
     this.ensureRO();
     const full = !!this.state.open && this.isM();
@@ -466,7 +496,7 @@ class Component extends DCLogic {
     this.setState({ uploadState: 'Subiendo el video…', uploadError: '', uploading: true });
     try {
       await window.__coMotor.subirVideo(file, () => { if (!this.realGone) this.setState({ uploadState: 'Video almacenado. Enviando el pedido…' }); });
-      if (!this.realGone) this.setState({ uploadState: 'Pedido enviado al Editor. Aquí verás sus pasos.' });
+      if (!this.realGone) this.setState({ uploadState: 'Pedido enviado al Editor. Abajo verás cómo va.' });
     } catch (e) { if (!this.realGone) this.setState({ uploadState: '', uploadError: e.message }); }
     finally { this.uploading = false; if (!this.realGone) this.setState({ uploading: false }); }
   }
@@ -481,35 +511,66 @@ class Component extends DCLogic {
     } catch (_) { if (!this.realGone) this.setState({ pieceError: 'No se pudo guardar. Tu decisión no está confirmada; inténtalo de nuevo.' }); }
     finally { this.busyPiece = false; if (!this.realGone) this.setState({ busyPiece: null }); }
   }
+  renderPiezaReal(p, s, U) {
+    const nota = (s.realNotes || {})[p.pid] || '';
+    const ocupado = !!s.busyPiece;
+    return h('article', { key: p.pid, style: { ...U.card, background: '#0e0e0e' } },
+      h('h4', { style: { ...U.h3, fontSize: 16 } }, p.titulo || 'Video'),
+      h('video', { src: p.preview, controls: true, playsInline: true, preload: 'metadata', style: { width: '100%', maxHeight: 420, borderRadius: 12, background: '#000' } }),
+      U.pill(p.aprobacion === 'aprobado' ? '#3DD9A8' : p.aprobacion === 'cambios' ? '#F5A524' : '#FFFFFF', p.aprobacion === 'aprobado' ? 'Aprobado' : p.aprobacion === 'cambios' ? 'Cambios pedidos al Editor' : 'Por aprobar'),
+      h('button', { type: 'button', style: U.btn(ocupado || p.aprobacion === 'aprobado'), disabled: ocupado || p.aprobacion === 'aprobado', onClick: () => this.pieceAction(p, false) }, 'Aprobar'),
+      h('textarea', { 'aria-label': 'Cambios para ' + (p.titulo || 'Video'), placeholder: '¿Qué cambiamos aquí?', rows: 3, value: nota, style: U.area, onChange: e => { const text = e.target.value; this.setState(st => ({ realNotes: { ...st.realNotes, [p.pid]: text } })); } }),
+      h('button', { type: 'button', style: U.btn2(ocupado || !nota.trim()), disabled: ocupado || !nota.trim(), onClick: () => this.pieceAction(p, true) }, 'Pedir cambios'));
+  }
   renderReal() {
-    const M = window.__coMotor || {}, s = this.state;
-    const pieces = (M.piezas || []).filter(p => p.formato === 'reel' && /^\/_blob\/[A-Za-z0-9_-]+$/.test(p.preview || '') && p.aprobacion !== 'descartada');
+    const M = window.__coMotor || {}, s = this.state, ahora = Date.now();
+    const piezas = (M.piezas || []).filter(p => p.formato === 'reel' && /^\/_blob\/[A-Za-z0-9_-]+$/.test(p.preview || '') && p.aprobacion !== 'descartada');
     const editor = (((M.vivo || {}).estado || {}).items || {}).editor || {};
-    const steps = Array.isArray(editor.pasos) ? editor.pasos.filter(p => p && typeof p.t === 'string') : [];
-    const hasProgress = Number.isFinite(editor.hecho) && Number.isFinite(editor.total) && editor.total > 0;
-    const buttonStyle = { padding: '12px 20px', borderRadius: 16, cursor: 'pointer', fontWeight: 700 };
-    return h('section', { style: { padding: 24, color: '#fff', background: '#000', minHeight: '100%', boxSizing: 'border-box' } },
-      h('h2', null, 'Estudio de video'),
-      h('p', null, 'Sube un video de hasta 20 MB. El Editor preparará una vista previa para que la revises.'),
-      h('input', { type: 'file', accept: 'video/*', 'aria-label': 'Elegir video', disabled: !!s.uploading, onChange: e => { const file = e.target.files[0]; e.target.value = ''; this.uploadReal(file); } }),
-      s.uploadState ? h('p', { role: 'status' }, s.uploadState) : null,
-      s.uploading ? h('progress', { 'aria-label': 'Subida en curso' }) : null,
-      s.uploadError ? h('p', { role: 'alert' }, s.uploadError) : null,
-      h('section', { 'aria-label': 'Progreso del Editor' }, h('h3', null, 'Editor'),
-        h('p', null, editor.tarea || (steps.length ? 'Últimos pasos' : 'Aún no hay pasos del Editor.')),
-        hasProgress ? h('p', null, editor.hecho + ' de ' + editor.total + ' pasos') : null,
-        h('ul', null, ...steps.map((p,i) => h('li', { key: i }, p.t)))),
-      s.pieceError ? h('p', { role: 'alert' }, s.pieceError) : null,
-      !pieces.length ? h('p', null, 'Aquí aparecerán tus vistas previas. Los guiones sin video siguen en Por hacer.') : null,
-      h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 20 } }, ...pieces.map(p =>
-        h('article', { key: p.pid, style: { padding: 20, borderRadius: 20, background: '#141414' } },
-          h('h3', null, p.titulo || 'Video'),
-          h('video', { src: p.preview, controls: true, playsInline: true, preload: 'metadata', style: { width: '100%', maxHeight: 420 } }),
-          h('p', null, p.aprobacion === 'aprobado' ? 'Aprobado' : p.aprobacion === 'cambios' ? 'Cambios pedidos al Editor' : 'Por aprobar'),
-          h('button', { type: 'button', style: buttonStyle, disabled: !!s.busyPiece || p.aprobacion === 'aprobado', onClick: () => this.pieceAction(p, false) }, 'Aprobar'),
-          h('textarea', { 'aria-label': 'Cambios para ' + (p.titulo || 'Video'), value: (s.realNotes || {})[p.pid] || '', style: { display: 'block', width: '100%', boxSizing: 'border-box', marginTop: 12 }, onChange: e => { const text = e.target.value; this.setState(st => ({ realNotes: { ...st.realNotes, [p.pid]: text } })); } }),
-          h('button', { type: 'button', style: buttonStyle, disabled: !!s.busyPiece || !((s.realNotes || {})[p.pid] || '').trim(), onClick: () => this.pieceAction(p, true) }, 'Pedir cambios')
-        ))));
+    const E = armarEstudio(M.pedidos || [], piezas, editor, ahora);
+    const hasProgress = E.activo && Number.isFinite(editor.hecho) && Number.isFinite(editor.total) && editor.total > 0;
+    const F = "'Inter',system-ui,sans-serif";
+    const U = {
+      card: { background: '#141414', borderRadius: 24, padding: 20, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.12)', display: 'flex', flexDirection: 'column', gap: 12, boxSizing: 'border-box', minWidth: 0 },
+      h3: { margin: 0, fontFamily: F, fontWeight: 700, letterSpacing: '-.02em', fontSize: 20 },
+      muted: { margin: 0, color: '#a6a6a6', fontSize: 14, lineHeight: 1.4 },
+      area: { display: 'block', width: '100%', boxSizing: 'border-box', padding: 12, border: 0, borderRadius: 12, background: '#000', color: '#fff', font: '16px ' + F, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.16)', resize: 'vertical' },
+      btn: (off) => ({ height: 44, padding: '0 20px', border: 0, borderRadius: 20, background: '#FFFFFF', color: '#000', fontWeight: 700, fontSize: 14, fontFamily: F, cursor: off ? 'not-allowed' : 'pointer', opacity: off ? .5 : 1, width: 'fit-content' }),
+      btn2: (off) => ({ height: 44, padding: '0 20px', border: 0, borderRadius: 20, background: 'rgba(255,255,255,.10)', color: '#fff', fontWeight: 700, fontSize: 14, fontFamily: F, cursor: off ? 'not-allowed' : 'pointer', opacity: off ? .5 : 1, width: 'fit-content' }),
+      pill: (color, text) => h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: 'rgba(255,255,255,.10)', fontSize: 12, fontWeight: 600, width: 'fit-content' } }, h('span', { 'aria-hidden': true, style: { width: 6, height: 6, borderRadius: '50%', background: color } }), text),
+      steps: (arr) => arr.length ? h('ul', { style: { margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 14, color: '#D6D9DF' } }, ...arr.map((p, i) => h('li', { key: i }, p.t))) : null
+    };
+    const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 16 };
+    const vacio = !E.grupos.length && !E.sueltas.length;
+    return h('section', { style: { padding: 24, color: '#fff', background: '#000', minHeight: '100%', boxSizing: 'border-box', fontFamily: F, display: 'flex', flexDirection: 'column', gap: 20 } },
+      h('div', null, h('h2', { style: { ...U.h3, fontSize: 28 } }, 'Estudio de video'),
+        h('p', { style: { ...U.muted, marginTop: 6 } }, 'Sube un video de hasta 20 MB. El Editor preparará una vista previa para que la revises.')),
+      h('div', { style: U.card },
+        h('input', { ref: this.realFileRef, type: 'file', accept: 'video/*', 'aria-label': 'Elegir video', disabled: !!s.uploading, style: { display: 'none' }, onChange: e => { const file = e.target.files[0]; e.target.value = ''; this.uploadReal(file); } }),
+        h('button', { type: 'button', style: U.btn(!!s.uploading), disabled: !!s.uploading, onClick: () => this.realFileRef.current && this.realFileRef.current.click() }, s.uploading ? 'Subiendo…' : 'Elegir video'),
+        s.uploadState ? h('p', { role: 'status', style: U.muted }, s.uploadState) : null,
+        s.uploading ? h('progress', { 'aria-label': 'Subida en curso', style: { width: '100%' } }) : null,
+        s.uploadError ? h('p', { role: 'alert', style: { ...U.muted, color: '#FF8A90' } }, s.uploadError) : null),
+      h('section', { 'aria-label': 'Progreso del Editor', style: U.card },
+        h('h3', { style: U.h3 }, 'Editor'),
+        E.activo
+          ? h('p', { style: { margin: 0, fontWeight: 600 } }, editor.tarea || 'El Editor está trabajando')
+          : h('p', { style: U.muted }, editor.at ? 'El Editor está libre. Último trabajo ' + haceTxt(Number(editor.at), ahora) + '.' : 'El Editor aún no ha trabajado para ti.'),
+        hasProgress ? h('p', { style: U.muted }, editor.hecho + ' de ' + editor.total + ' pasos') : null,
+        U.steps(E.pasosGenerales)),
+      s.pieceError ? h('p', { role: 'alert', style: { ...U.muted, color: '#FF8A90' } }, s.pieceError) : null,
+      vacio ? h('p', { style: U.muted }, 'Aquí aparecerán tus videos y sus vistas previas. Los guiones sin video siguen en Por hacer.') : null,
+      ...E.grupos.map(g => {
+        const x = g.pedido, est = ESTADO_PEDIDO[x.estado] || ['#a6a6a6', String(x.estado || 'Pedido')];
+        const cuando = haceTxt(Date.parse(x.creado), ahora), nombre = nombreVideo(x.texto);
+        return h('section', { key: x.id, 'aria-label': 'Video ' + (nombre || x.id), style: U.card },
+          h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, justifyContent: 'space-between' } },
+            h('h3', { style: U.h3 }, nombre || 'Video subido'), U.pill(est[0], est[1])),
+          cuando ? h('p', { style: U.muted }, 'Pedido ' + cuando) : null,
+          (x.estado === 'hecho' || x.estado === 'error') && x.respuesta ? h('p', { style: { margin: 0, fontSize: 14, color: x.estado === 'error' ? '#FF8A90' : '#D6D9DF' } }, String(x.respuesta).slice(0, 400)) : null,
+          g.enCurso || g.pasos.length ? U.steps(g.pasos) : null,
+          g.piezas.length ? h('div', { style: grid }, ...g.piezas.map(p => this.renderPiezaReal(p, s, U))) : (x.estado === 'hecho' ? h('p', { style: U.muted }, 'Este pedido no dejó una vista previa para revisar.') : null));
+      }),
+      E.sueltas.length ? h('section', { 'aria-label': 'Otros videos', style: U.card }, h('h3', { style: U.h3 }, 'Otros videos'), h('div', { style: grid }, ...E.sueltas.map(p => this.renderPiezaReal(p, s, U)))) : null);
   }
   confetti(key, n, spread) {
     const cols = ['#FFFFFF', '#3DD9A8', '#F2795B', '#5EB8FF', '#B9A7FF', '#FFFFFF'];

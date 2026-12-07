@@ -498,6 +498,15 @@
       M.comps.forEach(pintarPiezas);
       window.dispatchEvent(new CustomEvent('co-piezas'));
     }, function () {});
+    // Pedidos del Editor (Estudio de video): solo los campos que la pantalla muestra; los demás agentes no se guardan aquí
+    db.collection(cp() + '/pedidos').onSnapshot(function (snap) {
+      M.pedidos = snap.docs.map(function (d) { var x = d.data() || {};
+        return { id: docId(d, x), agente: x.agente, estado: x.estado, texto: String(x.texto || x.pedido || '').slice(0, 1500), resumen: x.resumen, respuesta: x.respuesta, piezas: x.piezas, creado: x.creado }; })
+        .filter(function (x) { return x.agente === 'editor'; })
+        .sort(function (a, b) { return String(b.creado || '').localeCompare(String(a.creado || '')); })
+        .slice(0, 12);
+      try { window.dispatchEvent(new CustomEvent('co-pedidos')); } catch (e) {}
+    }, function () {});
     // Lo que publica la oficina: métricas reales, actividad (avisos) y estado de los agentes
     db.collection(cp() + '/vivo').onSnapshot(function (snap) {
       var V = {}; snap.docs.forEach(function (d) { var x = d.data() || {}; V[docId(d, x)] = x; }); M.vivo = V;
