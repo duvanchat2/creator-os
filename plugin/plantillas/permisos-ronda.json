@@ -9,6 +9,7 @@
       "Agent",
       "Task",
       "mcp__claude-in-chrome",
+      "mcp__Claude_Browser",
       "Read",
       "Grep",
       "Glob",
