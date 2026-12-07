@@ -118,6 +118,9 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
       </sc-for>
     </div>
 
+    <sc-if value="{{ readingWarning }}"><p role="status" style="color:#F5C16B">{{ readingWarning }}</p></sc-if>
+    <sc-if value="{{ emptyReading }}"><p role="status">{{ emptyReading }}</p></sc-if>
+    <sc-if value="{{ hasRows }}">
     <div style="display:flex; flex-direction:column; gap:12px; padding:20px; border-radius:16px; background:#141414; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); min-width:0">
       <div style="display:flex; flex-direction:column; gap:2px">
         <h3 style="margin:0; font-size:16px; font-weight:700">Ranking de publicaciones</h3>
@@ -150,6 +153,7 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
         </div>
       </div>
     </div>
+    </sc-if>
   </sc-if>
 <sc-if value="{{ hasPv }}">
     <div role="dialog" aria-modal="true" aria-label="Video: {{ pv.title }}" onClick="{{ closePv }}" onKeyDown="{{ pvKey }}" style="position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; padding:24px; background:rgba(0,0,0,.72); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); animation:mt-in 220ms cubic-bezier(.2,.8,.2,1)">
@@ -263,13 +267,14 @@ class Component extends DCLogic {
   openPv(x) { this.pvFocus = document.activeElement; this.setState({ pv: x }); let n = 0; const f = () => { const el = this.pvRef.current; if (el) el.focus(); else if (n++ < 30) requestAnimationFrame(f); }; requestAnimationFrame(f); }
   closePv() { const el = this.pvFocus; this.setState({ pv: null }); requestAnimationFrame(() => el && el.isConnected && el.focus()); }
   componentDidMount() {
+    if (window.__coReal) this.ageTimer = setInterval(() => this.forceUpdate(), 60000);
     this.onNets = () => this.setState({ nets: { ...window.__coNets } });
     window.addEventListener('co-nets', this.onNets);
     this.onR = () => this.setState({ w: window.innerWidth }); window.addEventListener('resize', this.onR);
     this.ensureRO();
     this.count();
   }
-  componentWillUnmount() { window.removeEventListener('co-nets', this.onNets); window.removeEventListener('resize', this.onR); this.ro && this.ro.disconnect(); cancelAnimationFrame(this.raf); clearTimeout(this.tf); }
+  componentWillUnmount() { clearInterval(this.ageTimer); window.removeEventListener('co-nets', this.onNets); window.removeEventListener('resize', this.onR); this.ro && this.ro.disconnect(); cancelAnimationFrame(this.raf); clearTimeout(this.tf); }
   count() {
     cancelAnimationFrame(this.raf);
     clearTimeout(this.tf);
@@ -287,6 +292,7 @@ class Component extends DCLogic {
     const cur = connected.includes(s.net) ? s.net : connected[0];
     const goRedes = () => window.dispatchEvent(new CustomEvent('co-go', { detail: { screen: 'redes' } }));
     if (!cur) return { rootRef: this.rootRef, accent, noNets: true, hasNets: false, goRedes, L: {} };
+    const reading = window.__coReal && window.__coMotor ? window.__coMotor.estadoMetricas(cur) : null;
     const pid = (x) => (x.id || x.i || 0).toString(36).padStart(4, '0') + 'Dl' + ((x.i || 0) * 7919).toString(36);
     // «Datos de hace 3 h · <Red>» está confirmado por el dueño; PROPUESTA el final «desde tu navegador» / «por la conexión oficial»
     const hOf = (k) => (s.nets[k] && typeof s.nets[k] === 'object' && s.nets[k].handle) || (window.__coMotor && window.__coMotor.ok ? '' : (DT ? DT.CUENTA : '@dralaura'));
@@ -325,11 +331,12 @@ class Component extends DCLogic {
       cells: COLS.map(([k]) => ({ v: k === 'views' || k === 'reach' ? (x[k] >= 1000 ? (x[k] / 1000).toFixed(1).replace('.', ',') + ' k' : fmt(x[k])) : fmt(x[k]), fg: s.sort === k ? '#FFFFFF' : '#a6a6a6', w: s.sort === k ? 700 : 500 })) }));
     const cols = m ? 'repeat(2,minmax(0,1fr))' : bw >= 1100 ? 'repeat(6,minmax(0,1fr))' : bw >= 700 ? 'repeat(3,minmax(0,1fr))' : 'repeat(2,minmax(0,1fr))';
     return { marcaTxt: (window.__coMotor && window.__coMotor.marca) || (window.__coMotor && window.__coMotor.cid ? 'Tu marca' : 'Tu marca'), marcaIni: ((window.__coMotor && window.__coMotor.marca) || (window.__coMotor && window.__coMotor.cid ? 'TM' : 'DL')).replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().slice(0, 2).toUpperCase(),
+      readingWarning: reading && reading.stale, emptyReading: reading && reading.empty, hasRows: !window.__coReal || rows.length > 0,
       rootRef: this.rootRef, accent, noNets: false, hasNets: true, goRedes,
       handleLine: hOf(connected[0] || cur) + ' · ' + connected.map(k => NETS[k].name).join(' · '),
       lead1: `En los últimos 30 días ${N.name} sumó`, lead1b: fmt(D.gained), lead1c: 'seguidores nuevos, se fueron', lead1d: fmt(D.lost), lead1e: 'y el neto fue', lead1f: fmt(D.gained - D.lost),
       lead2: 'Tus publicaciones juntaron', lead2b: fmt(D.saves), lead2c: `${saveWord} y`, lead2d: fmt(D.shares), lead2e: 'compartidos',
-      net: { name: N.name, isWarn: warn, dot: warn ? '#F5A524' : '#3DD9A8', updated: `Datos de ${ago} · ${N.name} · ${nd && nd.fuente === 'api' ? 'por la conexión oficial' : 'desde tu navegador'}`, ago },
+      net: { name: N.name, isWarn: warn, dot: warn ? '#F5A524' : '#3DD9A8', updated: reading ? reading.summary : `Datos de ${ago} · ${N.name} · ${nd && nd.fuente === 'api' ? 'por la conexión oficial' : 'desde tu navegador'}`, ago },
       askBest: () => window.dispatchEvent(new CustomEvent('co-ask-director', { detail: { text: '¿Cuál fue mi mejor video?' } })),
       avgTop, avgLabel, tabs, stats, chartTitle: `Seguidores nuevos por día en ${N.name}`, netName: N.name, hasPv: !!s.pv, pv: s.pv ? { ...s.pv, hasVal: !!s.pv.val, dlName: (s.pv.title || 'video').replace(/[^\w\sáéíóúñ-]/gi, '').trim().replace(/\s+/g, '-').toLowerCase() + '.mp4' } : {}, pvRef: this.pvRef, closePv: () => this.closePv(), stopPv: (e) => e.stopPropagation(), pvKey: (e) => { if (e.key === 'Escape') this.closePv(); }, bars, yTicks, xTicks, tops, heads, rows,
       L: { h2: m ? '28px' : '34px', rightAlign: m ? 'flex-start' : 'flex-end', cards: cols, num: m ? '30px' : '38px', chartH: m ? '180px' : '240px', barGap: m ? '2px' : '6px', two: m ? 'minmax(0,1fr)' : 'repeat(2,minmax(0,1fr))', tcols: 'minmax(220px,2.4fr) 92px 92px repeat(6,minmax(70px,1fr))' }

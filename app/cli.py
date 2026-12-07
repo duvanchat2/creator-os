@@ -1,5 +1,6 @@
 """Motor de edicion por comandos, sin levantar el servidor. Lo usa la ronda de la oficina (Paso 7).
 
+    python -m app.cli huella       --video V
     python -m app.cli transcribir  --video V --salida T.json [--texto T.txt]
     python -m app.cli editar       --video V --receta R.json --plantilla demo --salida OUT.mp4 [--transcripcion T.json]
     python -m app.cli vista-previa --video OUT.mp4 --salida PREV.mp4
@@ -11,6 +12,7 @@ Sale con 0 si todo salio bien, 1 si el pedido no se pudo cumplir y 2 si los argu
 """
 import argparse
 import dataclasses
+import hashlib
 import json
 import logging
 import os
@@ -184,6 +186,19 @@ def cmd_vista_previa(a, s: Settings) -> int:
     return 0
 
 
+def cmd_huella(a, s: Settings | None = None) -> int:
+    """SHA-256 del contenido, con memoria acotada y sin configuracion del cliente."""
+    huella = hashlib.sha256()
+    try:
+        with _archivo(a.video, "Video").open("rb") as video:
+            while bloque := video.read(1024 * 1024):
+                huella.update(bloque)
+    except OSError as e:
+        raise Falla(f"No se pudo leer el video: {e}") from e
+    print(huella.hexdigest())
+    return 0
+
+
 def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m app.cli", description="Motor de edicion sin servidor.")
     p.add_argument("--trabajo", type=Path, help="carpeta de temporales (en lugar de la variable WORK_DIR); va antes del comando")
@@ -212,12 +227,22 @@ def _parser() -> argparse.ArgumentParser:
     v.add_argument("--max-mb", type=float, default=vista_previa.MAX_BYTES / 1048576)
     v.add_argument("--max-ancho", type=int, default=vista_previa.MAX_ANCHO)
     v.set_defaults(fn=cmd_vista_previa)
+
+    h = sub.add_parser("huella", help="SHA-256 del video por bloques, sin leer configuracion")
+    h.add_argument("--video", type=Path, required=True)
+    h.set_defaults(fn=cmd_huella)
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     a = _parser().parse_args(argv)
+    if a.comando == "huella":
+        try:
+            return a.fn(a, None)
+        except Falla as e:
+            print(f"Error: {e}", file=sys.stderr)
+            return 1
     cargar_env_local()
     if a.trabajo:
         os.environ["WORK_DIR"] = str(a.trabajo)
