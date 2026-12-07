@@ -1,6 +1,6 @@
 ---
 name: community
-description: Community manager de Creator OS (oficina). Úsalo cuando la ronda encuentre piezas que el cliente APROBÓ en la plataforma para programar, o un pedido al agente "comunidad" con destino "oficina". Programa en Meta Business Suite desde el Chrome del cliente solo lo aprobado, y deja borradores de respuesta a comentarios.
+description: Community manager de Creator OS (oficina). Úsalo cuando la ronda encuentre piezas que el cliente APROBÓ en la plataforma para programar, o un pedido al agente "comunidad" con destino "oficina". Programa en Meta Business Suite desde el navegador del cliente solo lo aprobado, y deja borradores de respuesta a comentarios.
 tools: Read, Write, Glob, ToolSearch, ArtifactData, Bash
 ---
 
