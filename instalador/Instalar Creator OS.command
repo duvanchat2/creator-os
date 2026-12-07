@@ -47,6 +47,40 @@ buscar_python(){
   return 1
 }
 
+# --- AssemblyAI: instrucciones, ventana para pegar la clave y comprobación (la clave NUNCA va por el chat) ---
+# Deja la clave comprobada en $CLAVE y devuelve 0; devuelve 1 si la persona prefiere transcribir en su computador.
+pedir_clave_assemblyai(){
+  CLAVE=""
+  echo ""; echo "   Cómo conseguir tu clave de AssemblyAI (3 pasos):"
+  echo "   1) Crea tu cuenta en assemblyai.com (te abro la página; si ya tienes cuenta, inicia sesión)."
+  echo "   2) En el menú entra a «API Keys» y toca copiar junto a tu clave."
+  echo "   3) Vuelve aquí: se abre una ventana para pegar la clave (Cmd+V). La clave se escribe ahí, nunca en el chat."
+  echo "   AssemblyAI cobra por uso: mira su precio en su página antes de seguir."
+  if [ "$ES_MAC" = 1 ]; then open "https://www.assemblyai.com/dashboard/signup" 2>/dev/null
+  elif command -v xdg-open >/dev/null 2>&1; then xdg-open "https://www.assemblyai.com/dashboard/signup" >/dev/null 2>&1
+  else echo "   Abre a mano: https://www.assemblyai.com/dashboard/signup"; fi
+  local i k r code
+  for i in 1 2 3; do
+    if [ "$ES_MAC" = 1 ] && command -v osascript >/dev/null 2>&1; then
+      # Cancelar o cerrar la ventana = usar el computador. La respuesta va oculta.
+      r="$(osascript -e 'text returned of (display dialog "En la página de AssemblyAI entra a API Keys, toca copiar junto a tu clave y pégala aquí con Cmd+V." default answer "" with hidden answer with title "Creator OS · Clave de AssemblyAI" buttons {"Usar mi computador (gratis)", "Guardar"} default button "Guardar" cancel button "Usar mi computador (gratis)")' 2>/dev/null)" || return 1
+    else
+      read -r -s -p "   Pega tu clave de AssemblyAI (o Enter para usar tu computador): " r; echo
+      [ -z "$r" ] && return 1
+    fi
+    k="$(printf %s "$r" | tr -d '[:space:]')"
+    [ -z "$k" ] && { aviso "No pegaste ninguna clave."; continue; }
+    # La clave va por stdin para que no aparezca en la lista de procesos.
+    code="$(printf 'header = "authorization: %s"\n' "$k" | curl -s -o /dev/null -w '%{http_code}' --max-time 20 -K - "https://api.assemblyai.com/v2/transcript?limit=1" 2>/dev/null)"
+    case "$code" in
+      200) ok "AssemblyAI aceptó tu clave"; CLAVE="$k"; return 0;;
+      401|403) aviso "AssemblyAI no aceptó esa clave. Revisa que la copiaste completa (intento $i de 3).";;
+      *) aviso "No pude comprobar la clave (¿internet?). La guardo tal cual; si falla, se cambia en creator-os.env."; CLAVE="$k"; return 0;;
+    esac
+  done
+  return 1
+}
+
 echo "Creator OS · instalador del taller de video"; echo "Carpeta del motor: $MOTOR"
 [ "$REVISAR" = 1 ] && echo "Modo revisar: no se instala nada."
 
@@ -101,8 +135,10 @@ if [ "$PREGUNTAR" = 0 ]; then
 else
   echo "   1) En tu computador (gratis, más lento)"; echo "   2) AssemblyAI (de pago, mucho más rápido; envía solo el AUDIO)"
   read -r -p "   Elige 1 o 2 [1] " op
-  if [ "${op:-1}" = "2" ]; then read -r -s -p "   Pega tu clave de AssemblyAI (queda solo en este computador): " k; echo
-    printf 'TRANSCRIBER=assemblyai\nASSEMBLYAI_API_KEY=%s\n' "$k" > creator-os.env; chmod 600 creator-os.env; ok "Transcripción con AssemblyAI"
+  if [ "${op:-1}" = "2" ]; then
+    if pedir_clave_assemblyai; then
+      printf 'TRANSCRIBER=assemblyai\nASSEMBLYAI_API_KEY=%s\n' "$CLAVE" > creator-os.env; chmod 600 creator-os.env; ok "Transcripción con AssemblyAI (la clave queda solo en este computador, en creator-os.env)"
+    else printf 'TRANSCRIBER=whisper\nWHISPER_MODEL=small\n' > creator-os.env; ok "Sin clave de AssemblyAI: transcripción en tu computador (Whisper small). Puedes volver a correr el instalador para cambiarlo."; fi
   else printf 'TRANSCRIBER=whisper\nWHISPER_MODEL=small\n' > creator-os.env; ok "Transcripción en tu computador (Whisper small)"; fi
 fi
 

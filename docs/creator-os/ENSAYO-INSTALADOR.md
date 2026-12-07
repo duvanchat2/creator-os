@@ -33,6 +33,16 @@ Dónde: PC o Mac **limpio** (usuario nuevo o máquina virtual). Anotar minutos p
 - [ ] Con AssemblyAI: **no** descarga el modelo y la clave **no** aparece en el chat ni en `instalar.log`.
 - [ ] Revisar `instalar.log` después: sin claves; con los tiempos de cada paso.
 
+## AssemblyAI (Windows y Mac)
+- [ ] Al elegir la opción 2, el instalador muestra los **3 pasos** (crear cuenta, copiar la clave en «API Keys», pegarla) y **abre** assemblyai.com/dashboard/signup en el navegador.
+- [ ] **Windows:** aparece una ventana con el botón **«Pegar clave»** (la clave se ve oculta). **Mac:** aparece una ventana para pegarla con Cmd+V (oculta).
+- [ ] Clave **buena**: «AssemblyAI aceptó tu clave»; queda `TRANSCRIBER=assemblyai` en `creator-os.env` (solo en el PC).
+- [ ] Clave **mala** (ej.: copiada a medias): avisa y pide otra; tras 3 intentos pasa a Whisper en el PC sin colgarse.
+- [ ] **«Usar mi computador (gratis)»** (o cerrar la ventana): sigue con Whisper, sin error.
+- [ ] **Sin internet:** avisa que no pudo comprobar la clave y la guarda igual.
+- [ ] En Windows, después de pegar, el portapapeles queda **vacío** (se borra la clave).
+- [ ] La clave **no** aparece en el chat, en `instalar.log` ni en la lista de procesos.
+
 ## Permisos del sistema (no se pueden saltar)
 Anotar cada vez que Windows o el Mac pidió permiso de administrador o contraseña, en qué paso y si el cliente supo qué hacer. Si algún aviso se repite o confunde, convertirlo en un mensaje más claro del instalador.
 
