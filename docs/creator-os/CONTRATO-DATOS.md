@@ -106,7 +106,7 @@ El color de acento de la plataforma sale de `cerebro.c3` si no hay `tema`.
 `titulo`, `link`, `contenido`, `vence`, `semana`, `estado` ("revision", "cambios" o "aprobado"), `nota` (los cambios pedidos) y `creado`.
 
 ### `piezas/{id}` (P, O)
-`titulo`, `formato` ("reel", "carrusel", "estatica" o "historia"), `etapa` ("idea", "guion", "edicion", "listo" o "publicado"), `fecha`, `hora`, `texto`, `aprobacion` ("pendiente", "aprobado" o "cambios"), `nota`, `origen` (por ejemplo "ideas") y `creado`. Las que vienen de la oficina traen además `red`, `caption` y `url`.
+`titulo`, `formato` ("reel", "carrusel", "estatica" o "historia"), `etapa` ("idea", "guion", "edicion", "listo" o "publicado"), `fecha`, `hora`, `texto`, `aprobacion` ("pendiente", "aprobado" o "cambios"), `nota`, `origen` (por ejemplo "ideas"), `pedido` (el id del pedido del que salió; el Estudio de video la liga con los pasos de ese pedido) y `creado`. Las que vienen de la oficina traen además `red`, `caption` y `url`.
 
 ### `pedidos/{id}`: el buzón (P escribe, O procesa)
 `agente`, `texto` (y `pedido`, que repite el mismo texto), `resumen`, `estado` ("nuevo", "curso", "en cola", "hecho" o "error"), `destino` ("oficina" o vacío), `respuesta`, `json`, `preview` (la vista previa del clip, `/_blob/<id>` del almacén de la plataforma), `creado` y `oficinaId`.
@@ -125,7 +125,7 @@ El color de acento de la plataforma sale de `cerebro.c3` si no hay `tema`.
 | `vivo/bandeja` | `items[]`: `{id, tipo: "proceso" \| "bloqueado" \| …, titulo, que_es, necesito, detalle, opciones[], agente, archivos, at}` y `hechos[]`: `{id, titulo, resultado, agente, at}` |
 | `vivo/actividad` | `items[]`: `{id, texto, agente, at}` |
 | `vivo/pedidos` | `items[]`: `{id, agente, texto, resultado, estado, creado}` |
-| `vivo/estado` | `items{}`: `{ <agenteId>: {tarea, hecho, total} }`. De aquí sale el edificio 3D (agente ocupado o libre) |
+| `vivo/estado` | `items{}`: `{ <agenteId>: {estado, tarea, hecho, total, at, pedido, pasos: [{t, at, ok, pedido}]} }`. De aquí sale el edificio 3D (agente ocupado o libre) |
 | `vivo/resumen` | `{programados, …}`, cifras para el inicio |
 
 **Cómo los muestra la plataforma:**
@@ -220,6 +220,6 @@ Esta sección manda si algo de arriba la contradice. Escriben la ronda y sus age
 ```
 Métricas usa `totales`, `serie` y `publicaciones`. Ganadores muestra solo las publicaciones con `evaluacion.estado` igual a `ganador` o `no_ganador`.
 
-**`clientes/{cid}/vivo/estado`**: `{items: {<agente>: {estado: "trabajando" | "libre", tarea, hecho, total, at}}}`. Un estado de hace más de 45 min se toma como libre.
+**`clientes/{cid}/vivo/estado`**: `{items: {<agente>: {estado: "trabajando" | "libre", tarea, hecho, total, at, pedido, pasos: [{t, at, ok, pedido}]}}}`. Un estado de hace más de 45 min se toma como libre (la plataforma no muestra pasos de un agente libre ni de un «trabajando» sin `at` reciente). `pedido` es el id del pedido que atiende y liga cada paso con su video.
 
 **`clientes/{cid}/vivo/resumen`**: `{at}`, con la hora real tomada de un comando. Si pasan más de 3 h, la oficina se muestra apagada.
