@@ -88,6 +88,77 @@ function Buscar-Python {
   return $null
 }
 
+# --- AssemblyAI: instrucciones, ventana con botón «Pegar clave» y comprobación (la clave NUNCA va por el chat) ---
+function Leer-Clave-Ventana {
+  try {
+    Add-Type -AssemblyName System.Windows.Forms
+    Add-Type -AssemblyName System.Drawing
+    $f = New-Object System.Windows.Forms.Form
+    $f.Text = "Creator OS · Clave de AssemblyAI"
+    $f.ClientSize = New-Object System.Drawing.Size(520, 190)
+    $f.StartPosition = "CenterScreen"; $f.TopMost = $true; $f.FormBorderStyle = "FixedDialog"; $f.MaximizeBox = $false; $f.MinimizeBox = $false
+    $l = New-Object System.Windows.Forms.Label
+    $l.Text = "En la página de AssemblyAI entra a «API Keys», toca copiar junto a tu clave y vuelve aquí. Luego toca «Pegar clave»."
+    $l.Location = New-Object System.Drawing.Point(16, 14); $l.Size = New-Object System.Drawing.Size(488, 44)
+    $t = New-Object System.Windows.Forms.TextBox
+    $t.UseSystemPasswordChar = $true
+    $t.Location = New-Object System.Drawing.Point(16, 66); $t.Size = New-Object System.Drawing.Size(488, 24)
+    $bp = New-Object System.Windows.Forms.Button
+    $bp.Text = "Pegar clave"; $bp.Location = New-Object System.Drawing.Point(16, 104); $bp.Size = New-Object System.Drawing.Size(140, 32)
+    $bp.Add_Click({ try { $x = [System.Windows.Forms.Clipboard]::GetText(); if ($x) { $t.Text = $x.Trim() } else { [System.Windows.Forms.MessageBox]::Show("No hay nada copiado. Copia la clave en la página de AssemblyAI y vuelve a tocar «Pegar clave».", "Creator OS") | Out-Null } } catch {} }.GetNewClosure())
+    $bg = New-Object System.Windows.Forms.Button
+    $bg.Text = "Guardar"; $bg.Location = New-Object System.Drawing.Point(364, 148); $bg.Size = New-Object System.Drawing.Size(140, 32); $bg.DialogResult = [System.Windows.Forms.DialogResult]::OK
+    $bo = New-Object System.Windows.Forms.Button
+    $bo.Text = "Usar mi computador (gratis)"; $bo.Location = New-Object System.Drawing.Point(16, 148); $bo.Size = New-Object System.Drawing.Size(200, 32); $bo.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+    $f.AcceptButton = $bg; $f.CancelButton = $bo
+    $f.Controls.AddRange(@($l, $t, $bp, $bg, $bo))
+    $r = $f.ShowDialog()
+    $k = ($t.Text -replace "\s", "")
+    $f.Dispose()
+    if ($r -eq [System.Windows.Forms.DialogResult]::OK) {
+      if ($k) { try { [System.Windows.Forms.Clipboard]::Clear() } catch {}; return $k }
+      return ""   # tocó Guardar sin pegar nada
+    }
+    return $null   # eligió usar su computador
+  } catch {
+    # Sin ventana (por ejemplo, sesión remota): se pide en la terminal, sin mostrar la clave.
+    $s = Read-Host "   Pega tu clave de AssemblyAI (o Enter para usar tu computador)" -AsSecureString
+    $p = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+    if ($p) { return ($p -replace "\s", "") }
+    return $null
+  }
+}
+function Verificar-Clave-AssemblyAI($k) {
+  try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}
+  try { Invoke-RestMethod -Uri "https://api.assemblyai.com/v2/transcript?limit=1" -Headers @{ authorization = $k } -TimeoutSec 20 | Out-Null; return "ok" }
+  catch {
+    $c = 0; try { $c = [int]$_.Exception.Response.StatusCode } catch {}
+    if ($c -eq 401 -or $c -eq 403) { return "invalida" }
+    return "sin_red"
+  }
+}
+# Devuelve la clave (ya comprobada) o $null si la persona prefiere transcribir en su computador.
+function Pedir-Clave-AssemblyAI {
+  Write-Host ""
+  Write-Host "   Cómo conseguir tu clave de AssemblyAI (3 pasos):" -ForegroundColor White
+  Write-Host "   1) Crea tu cuenta en assemblyai.com (te abro la página; si ya tienes cuenta, inicia sesión)."
+  Write-Host "   2) En el menú entra a «API Keys» y toca copiar junto a tu clave."
+  Write-Host "   3) Vuelve aquí: se abre una ventana con el botón «Pegar clave». La clave se escribe ahí, nunca en el chat."
+  Write-Host "   AssemblyAI cobra por uso: mira su precio en su página antes de seguir."
+  Write-Log "   AssemblyAI: se abrió la página de cuenta y la ventana de clave"
+  try { Start-Process "https://www.assemblyai.com/dashboard/signup" } catch { Write-Host "   Abre a mano: https://www.assemblyai.com/dashboard/signup" }
+  for ($i = 1; $i -le 3; $i++) {
+    $k = Leer-Clave-Ventana
+    if ($null -eq $k) { return $null }
+    if (-not $k) { Aviso "No pegaste ninguna clave."; continue }
+    $v = Verificar-Clave-AssemblyAI $k
+    if ($v -eq "ok") { Ok "AssemblyAI aceptó tu clave"; return $k }
+    if ($v -eq "sin_red") { Aviso "No pude comprobar la clave (¿internet?). La guardo tal cual; si falla, se cambia en creator-os.env."; return $k }
+    Aviso "AssemblyAI no aceptó esa clave. Revisa que la copiaste completa (intento $i de 3)."
+  }
+  return $null
+}
+
 $inicio = Get-Date
 Write-Host "Creator OS · instalador del taller de video" -ForegroundColor White
 Write-Host "Carpeta del motor: $motor"
@@ -175,10 +246,14 @@ if (-not $preguntar) {
   Write-Host "   2) AssemblyAI (de pago, mucho más rápido; envía solo el AUDIO a AssemblyAI)"
   $op = Read-Host "   Elige 1 o 2 [1]"
   if ($op -eq "2") {
-    $k = Read-Host "   Pega tu clave de AssemblyAI (queda solo en este computador, en creator-os.env)" -AsSecureString
-    $plain = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($k))
-    Set-Content -Path $envf -Encoding UTF8 -Value @("TRANSCRIBER=assemblyai", "ASSEMBLYAI_API_KEY=$plain")
-    Ok "Transcripción con AssemblyAI"
+    $plain = Pedir-Clave-AssemblyAI
+    if ($plain) {
+      Set-Content -Path $envf -Encoding UTF8 -Value @("TRANSCRIBER=assemblyai", "ASSEMBLYAI_API_KEY=$plain")
+      Ok "Transcripción con AssemblyAI (la clave queda solo en este computador, en creator-os.env)"
+    } else {
+      Set-Content -Path $envf -Encoding UTF8 -Value @("TRANSCRIBER=whisper", "WHISPER_MODEL=small")
+      Ok "Sin clave de AssemblyAI: transcripción en tu computador (Whisper small). Puedes volver a correr el instalador para cambiarlo."
+    }
   } else {
     Set-Content -Path $envf -Encoding UTF8 -Value @("TRANSCRIBER=whisper", "WHISPER_MODEL=small")
     Ok "Transcripción en tu computador (Whisper small)"
