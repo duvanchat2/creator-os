@@ -384,17 +384,32 @@
         var c = card(x); return Object.assign(c, { col: x.grabado ? 'listo' : 'ideas', shares: '', acct: '', guion: lineas(x.texto), notes: Array.isArray(x.notas) ? x.notas : [] }); })
     });
   }
-  M.estadoOficina = function () {
-    var r = (M.vivo || {}).resumen || {}, at = r.at, now = Date.now();
-    if (typeof at !== 'number' || !isFinite(at) || at <= 0 || at > now) return 'Todavía no llega una señal de tu oficina. Revisa que la app de Claude esté abierta en tu computador.';
+  // Estado de la ronda (la revisión automática de la oficina): nivel + texto.
+  // preparando y activa son normales; falta y inactiva piden mirar que la app de Claude esté abierta.
+  M.estadoRonda = function () {
+    var r = (M.vivo || {}).resumen || {}, at = r.at, now = Date.now(), ron = (M.c && M.c.ronda) || {};
+    var cada = Number(ron.intervalo_min); if (!isFinite(cada) || cada < 1) cada = 30;
+    var d = new Date(now), hoyDia = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    var total = Math.max(0, Math.floor(Number(r.rondas_total) || 0)), hoy = r.rondas_dia === hoyDia ? Math.max(0, Math.floor(Number(r.rondas_hoy) || 0)) : 0;
+    var nums = [hoy ? hoy + (hoy === 1 ? ' ronda hoy' : ' rondas hoy') : '', total > hoy ? total + ' en total' : ''].filter(Boolean).join(' · ');
+    var hace = function (ms) { var m = Math.floor(ms / 60000), h = Math.floor(m / 60); return m < 2 ? 'hace un momento' : m < 60 ? 'hace ' + m + ' minutos' : 'hace ' + h + (h === 1 ? ' hora' : ' horas'); };
+    if (ron.activa === false) return { nivel: 'pausada', texto: 'Tu ronda está en pausa: tu oficina solo trabaja cuando corres /creator-os:ronda. Para reactivarla, corre /creator-os:frecuencia.' };
+    if (typeof at !== 'number' || !isFinite(at) || at <= 0 || at > now) {
+      // Cliente recién instalado: la primera ronda aún no corrió, así que no hay señal. No es un error.
+      var nacio = Date.parse((M.c && (M.c.creado || (M.c.instalacion && M.c.instalacion.at))) || '');
+      if (isFinite(nacio) && nacio <= now && now - nacio < 3 * 3600000) return { nivel: 'preparando', texto: 'Tu oficina se está preparando: la primera ronda llega en unos minutos (revisa cada ' + cada + ' minutos). Deja la app de Claude abierta en tu computador.' };
+      return { nivel: 'sinsenal', texto: 'Todavía no llega una señal de tu oficina. Revisa que la app de Claude esté abierta en tu computador.' };
+    }
     var age = now - at;
-    if (age <= 3 * 3600000) return 'Tu oficina está encendida';
+    if (age <= (cada + Math.max(Math.ceil(cada / 2), 10)) * 60000) return { nivel: 'activa', texto: 'Tu oficina está encendida · Última ronda ' + hace(age) + ' · Revisa cada ' + cada + ' min' + (nums ? ' · ' + nums : '') };
+    if (age <= 3 * 3600000) return { nivel: 'falta', texto: 'Falta una ronda: la última fue ' + hace(age) + (nums ? ' (' + nums + ')' : '') + ' y debería revisar cada ' + cada + ' minutos. Revisa que la app de Claude esté abierta en tu computador.' };
     var time = Math.floor(age / 3600000) + ' h';
     var reason = r.motivo === 'limite_uso'
       ? 'La oficina informó que llegó al límite de uso de Claude. Vuelve sola cuando se renueve; deja la app de Claude abierta en tu computador.'
       : 'Revisa que la app de Claude esté abierta en tu computador; si usaste mucho Claude hoy, puede que llegaste al límite de uso y vuelve sola cuando se renueve.';
-    return 'Tu oficina no da señal desde hace ' + time + '. ' + reason;
+    return { nivel: 'inactiva', texto: 'Tu oficina no da señal desde hace ' + time + (nums ? ' (' + nums + ')' : '') + '. ' + reason };
   };
+  M.estadoOficina = function () { return M.estadoRonda().texto; };
   M.estadoMetricas = function (red) {
     var r = (M.metricas || {})[red] || {}, at = r.al;
     var leido = typeof at === 'number' && isFinite(at) && at > 0 && at <= Date.now();

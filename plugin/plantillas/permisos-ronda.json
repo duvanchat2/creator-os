@@ -1,5 +1,5 @@
 {
-  "_nota": "Permisos que la ronda automática necesita. /creator-os:instalar y /creator-os:actualizar los agregan (con el sí del cliente) a permissions.allow de .claude/settings.local.json en la carpeta donde corre la tarea de la ronda. Lista cerrada: nunca uses el modo bypass ni comodines amplios como Bash(*). <CARPETA_CLIENTE> es la carpeta del cliente (la de creator-os.local.json) en formato de regla absoluta: en Windows //c/Users/…/clientes/<cid>, en Mac la ruta que empieza con /.",
+  "_nota": "Permisos que la ronda automática necesita. /creator-os:instalar y /creator-os:actualizar los agregan (con el sí del cliente) a permissions.allow de .claude/settings.local.json en la carpeta donde corre la tarea de la ronda. Lista cerrada: nunca uses el modo bypass ni comodines amplios como Bash(*). <CARPETA_CLIENTE> es la carpeta del cliente (la de creator-os.local.json) en formato de regla absoluta: en Windows //c/Users/…/clientes/<cid>, en Mac la ruta que empieza con /. <CARPETA_RESPALDOS> es la carpeta de respaldos del cliente (el campo `respaldos` de creator-os.local.json) con la misma forma; ahí la ronda guarda sus copias. mcp__scheduled-tasks__run_scheduled_task permite que la instalación ponga en marcha la primera ronda sin pedirle nada al cliente.",
   "permissions": {
     "allow": [
       "ArtifactData",
@@ -17,6 +17,9 @@
       "Write(./**)",
       "Edit(<CARPETA_CLIENTE>/**)",
       "Write(<CARPETA_CLIENTE>/**)",
+      "Edit(<CARPETA_RESPALDOS>/**)",
+      "Write(<CARPETA_RESPALDOS>/**)",
+      "mcp__scheduled-tasks__run_scheduled_task",
       "Bash(git pull:*)",
       "Bash(git fetch:*)",
       "Bash(git status:*)",

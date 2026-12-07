@@ -222,4 +222,6 @@ Métricas usa `totales`, `serie` y `publicaciones`. Ganadores muestra solo las p
 
 **`clientes/{cid}/vivo/estado`**: `{items: {<agente>: {estado: "trabajando" | "libre", tarea, hecho, total, at, pedido, pasos: [{t, at, ok, pedido}]}}}`. Un estado de hace más de 45 min se toma como libre (la plataforma no muestra pasos de un agente libre ni de un «trabajando» sin `at` reciente). `pedido` es el id del pedido que atiende y liga cada paso con su video.
 
-**`clientes/{cid}/vivo/resumen`**: `{at}`, con la hora real tomada de un comando. Si pasan más de 3 h, la oficina se muestra apagada.
+**`clientes/{cid}/vivo/resumen`**: `{at, rondas_total, rondas_hoy, rondas_dia, primera_ronda}`. `at` es la hora real tomada de un comando; cada ronda suma 1 a `rondas_total` y a `rondas_hoy` (que se reinicia cuando cambia `rondas_dia`, la fecha local AAAA-MM-DD). La plataforma muestra **Activa** (la última ronda cabe en el intervalo más un margen), **Falta ronda** (pasó el intervalo pero menos de 3 h), **Inactiva** (más de 3 h sin ronda), **Preparándose** (cliente nuevo sin ronda todavía) o **En pausa** (`ronda.activa == false`).
+
+**`clientes/{cid}.ronda`**: `{intervalo_min, activa, creada, cambiada}`. Lo escribe `/creator-os:instalar` (paso 10) y `/creator-os:frecuencia`; `intervalo_min` es cada cuántos minutos corre la tarea programada (30 por defecto, mínimo 10). La plataforma lo usa para decidir si falta una ronda.
