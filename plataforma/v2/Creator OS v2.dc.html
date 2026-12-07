@@ -132,8 +132,19 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
 
     <main id="co-main" tabindex="-1" style="outline:none; flex:1; min-height:0; overflow:auto; padding:{{ L.pad }}; display:flex; flex-direction:column">
 
-      <sc-if value="{{ officeStatus }}"><p data-testid="office-status" role="status" style="margin:0 0 16px; padding:12px 16px; color:#d6d6d6; background:#191919; border-radius:12px; font-size:13px; line-height:1.5">{{ officeStatus }}</p></sc-if>
+      <sc-if value="{{ officeStatus }}"><p data-testid="office-status" role="status" style="margin:0 0 16px; padding:10px 16px; color:#d6d6d6; background:#191919; border-radius:12px; font-size:13px; line-height:1.5; display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px"><span data-testid="office-level" style="display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; background:rgba(255,255,255,.10); color:#FFFFFF; font-size:12px; font-weight:700; white-space:nowrap"><span aria-hidden="true" style="width:8px; height:8px; border-radius:50%; background:{{ officeDot }}"></span>{{ officeLevel }}</span><span style="flex:1; min-width:0">{{ officeStatus }}</span></p></sc-if>
       <sc-if value="{{ isEdificio }}" hint-placeholder-val="{{ true }}">
+        <sc-if value="{{ showFirst }}">
+          <div data-testid="primeros-pasos" role="group" aria-label="Tus primeros pasos" style="flex:none; display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 12px; padding:10px 12px; background:#141414; border-radius:20px; box-shadow:{{ ringFirst }}; transition:box-shadow 360ms cubic-bezier(.2,.8,.2,1)">
+            <span style="font-size:12px; font-weight:600; color:#8a8a8a; padding:0 6px">Tus primeros pasos</span>
+            <sc-for list="{{ firstSteps }}" as="fs" hint-placeholder-count="4">
+              <button type="button" onClick="{{ fs.onClick }}" aria-label="{{ fs.aria }}" style="min-height:40px; padding:0 14px 0 10px; border:0; border-radius:999px; background:{{ fs.bg }}; color:{{ fs.fg }}; font-size:14px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:8px; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1)" style-hover="filter:brightness(1.12)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">
+                <span aria-hidden="true" style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; color:{{ fs.iconColor }}; font-variation-settings:'FILL' {{ fs.fill }},'wght' 400,'GRAD' -25,'opsz' 20">{{ fs.icon }}</span>{{ fs.label }}
+              </button>
+            </sc-for>
+            <button type="button" onClick="{{ hideFirst }}" aria-label="Ocultar los primeros pasos" style="margin-left:auto; height:36px; padding:0 12px; border:0; border-radius:8px; background:transparent; color:#8a8a8a; font-size:14px; font-weight:600; cursor:pointer" style-hover="background:rgba(255,255,255,.05)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff">Ocultar</button>
+          </div>
+        </sc-if>
         <section data-screen-label="Mi edificio" style="position:relative; flex:1; min-height:{{ L.sceneMin }}; border-radius:30px; overflow:hidden; box-shadow:{{ ringScene }}; transition:box-shadow 360ms cubic-bezier(.2,.8,.2,1); animation:co-screen 260ms cubic-bezier(.2,.8,.2,1)">
           <sc-if value="{{ day }}" hint-placeholder-val="{{ true }}"><div style="position:absolute; inset:0; background:linear-gradient(180deg,#5FA8E8 0%,#CFE8FA 100%)"></div></sc-if>
           <sc-if value="{{ night }}"><div style="position:absolute; inset:0; background:linear-gradient(180deg,#0A1430 0%,#1A2A55 100%)"></div></sc-if>
@@ -477,7 +488,7 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
             <div ref="{{ chatRef }}" style="max-height:{{ L.chatMax }}; overflow:auto; display:flex; flex-direction:column; gap:8px; padding:0 4px">
               <sc-for list="{{ chat }}" as="msg">
                 <div style="align-self:{{ msg.align }}; max-width:85%; display:flex; flex-direction:column; gap:8px; animation:co-pop 220ms cubic-bezier(.2,.8,.2,1)">
-                  <div style="padding:10px 14px; border-radius:16px; background:{{ msg.bg }}; color:{{ msg.fg }}; font-size:16px">{{ msg.text }}</div>
+                  <div style="padding:10px 14px; border-radius:16px; background:{{ msg.bg }}; color:{{ msg.fg }}; font-size:16px; line-height:1.5; white-space:pre-line; overflow-wrap:anywhere">{{ msg.text }}</div>
                   <sc-if value="{{ msg.hasCard }}">
                     <button onClick="{{ msg.onCard }}" style="display:flex; align-items:center; gap:12px; padding:8px 14px 8px 8px; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); border-radius:16px; background:#000000; cursor:pointer; text-align:left; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.05)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">
                       <span style="width:44px; height:44px; flex:none; border-radius:12px; background:color-mix(in oklch, var(--acc,#FFFFFF) 18%, transparent); color:var(--acc,#FFFFFF); display:flex; align-items:center; justify-content:center"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">{{ msg.cardIcon }}</span></span>
@@ -722,17 +733,17 @@ class Component extends DCLogic {
   }
   state = {
     screen: (this.props && this.props.screen) || 'edificio', w: window.innerWidth,
-    aprobar: [
+    aprobar: window.__coReal ? [] : [
       { ...D.pieza(1), id: 1, title: 'Mito: el blanqueamiento daña el esmalte', kind: 'reel', len: '0:32' },
       { ...D.pieza(2), id: 2, title: '3 hábitos para una sonrisa sana', kind: 'carrusel', len: '6 fotos' },
       { ...D.pieza(3), id: 3, title: 'Un día en el consultorio con Laura', kind: 'reel', len: '0:45' }],
-    proceso: [
+    proceso: window.__coReal ? [] : [
       { id: 4, title: 'Caso real: la sonrisa de Ana', kind: 'reel', status: 'Editando tu video', p: 64 },
       { id: 5, title: '¿Duele el blanqueamiento?', kind: 'reel', status: 'Escribiendo el guion', p: 30 }],
-    listo: [
+    listo: window.__coReal ? [] : [
       { ...D.pieza(6), id: 6, title: 'Mitos de la sonrisa #4', kind: 'carrusel' },
       { ...D.pieza(7), id: 7, title: 'Tu sonrisa es tuya', kind: 'reel' }],
-    ideas: [
+    ideas: window.__coReal ? [] : [
       { id: 11, col: 'ideas', title: 'Lo que nadie te dice del blanqueamiento', shares: '12 k', acct: '@dentistamx', guion: ['Gancho: «¿Te da miedo blanquearte?»', 'Explica el mito en 10 segundos', 'Cierre: escríbeme SONRISA'], notes: [] },
       { id: 12, col: 'ideas', title: 'Antes y después en 15 segundos', shares: '18 k', acct: '@smile.studio', guion: ['Muestra el antes sin hablar', 'Corte al después con música suave', 'Texto: tu sonrisa es tuya'], notes: ['Usar el caso de Ana'] },
       { id: 13, col: 'grabando', title: '3 hábitos que dañan tu sonrisa', shares: '24 k', acct: '@drsonrie', guion: ['Morder el lapicero', 'Cepillarte muy fuerte', 'Olvidar el hilo dental'], notes: [] },
@@ -756,6 +767,8 @@ class Component extends DCLogic {
     if (window.__coMotor) window.__coMotor.attach(this);
     this.onFocusChat = (e) => { this.setState(e && e.detail && e.detail.text ? { chatOpen: true, draft: e.detail.text } : { chatOpen: true }); setTimeout(() => this.inputRef.current && this.inputRef.current.focus(), 30); };
     window.addEventListener('co-focus-chat', this.onFocusChat);
+    try { if (localStorage.getItem('co-primeros-v1')) this.setState({ firstHidden: true }); } catch (e) {}
+    this.onCli = () => this.appIcon(); window.addEventListener('co-cliente', this.onCli); this.appIcon();
     let guideOn = false;
     try { const g = this.props.guia; if (g !== false && g !== 'no' && g !== 'false' && !localStorage.getItem('co-guia-v2')) { this.setState({ guide: 1, screen: 'edificio' }); guideOn = true; } } catch (e) {}
     this.onEsc = (e) => { if (e.key !== 'Escape' || e.defaultPrevented) return; const s = this.state; if (s.previewId || s.refId) return;
@@ -784,8 +797,26 @@ class Component extends DCLogic {
     if (!guideOn) this.t1 = setTimeout(this.entryNotice, 1400);
   }
   endGuide() { try { localStorage.setItem('co-guia-v2', '1'); } catch (e) {} this.setState({ guide: 0 }); if (!this.entryDone) { clearTimeout(this.t1); this.t1 = setTimeout(() => this.entryNotice && this.entryNotice(), 1000); } }
-  componentWillUnmount() { this.gone3d = true; cancelAnimationFrame(this.wait3d); clearTimeout(this.defer3d); clearTimeout(this.dirT); window.removeEventListener('co-aviso', this.onAviso); window.removeEventListener('co-3d-perdido', this.on3dLost); window.removeEventListener('co-ask-director', this.onAskDir); window.removeEventListener('keydown', this.onEsc);  if (this.h3d) this.h3d.destroy(); this.el3d = null; window.removeEventListener('co-focus-chat', this.onFocusChat); window.removeEventListener('co-go', this.onGo); this.stopRec && this.stopRec(true); clearInterval(this.refTimer); window.removeEventListener('co-inbox', this.onInbox); window.removeEventListener('co-preview', this.onPv); window.removeEventListener('co-agent-chat', this.onAgentChat); window.removeEventListener('co-avisos', this.onAvN); window.removeEventListener('resize', this.onR); clearTimeout(this.t1); clearTimeout(this.tt); cancelAnimationFrame(this.raf); (this.timers || []).forEach(clearTimeout); }
+  componentWillUnmount() { window.removeEventListener('co-cliente', this.onCli); this.gone3d = true; cancelAnimationFrame(this.wait3d); clearTimeout(this.defer3d); clearTimeout(this.dirT); window.removeEventListener('co-aviso', this.onAviso); window.removeEventListener('co-3d-perdido', this.on3dLost); window.removeEventListener('co-ask-director', this.onAskDir); window.removeEventListener('keydown', this.onEsc);  if (this.h3d) this.h3d.destroy(); this.el3d = null; window.removeEventListener('co-focus-chat', this.onFocusChat); window.removeEventListener('co-go', this.onGo); this.stopRec && this.stopRec(true); clearInterval(this.refTimer); window.removeEventListener('co-inbox', this.onInbox); window.removeEventListener('co-preview', this.onPv); window.removeEventListener('co-agent-chat', this.onAgentChat); window.removeEventListener('co-avisos', this.onAvN); window.removeEventListener('resize', this.onR); clearTimeout(this.t1); clearTimeout(this.tt); cancelAnimationFrame(this.raf); (this.timers || []).forEach(clearTimeout); }
   componentDidUpdate() { [this.chatRef, this.askRef].forEach(r => { if (r.current) r.current.scrollTop = r.current.scrollHeight; }); this.sync3d(); }
+  // App instalada (ventana de escritorio): icono propio con la marca del cliente (letra y colores de su tema).
+  // Fuera de esa ventana, `desktop` no trae `app` y no pasa nada.
+  async appIcon() {
+    if (this.iconDone || !window.__coReal || !window.claude || !window.claude.use) return;
+    const M = window.__coMotor || {}, c = M.c; if (!c) return;
+    try {
+      const desktop = await window.claude.use('desktop');
+      if (!desktop || !desktop.app || !desktop.app.dock) { this.iconDone = true; return; }
+      this.iconDone = true;
+      const T = c.tema || {}, hex = (v, d) => /^#[0-9a-fA-F]{6}$/.test(v || '') ? v : d, bg = hex(T.ink, '#0b0f14'), fg = hex(T.acc, '#FFFFFF');
+      const letra = (String(c.nombre || M.marca || 'K').replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().charAt(0) || 'K').toUpperCase();
+      const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d');
+      g.fillStyle = bg; g.beginPath(); g.roundRect(8, 8, 240, 240, 56); g.fill();
+      g.lineWidth = 8; g.strokeStyle = fg; g.beginPath(); g.roundRect(22, 22, 212, 212, 44); g.stroke();
+      g.fillStyle = fg; g.font = "700 150px Inter, system-ui, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(letra, 128, 138);
+      await desktop.app.dock.setIcon(cv.toDataURL('image/png'));
+    } catch (e) {}
+  }
   opts3d() {
     const p = this.props, s = this.state;
     const names = { direccion: 'Dirección', estrategia: 'Estrategia', ideas: 'Ideas y guiones', produccion: 'Producción', calidad: 'Calidad', redes: 'Redes' };
@@ -841,7 +872,7 @@ class Component extends DCLogic {
   pvData(list, id, card, ver) {
     const i = list.findIndex(x => x.id === id); if (i < 0) return '';
     const x = card(list[i]); const av = (this.state.avItems || []).find(a => a.piece === id) || {};
-    return JSON.stringify({ id, slides: x.kind === 'carrusel' ? (SLIDES[id] || []) : undefined, idx: i, total: list.length, title: x.title, kind: x.kind, len: x.len, ratio: x.ratio, t1: x.t1, t2: x.t2, steps: av.steps || [], meta: x.kindLabel, cuenta: x.cuenta, linea: x.linea, redIcon: x.redIcon, lock: x.lock, pillTxt: x.pillTxt, pillDot: x.pillDot, ver: !!ver, counter: ver ? `Listo · ${i + 1} de ${list.length}` : undefined });
+    return JSON.stringify({ id, real: !!x.real, src: x.real && /^\/_blob\/[A-Za-z0-9_-]+$/.test(x.preview || '') ? x.preview : '', texto: x.real ? String(x.texto || '').slice(0, 4000) : '', slides: x.kind === 'carrusel' && !x.real ? (SLIDES[id] || []) : undefined, idx: i, total: list.length, title: x.title, kind: x.kind, len: x.len, ratio: x.ratio, t1: x.t1, t2: x.t2, steps: av.steps || [], meta: x.kindLabel, cuenta: x.cuenta, linea: x.linea, redIcon: x.redIcon, lock: x.lock, pillTxt: x.pillTxt, pillDot: x.pillDot, ver: !!ver, counter: ver ? `Listo · ${i + 1} de ${list.length}` : undefined });
   }
   approveUndo(id) {
     const snap = { aprobar: this.state.aprobar, listo: this.state.listo }, p = this.state.aprobar.find(x => x.id === id);
@@ -994,7 +1025,7 @@ class Component extends DCLogic {
     const aprobarL = vacio ? [] : s.aprobar, procesoL = vacio ? [] : s.proceso, listoL = vacio ? [] : s.listo, ideasL = vacio ? [] : s.ideas;
     let ti = 0;
     const anim = (x) => x.isNew ? 'co-pop 360ms cubic-bezier(.2,.8,.2,1)' : `co-in 220ms cubic-bezier(.2,.8,.2,1) ${Math.min(ti++, 5) * 40}ms both`;
-    const card = (x) => { const [kindIcon, kindLabel, slot] = KIND[x.kind]; return { ...x, ...tone(x.id), kindIcon, kindLabel, slot, anim: anim(x), pw: (x.p || 0) + '%', ratio: x.kind === 'carrusel' ? '4 / 5' : '9 / 16', isVid: !x.real && (x.kind === 'reel' || x.kind === 'video'), isCar: x.kind === 'carrusel', cover: (SLIDES[x.id] || [])[0] || { b: '', t: x.title }, hasLinea: !!x.red, linea: x.red ? D.linea(x) : '', redIcon: x.red && D.RED[x.red] ? D.RED[x.red].icon : 'public', lock: !!x.bloqueada, pillTxt: x.estado === 'publicando' ? 'Publicando…' : x.estado === 'fallida' ? 'No se pudo publicar' : x.estado === 'publicada' ? 'Publicado' : x.estado === 'programada' ? 'Programado' : 'Aprobado', pillDot: x.estado === 'publicando' ? '#5EB8FF' : x.estado === 'fallida' ? '#F5A524' : '#3DD9A8', hasCover: x.kind === 'carrusel' && !!SLIDES[x.id], noCover: !(x.kind === 'carrusel' && !!SLIDES[x.id]) }; };
+    const card = (x) => { const [kindIcon, kindLabel, slot] = KIND[x.kind]; return { ...x, ...tone(x.id), kindIcon, kindLabel, slot, anim: anim(x), pw: (x.p || 0) + '%', ratio: x.kind === 'carrusel' ? '4 / 5' : '9 / 16', isVid: !x.real && (x.kind === 'reel' || x.kind === 'video'), isCar: x.kind === 'carrusel', cover: (!x.real && SLIDES[x.id] || [])[0] || { b: '', t: x.title }, hasLinea: !!x.red, linea: x.red ? D.linea(x) : '', redIcon: x.red && D.RED[x.red] ? D.RED[x.red].icon : 'public', lock: !!x.bloqueada, pillTxt: x.estado === 'publicando' ? 'Publicando…' : x.estado === 'fallida' ? 'No se pudo publicar' : x.estado === 'publicada' ? 'Publicado' : x.estado === 'programada' ? 'Programado' : 'Aprobado', pillDot: x.estado === 'publicando' ? '#5EB8FF' : x.estado === 'fallida' ? '#F5A524' : '#3DD9A8', hasCover: !x.real && x.kind === 'carrusel' && !!SLIDES[x.id], noCover: x.real || !(x.kind === 'carrusel' && !!SLIDES[x.id]) }; };
 
     const navDef = [['edificio', 'apartment', 'Edificio', 'Edificio'], ['bandeja', 'inbox', 'Bandeja', 'Bandeja'], ['porhacer', 'checklist', 'Por hacer', 'Por hacer'], ['calendario', 'calendar_month', 'Calendario', 'Agenda'], ['metricas', 'monitoring', 'Métricas', 'Métricas']];
     const nav = navDef.map(([k, icon, label, short]) => {
@@ -1066,7 +1097,27 @@ class Component extends DCLogic {
       bellTop: m ? '64px' : '80px', bellRight: m ? '12px' : '24px', bellW: m ? 'calc(100% - 24px)' : '380px'
     };
 
-    return { officeStatus: window.__coReal && window.__coMotor ? window.__coMotor.estadoOficina() : '', marca, marcaIni: (String(marca).replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().charAt(0) || 'K').toUpperCase(),
+    // Cliente real: tira de «primeros pasos» con progreso de verdad (redes, ideas, aprobación y señal de la oficina)
+    const realC = !!window.__coReal && !!window.__coMotor;
+    let firstSteps = [], showFirst = false;
+    if (realC) {
+      const M = window.__coMotor, N = window.__coNets || {}, P = M.piezas || [], at = ((M.vivo || {}).resumen || {}).at, ahora = Date.now();
+      const defs = [
+        { k: 'oficina', info: true, icon0: 'power_settings_new', label: 'Oficina encendida', pendLabel: 'Oficina preparándose', done: typeof at === 'number' && isFinite(at) && at > 0 && at <= ahora && ahora - at <= 3 * 3600000, go: () => this.toast('info', '#5EB8FF', 'Tu oficina trabaja mientras la app de Claude esté abierta en tu computador.') },
+        { k: 'redes', icon0: 'share', label: 'Conecta tus redes', done: Object.keys(N).some(r => N[r] && N[r].estado === 'conectada'), go: () => this.go('redes') },
+        { k: 'ideas', icon0: 'lightbulb', label: 'Pide tus primeras ideas', done: P.length > 0, go: () => this.send('Quiero ideas') },
+        { k: 'aprobar', icon0: 'inbox', label: 'Aprueba tu primera pieza', done: P.some(x => x.aprobacion === 'aprobado'), go: () => this.go('bandeja') }
+      ];
+      const next = defs.findIndex(x => !x.done && !x.info); // la señal de la oficina es un indicador, no una acción
+      firstSteps = defs.map((x, i) => ({ label: !x.done && x.pendLabel ? x.pendLabel : x.label, onClick: x.go, aria: (!x.done && x.pendLabel ? x.pendLabel : x.label) + (x.done ? ': listo' : x.info ? ': todavía sin señal' : i === next ? ': siguiente paso' : ': pendiente'),
+        icon: x.done ? 'check_circle' : x.icon0, fill: x.done ? 1 : 0, iconColor: x.done ? '#3DD9A8' : i === next ? '#000000' : '#FFFFFF',
+        bg: i === next ? '#FFFFFF' : x.done || x.info ? 'transparent' : 'rgba(255,255,255,.10)', fg: i === next ? '#000000' : x.done || x.info ? '#8a8a8a' : '#FFFFFF' }));
+      showFirst = !s.firstHidden && next !== -1;
+    }
+    const NIVEL = { preparando: ['Preparándose', '#5EB8FF'], activa: ['Activa', '#3DD9A8'], falta: ['Falta ronda', '#F5A524'], inactiva: ['Inactiva', '#F2545B'], sinsenal: ['Sin señal', '#F5A524'], pausada: ['En pausa', '#8a8a8a'] };
+    const RONDA = realC && window.__coMotor.estadoRonda ? window.__coMotor.estadoRonda() : null, NV = RONDA ? (NIVEL[RONDA.nivel] || ['', '#8a8a8a']) : ['', '#8a8a8a'];
+    return { officeStatus: RONDA ? RONDA.texto : '', officeLevel: NV[0], officeDot: NV[1], firstSteps, showFirst,
+      hideFirst: () => { try { localStorage.setItem('co-primeros-v1', '1'); } catch (e) {} this.setState({ firstHidden: true }); }, marca, marcaIni: (String(marca).replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().charAt(0) || 'K').toUpperCase(),
       accent, m, d, L, bgFx, mHead: m && !(s.full && s.screen === 'estudio'), showDock: !(m && s.full && s.screen === 'estudio'), title: SCREENS[s.screen],
       skipToMain: () => { const el = document.getElementById('co-main'); if (el) el.focus(); },
       isAyuda: s.screen === 'ayuda', faqs,
@@ -1104,10 +1155,13 @@ class Component extends DCLogic {
       ask: s.ask.map(x => ({ ...x, ...bubble(x) })), askRef: this.askRef, askDraft: s.askDraft,
       onAskDraft: (e) => this.setState({ askDraft: e.target.value }), onAskKey: (e) => { if (e.key === 'Enter') this.sendAsk(); }, sendAsk: () => this.sendAsk(),
       askChips: ['¿Mi mejor video?', '¿Cuántos seguidores gané?'].map(t => ({ text: t, onClick: () => this.sendAsk(t) })),
-      chat, chatOpen: s.chatOpen, chatRef: this.chatRef, closeChat: () => this.setState({ chatOpen: false }), openChat: () => this.setState({ chatOpen: true, masOpen: false, bellOpen: false }),
+      chat, chatOpen: s.chatOpen, chatRef: this.chatRef, closeChat: () => this.setState({ chatOpen: false }), openChat: () => { if (this.state.guide) return; this.setState({ chatOpen: true, masOpen: false, bellOpen: false }); },
       showChips: !!SCREEN_CHIPS(s.screen, chips, this) && !s.chatOpen, chips: SCREEN_CHIPS(s.screen, chips, this) || [], focusChat,
       skyModes: [['manana', 'wb_twilight', 'Mañana'], ['tarde', 'wb_sunny', 'Tarde'], ['noche', 'dark_mode', 'Noche']].map(([k, icon, label]) => ({ icon, label, on: skyNow === k, bg: skyNow === k ? '#FFFFFF' : 'transparent', fg: skyNow === k ? '#000000' : '#FFFFFF', onClick: () => this.setState({ sky: k }) })),
-      brandColor: brand, showGuide: !!s.guide && d, ...(() => { const G = [['apartment', 'Este es tu edificio: tu equipo trabajando'], ['forum', 'Aquí le pides todo a tu Director'], ['inbox', 'Aquí apruebas lo que está listo']]; const st = Math.max(1, Math.min(3, s.guide || 1)); const RING = '0 0 0 2px #000, 0 0 0 4px #00bfff, 0 0 32px 6px rgba(0,191,255,.4)'; return { guideIcon: G[st - 1][0], guideText: G[st - 1][1], guideStep: `Paso ${st} de 3`, guideNext: st === 3 ? 'Listo' : 'Siguiente', onGuideNext: () => st === 3 ? this.endGuide() : this.setState({ guide: st + 1 }), onGuideSkip: () => this.endGuide(), ringScene: s.guide === 1 ? RING : 'inset 0 0 0 1px rgba(255,255,255,.2), rgba(255,255,255,.12) 0 0 20px 0 inset', ringBar: s.guide === 2 ? '2px solid #00bfff' : '2px solid transparent' }; })(),
+      brandColor: brand, showGuide: !!s.guide && d, ...(() => { const G = realC
+        ? [['apartment', 'Este es tu edificio: cada piso es una parte de tu equipo. Hoy esperan tu primer encargo'], ['forum', 'Aquí le pides todo a tu Director. Prueba con «Quiero ideas»'], ['inbox', 'Aquí apruebas lo que está listo'], ['checklist', 'Empieza por aquí: conecta tus redes y pide tus primeras ideas']].slice(0, showFirst ? 4 : 3)
+        : [['apartment', 'Este es tu edificio: tu equipo trabajando'], ['forum', 'Aquí le pides todo a tu Director'], ['inbox', 'Aquí apruebas lo que está listo']];
+      const T = G.length, st = Math.max(1, Math.min(T, s.guide || 1)); const RING = '0 0 0 2px #000, 0 0 0 4px #00bfff, 0 0 32px 6px rgba(0,191,255,.4)'; return { guideIcon: G[st - 1][0], guideText: G[st - 1][1], guideStep: `Paso ${st} de ${T}`, guideNext: st === T ? 'Listo' : 'Siguiente', onGuideNext: () => st === T ? this.endGuide() : this.setState({ guide: st + 1 }), onGuideSkip: () => this.endGuide(), ringFirst: s.guide === 4 && realC ? RING : 'none', ringScene: s.guide === 1 ? RING : 'inset 0 0 0 1px rgba(255,255,255,.2), rgba(255,255,255,.12) 0 0 20px 0 inset', ringBar: s.guide === 2 ? '2px solid #00bfff' : '2px solid transparent' }; })(),
       inputRef: this.inputRef, draft: s.draft, onDraft: (e) => this.setState({ draft: e.target.value }),
       onKey: (e) => { if (e.key === 'Enter') this.send(); }, sendOp: s.draft.trim() || s.listening ? 1 : .5, sendDis: s.draft.trim() || s.listening ? 'false' : 'true', sendBtn: () => { if (!this.state.draft.trim() && !this.state.listening) { this.inputRef.current && this.inputRef.current.focus(); return; } this.send(); },
       attach: () => { const el = this.fileRef.current; if (el) { el.value = ''; el.click(); } }, fileRef: this.fileRef,
@@ -1115,7 +1169,7 @@ class Component extends DCLogic {
       camNav: { up: () => this.h3d && this.h3d.nav('up'), down: () => this.h3d && this.h3d.nav('down'), left: () => this.h3d && this.h3d.nav('left'), right: () => this.h3d && this.h3d.nav('right'), zin: () => this.h3d && this.h3d.nav('in'), zout: () => this.h3d && this.h3d.nav('out') },
       micDisp: window.__coReal ? 'none' : 'flex', mic: () => this.state.listening ? this.stopRec() : this.startRec(), cancelRec: () => this.stopRec(true),
       hasRef: s.refId != null && !!s.ideas.find(x => x.id === s.refId), refV: (() => { const x = s.ideas.find(y => y.id === s.refId); if (!x) return {}; const tn = tone(x.id + 3), t = s.refT || 0, playing = !!s.refPlay, D = s.refDur || 15, mm = (v) => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
-        return { ...tn, poster: window.__coReal ? (x.preview || '') : `posters/demo-${[1, 6, 11, 16, 21, 26][x.id % 6]}.jpg`, title: x.title, acct: x.acct, shares: x.shares, caption: (x.guion[0] || '').replace(/^Gancho: /, '').replace(/[«»]/g, ''), guion: x.guion.map((g, i) => ({ n: i + 1, text: g })), scenes: (FULL_SCRIPT[x.id] || x.guion.map((g, i) => [`Paso ${i + 1}`, '', g])).map(([t, see, say]) => ({ t, see, say })), dur: ((FULL_SCRIPT[x.id] || []).slice(-1)[0] || [''])[0].split('–').pop() || '', canRecord: x.col !== 'listo',
+        return { ...tn, poster: window.__coReal ? (x.preview || '') : `posters/demo-${[1, 6, 11, 16, 21, 26][x.id % 6]}.jpg`, title: x.title, acct: x.acct, shares: x.shares, caption: (x.guion[0] || '').replace(/^Gancho: /, '').replace(/[«»]/g, ''), guion: x.guion.map((g, i) => ({ n: i + 1, text: g })), scenes: ((!x.real && FULL_SCRIPT[x.id]) || x.guion.map((g, i) => [`Paso ${i + 1}`, '', g])).map(([t, see, say]) => ({ t, see, say })), dur: ((FULL_SCRIPT[x.id] || []).slice(-1)[0] || [''])[0].split('–').pop() || '', canRecord: x.col !== 'listo',
           panelRef: this.refPanel, dir: d ? 'row' : 'column', h: d ? 'min(600px, calc(100vh - 160px))' : 'min(460px, 60vh)', infoW: d ? '400px' : '100%',
           cur: mm(t), total: mm(D), pct: Math.min(100, t / D * 100).toFixed(1) + '%', playIcon: playing ? 'pause' : (t >= D - .05 ? 'replay' : 'play_arrow'), videoRef: (el) => { this.refVideo.current = el; if (el) { const poster = window.__coReal ? (x.preview || '') : `posters/demo-${[1, 6, 11, 16, 21, 26][x.id % 6]}.jpg`; if (poster) { if (el.getAttribute('poster') !== poster) el.setAttribute('poster', poster); } else el.removeAttribute('poster'); } }, onVTime: (e) => this.setState({ refT: e.target.currentTime }), onVMeta: (e) => { this.setState({ refDur: e.target.duration }); this.syncRef(); }, onVEnd: () => this.setState({ refPlay: false }), playLabel: playing ? 'Pausar' : 'Reproducir', playOp: playing ? 0 : 1,
           toggle: (e) => { e.stopPropagation(); const el = this.refVideo.current; if (t >= D - .05) { if (el) el.currentTime = 0; this.setState({ refT: 0, refPlay: true }); } else this.setState({ refPlay: !playing }); },

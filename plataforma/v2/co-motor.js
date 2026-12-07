@@ -102,6 +102,18 @@
       (md ? '\n\nMD de la marca:\n' + md : '');
     return cuerpo ? REGLA_DATOS + '\n<datos_marca>\n' + limpia(cuerpo) + '\n</datos_marca>' : '';
   }
+  // Qué redes están conectadas y leídas de verdad. Sin esto, el Director y los agentes «analizan» una red que no ven.
+  function ctxRedes() {
+    var R = (M.c && M.c.redes) || {}, met = M.metricas || {}, N = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook' };
+    var filas = Object.keys(N).map(function (k) {
+      var r = R[k] || {}, ok = r.estado === 'conectada', m = met[k] || {}, leida = typeof m.al === 'number' && isFinite(m.al) && m.al > 0;
+      return '- ' + N[k] + ': ' + (ok ? 'conectada' + (r.cuenta ? ' (' + esc(r.cuenta) + ')' : '') + (leida ? ', con números leídos' : ', todavía SIN lectura de números') : 'NO conectada');
+    });
+    return '\n\n<estado_redes>\n' + filas.join('\n') + '\n</estado_redes>\n' +
+      'REGLA DE VERDAD: solo hables de resultados, métricas, patrones o «lo que funcionó» de una red que esté conectada Y con números leídos. ' +
+      'Si te piden analizar o revisar una red que no está conectada o aún no se lee, NO digas que la revisaste ni que «vas a revisarla»: dilo en una frase simple (todavía no está conectada, o aún no se leen sus números), ' +
+      'cómo arreglarlo (en «Mis redes», tocar «Conectar» e iniciar sesión en el navegador de Claude) y qué sí puedes hacer ahora con su marca. Nunca inventes cifras ni resultados.';
+  }
   // Lo que ya hay en la Bandeja y en el calendario: el PM y el Gerente de redes lo necesitan para no decir «no hay nada»
   var VEN_TRABAJO = { pm: 1, redes: 1, gerente: 1 };
   function ctxTrabajo() {
@@ -111,8 +123,9 @@
   }
   function prompt(a, txt) {
     var c = M.c || {};
-    return (a.sys || ('Eres ' + a.n + ' del equipo de contenido.')) + '\nTrabajas solo para la marca ' + esc(c.nombre) + '. Respeta su cerebro de marca.\n\n' + ctxMarca(c) + (VEN_TRABAJO[a.id] ? ctxTrabajo() : '') +
+    return (a.sys || ('Eres ' + a.n + ' del equipo de contenido.')) + '\nTrabajas solo para la marca ' + esc(c.nombre) + '. Respeta su cerebro de marca.\n\n' + ctxMarca(c) + ctxRedes() + (VEN_TRABAJO[a.id] ? ctxTrabajo() : '') +
       '\n\n<pedido>\n' + limpia(txt) + '\n</pedido>\n\nResponde en español, corto y claro, sin asteriscos ni markdown, máximo 180 palabras.' +
+      ' Hazlo fácil de leer: frases cortas, un párrafo es una sola idea (máximo 2 frases), una línea en blanco entre bloques y, si enumeras, una línea por punto que empiece con «• ». Nada de bloques largos de texto.' +
       ' Empieza directo con el trabajo. Si te falta un dato, dilo al final en una línea que empiece con «Falta:», nunca al principio.' +
       ' Si entregas varias piezas, empieza cada una con «Idea 1:», «Idea 2:»… en su propia línea.' +
       ' No digas que programaste, publicaste o enviaste algo: desde aquí solo se prepara el trabajo.' +
@@ -128,8 +141,8 @@
   async function plan(q) {
     var A = agentes().filter(function (x) { return x.id !== 'director'; });
     var cat = A.map(function (x) { return '- ' + x.id + ': ' + x.n + ' · ' + (x.hace || ''); }).join('\n');
-    var pr = 'Eres el Director del equipo de contenido de ' + esc((M.c || {}).nombre) + '. El cliente solo habla contigo; tú decides qué agentes trabajan y en qué orden.\n\nAgentes:\n' + cat +
-      '\n\nRecetas:\n' + RECETAS + '\n\nReglas: usa una receta si encaja; si no, la cadena más corta (máx. 5). Si es un saludo o una duda simple, plan vacío y contesta tú en "respuesta". Cada instrucción es una frase concreta. Solo puedes elegir agentes de la lista; nunca publicas ni borras nada desde aquí. ' + REGLA_DATOS + '\n\n<pedido>\n' + limpia(q) + '\n</pedido>' +
+    var pr = 'Eres el Director del equipo de contenido de ' + esc((M.c || {}).nombre) + '. El cliente solo habla contigo; tú decides qué agentes trabajan y en qué orden.\n\nAgentes:\n' + cat + ctxRedes() +
+      '\n\nRecetas:\n' + RECETAS + '\n\nReglas: usa una receta si encaja; si no, la cadena más corta (máx. 5). Si es un saludo o una duda simple, plan vacío y contesta tú en "respuesta". Cada instrucción es una frase concreta. Solo puedes elegir agentes de la lista; nunca publicas ni borras nada desde aquí. En «aviso» nunca prometas revisar o analizar una red que no esté conectada y leída: si el cliente pide eso, deja el plan vacío y contesta tú en «respuesta» (corto, con líneas en blanco entre ideas): todavía no está conectada, cómo conectarla (Mis redes → Conectar) y qué sí puedes hacer ahora con su marca. ' + REGLA_DATOS + '\n\n<pedido>\n' + limpia(q) + '\n</pedido>' +
       '\n\nResponde SOLO JSON: {"plan":[{"agente":"id","instruccion":"..."}],"aviso":"frase corta y cercana con un emoji","respuesta":"solo si el plan está vacío"}';
     var nombrado = agenteNombrado(q, A), r = null;
     try {
@@ -375,7 +388,7 @@
   function lineas(t) { return String(t || '').split(/\n/).map(function (x) { return x.replace(/^[\s\d.)\-•*#]+/, '').replace(/^idea\s*\d+\s*[.):\-–]\s*/i, '').trim(); }).filter(Boolean); }
   function pintarPiezas(comp) {
     var P = M.piezas || []; if (!comp.setState) return;
-    var card = function (x) { return { id: x.n, pid: x.pid, title: x.titulo || 'Pieza nueva', kind: KINDP[x.formato] || 'reel', len: x.formato === 'reel' ? 'Guion' : '', texto: x.texto || '', nota: x.nota || '', real: true }; };
+    var card = function (x) { return { id: x.n, pid: x.pid, title: x.titulo || 'Pieza nueva', kind: KINDP[x.formato] || 'reel', len: x.formato === 'reel' ? 'Guion' : '', texto: x.texto || '', nota: x.nota || '', preview: /^\/_blob\/[A-Za-z0-9_-]+$/.test(x.preview || '') ? x.preview : '', real: true }; };
     comp.setState({
       aprobar: P.filter(function (x) { return x.aprobacion === 'pendiente'; }).map(card),
       proceso: P.filter(function (x) { return x.aprobacion === 'cambios'; }).map(function (x) { var c = card(x); c.status = 'Haciendo tus cambios'; c.p = 15; c.note = x.nota || ''; return c; }),
@@ -384,17 +397,32 @@
         var c = card(x); return Object.assign(c, { col: x.grabado ? 'listo' : 'ideas', shares: '', acct: '', guion: lineas(x.texto), notes: Array.isArray(x.notas) ? x.notas : [] }); })
     });
   }
-  M.estadoOficina = function () {
-    var r = (M.vivo || {}).resumen || {}, at = r.at, now = Date.now();
-    if (typeof at !== 'number' || !isFinite(at) || at <= 0 || at > now) return 'Todavía no llega una señal de tu oficina. Revisa que la app de Claude esté abierta en tu computador.';
+  // Estado de la ronda (la revisión automática de la oficina): nivel + texto.
+  // preparando y activa son normales; falta y inactiva piden mirar que la app de Claude esté abierta.
+  M.estadoRonda = function () {
+    var r = (M.vivo || {}).resumen || {}, at = r.at, now = Date.now(), ron = (M.c && M.c.ronda) || {};
+    var cada = Number(ron.intervalo_min); if (!isFinite(cada) || cada < 1) cada = 30;
+    var d = new Date(now), hoyDia = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    var total = Math.max(0, Math.floor(Number(r.rondas_total) || 0)), hoy = r.rondas_dia === hoyDia ? Math.max(0, Math.floor(Number(r.rondas_hoy) || 0)) : 0;
+    var nums = [hoy ? hoy + (hoy === 1 ? ' ronda hoy' : ' rondas hoy') : '', total > hoy ? total + ' en total' : ''].filter(Boolean).join(' · ');
+    var hace = function (ms) { var m = Math.floor(ms / 60000), h = Math.floor(m / 60); return m < 2 ? 'hace un momento' : m < 60 ? 'hace ' + m + ' minutos' : 'hace ' + h + (h === 1 ? ' hora' : ' horas'); };
+    if (ron.activa === false) return { nivel: 'pausada', texto: 'Tu ronda está en pausa: tu oficina solo trabaja cuando corres /creator-os:ronda. Para reactivarla, corre /creator-os:frecuencia.' };
+    if (typeof at !== 'number' || !isFinite(at) || at <= 0 || at > now) {
+      // Cliente recién instalado: la primera ronda aún no corrió, así que no hay señal. No es un error.
+      var nacio = Date.parse((M.c && (M.c.creado || (M.c.instalacion && M.c.instalacion.at))) || '');
+      if (isFinite(nacio) && nacio <= now && now - nacio < 3 * 3600000) return { nivel: 'preparando', texto: 'Tu oficina se está preparando: la primera ronda llega en unos minutos (revisa cada ' + cada + ' minutos). Deja la app de Claude abierta en tu computador.' };
+      return { nivel: 'sinsenal', texto: 'Todavía no llega una señal de tu oficina. Revisa que la app de Claude esté abierta en tu computador.' };
+    }
     var age = now - at;
-    if (age <= 3 * 3600000) return 'Tu oficina está encendida';
+    if (age <= (cada + Math.max(Math.ceil(cada / 2), 10)) * 60000) return { nivel: 'activa', texto: 'Tu oficina está encendida · Última ronda ' + hace(age) + ' · Revisa cada ' + cada + ' min' + (nums ? ' · ' + nums : '') };
+    if (age <= 3 * 3600000) return { nivel: 'falta', texto: 'Falta una ronda: la última fue ' + hace(age) + (nums ? ' (' + nums + ')' : '') + ' y debería revisar cada ' + cada + ' minutos. Revisa que la app de Claude esté abierta en tu computador.' };
     var time = Math.floor(age / 3600000) + ' h';
     var reason = r.motivo === 'limite_uso'
       ? 'La oficina informó que llegó al límite de uso de Claude. Vuelve sola cuando se renueve; deja la app de Claude abierta en tu computador.'
       : 'Revisa que la app de Claude esté abierta en tu computador; si usaste mucho Claude hoy, puede que llegaste al límite de uso y vuelve sola cuando se renueve.';
-    return 'Tu oficina no da señal desde hace ' + time + '. ' + reason;
+    return { nivel: 'inactiva', texto: 'Tu oficina no da señal desde hace ' + time + (nums ? ' (' + nums + ')' : '') + '. ' + reason };
   };
+  M.estadoOficina = function () { return M.estadoRonda().texto; };
   M.estadoMetricas = function (red) {
     var r = (M.metricas || {})[red] || {}, at = r.al;
     var leido = typeof at === 'number' && isFinite(at) && at > 0 && at <= Date.now();
