@@ -5,13 +5,15 @@
 #
 # Opciones (desde una terminal: bash "Instalar Creator OS.command" --revisar):
 #   --revisar         solo revisa: no instala, no descarga, no pregunta y no escribe creator-os.env.
+#   --transcripcion=whisper|assemblyai   la elección que el cliente ya hizo en el chat: no se pregunta en la
+#                     terminal; con assemblyai solo se abre la página y la ventana para pegar la clave.
 #   --sin-preguntar   no hace preguntas: instala lo que falte sin pedir confirmación; transcripción en el
 #                     computador (o como ya estaba en creator-os.env).
 # En Mac, Homebrew y algunos programas piden la contraseña del Mac en esta ventana: la escribe la persona.
 # En Linux no se instala nada solo: el instalador dice el comando (apt) para cada cosa que falte.
 set -u
-REVISAR=0; SIN_PREGUNTAR=0
-for a in "$@"; do case "$a" in --revisar) REVISAR=1;; --sin-preguntar) SIN_PREGUNTAR=1;; esac; done
+REVISAR=0; SIN_PREGUNTAR=0; TRANS=""
+for a in "$@"; do case "$a" in --revisar) REVISAR=1;; --sin-preguntar) SIN_PREGUNTAR=1;; --transcripcion=whisper|--transcripcion=assemblyai) TRANS="${a#*=}";; esac; done
 PREGUNTAR=1; [ "$REVISAR" = 1 ] || [ "$SIN_PREGUNTAR" = 1 ] && PREGUNTAR=0
 MOTOR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$MOTOR" || exit 1
@@ -128,18 +130,26 @@ fi
 
 paso "5/6 Cómo transcribir tus videos"
 ACTUAL=""; [ -f creator-os.env ] && ACTUAL="$(grep -E '^TRANSCRIBER=' creator-os.env | head -1 | cut -d= -f2-)"
-if [ "$PREGUNTAR" = 0 ]; then
-  if [ -n "$ACTUAL" ]; then ok "Transcripción: $ACTUAL (ya estaba en creator-os.env)"
-  elif [ "$REVISAR" = 1 ]; then echo "   Sin elegir todavía (sin --revisar se pregunta)."
-  else printf 'TRANSCRIBER=whisper\nWHISPER_MODEL=small\n' > creator-os.env; ok "Transcripción en tu computador (Whisper small)"; fi
+whisper_env(){ printf 'TRANSCRIBER=whisper
+WHISPER_MODEL=small
+' > creator-os.env; ok "$1"; }
+if [ "$REVISAR" = 1 ]; then
+  if [ -n "$ACTUAL" ]; then ok "Transcripción: $ACTUAL (ya estaba en creator-os.env)"; else echo "   Sin elegir todavía (sin --revisar se elige)."; fi
 else
-  echo "   1) En tu computador (gratis, más lento)"; echo "   2) AssemblyAI (de pago, mucho más rápido; envía solo el AUDIO)"
-  read -r -p "   Elige 1 o 2 [1] " op
-  if [ "${op:-1}" = "2" ]; then
+  # TRANS es lo que el cliente ya eligió en el chat (--transcripcion=…): así no se le pregunta en la terminal.
+  if [ -z "$TRANS" ] && [ "$PREGUNTAR" = 1 ]; then
+    echo "   1) En tu computador (gratis, más lento)"; echo "   2) AssemblyAI (de pago, mucho más rápido; envía solo el AUDIO)"
+    read -r -p "   Elige 1 o 2 [1] " op
+    if [ "${op:-1}" = "2" ]; then TRANS=assemblyai; else TRANS=whisper; fi
+  fi
+  if [ -z "$TRANS" ] && [ -n "$ACTUAL" ]; then ok "Transcripción: $ACTUAL (ya estaba en creator-os.env)"
+  elif [ "$TRANS" = "assemblyai" ]; then
     if pedir_clave_assemblyai; then
-      printf 'TRANSCRIBER=assemblyai\nASSEMBLYAI_API_KEY=%s\n' "$CLAVE" > creator-os.env; chmod 600 creator-os.env; ok "Transcripción con AssemblyAI (la clave queda solo en este computador, en creator-os.env)"
-    else printf 'TRANSCRIBER=whisper\nWHISPER_MODEL=small\n' > creator-os.env; ok "Sin clave de AssemblyAI: transcripción en tu computador (Whisper small). Puedes volver a correr el instalador para cambiarlo."; fi
-  else printf 'TRANSCRIBER=whisper\nWHISPER_MODEL=small\n' > creator-os.env; ok "Transcripción en tu computador (Whisper small)"; fi
+      printf 'TRANSCRIBER=assemblyai
+ASSEMBLYAI_API_KEY=%s
+' "$CLAVE" > creator-os.env; chmod 600 creator-os.env; ok "Transcripción con AssemblyAI (la clave queda solo en este computador, en creator-os.env)"
+    else whisper_env "Sin clave de AssemblyAI: transcripción en tu computador (Whisper small). Puedes volver a correr el instalador para cambiarlo."; fi
+  else whisper_env "Transcripción en tu computador (Whisper small)"; fi
 fi
 
 # Con Whisper en el computador, el modelo (unos 500 MB) se baja una vez aquí y no en el primer video.

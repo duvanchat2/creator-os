@@ -20,25 +20,27 @@ Habla con el cliente en español, corto y sin tecnicismos. Antes de instalar cua
 No pidas ni muestres claves en el chat. Mide el tiempo de cada paso.
 
 1. **Programas base.** Comprueba `git`, Python 3.10+ y `ffmpeg`.
-   - Windows: lo que falte, instálalo con `winget` (`Git.Git`, `Python.Python.3.12`, `Gyan.FFmpeg`) y abre una terminal nueva.
+   - Windows: lo que falte, instálalo con `winget` (`Git.Git`, `Python.Python.3.12`, `Gyan.FFmpeg`) y abre tú una terminal nueva (no el cliente) para que Windows encuentre lo instalado.
    - Mac: con `brew` (`git python ffmpeg`); si no hay brew, pide permiso para instalarlo.
 2. **Descargar.** `git clone https://github.com/duvanchat2/creator-os` en `Documentos/CreatorOS` (si ya existe, `git pull`).
-3. **Motor.** Ejecuta el instalador:
-   - Windows: `powershell -ExecutionPolicy Bypass -File instalador/instalar.ps1`
-   - Mac: `bash "instalador/Instalar Creator OS.command"`
+3. **Motor.** Antes de lanzarlo, pregunta al cliente **en el chat, una sola vez**, cómo quiere transcribir sus videos (una
+   pregunta con dos opciones simples: «En mi computador (gratis; baja un archivo de unos 500 MB una sola vez)» o «AssemblyAI
+   (de pago, más rápido)»). Con su respuesta, ejecuta el instalador **con esa elección y sin preguntas en la terminal**:
+   - Windows: `powershell -ExecutionPolicy Bypass -File instalador/instalar.ps1 -SinPreguntar -Transcripcion whisper` (o `assemblyai`)
+   - Mac: `bash "instalador/Instalar Creator OS.command" --sin-preguntar --transcripcion=whisper` (o `assemblyai`)
 
-   El instalador revisa Git, Python y ffmpeg y **instala solo lo que falte** (winget en Windows; Homebrew en Mac), crea el
-   entorno, instala Whisper y descarga su modelo (unos 500 MB, una sola vez). Con el «sí» del cliente del paso 1 puedes añadir
-   `-SinPreguntar` (Windows) o `--sin-preguntar` (Mac) para que no vuelva a preguntar. Windows o el Mac pueden pedir un permiso
-   de administrador o la contraseña del Mac: lo aprueba el cliente, tú no.
-
-   Cuando pregunte cómo transcribir, explica las dos opciones y usa la elección del cliente
-   (1 = gratis en su PC; 2 = AssemblyAI). Con la 2, el instalador **le explica en 3 pasos cómo crear su cuenta y su clave**,
-   le abre la página de AssemblyAI (assemblyai.com) y una **ventana con el botón «Pegar clave»** (en Mac, una ventana para
-   pegarla con Cmd+V); comprueba la clave y la guarda solo en su PC. **La clave nunca se pide ni se muestra en el chat.**
-   Antes de lanzar el instalador avísale: «Se va a abrir una ventana y una página de AssemblyAI; ahí pegas tu clave.
-   Si prefieres no usarla, toca “Usar mi computador (gratis)”». Si el instalador queda esperando en una pestaña de
-   terminal, dile al cliente dónde mirar; no lo dejes parado sin avisar. AssemblyAI cobra por uso: no prometas que es gratis.
+   La primera vez tarda de 10 a 15 minutos (librerías y modelo): córrelo en segundo plano y dile al cliente en una línea
+   que estás instalando y que le avisas al terminar.
+   **Nunca le pidas al cliente que escriba en una terminal ni que abra una pestaña de terminal**, y no le vuelvas a preguntar
+   lo que ya contestó. `-SinPreguntar` es posible porque el cliente ya dio su «sí» en el paso 1: el instalador revisa Git,
+   Python y ffmpeg, **instala solo lo que falte** (winget en Windows; Homebrew en Mac), crea el entorno, instala Whisper y
+   descarga su modelo. Windows o el Mac pueden pedir un permiso de administrador o la contraseña del Mac: lo aprueba el
+   cliente, tú no.
+   Con **AssemblyAI**, el instalador abre la página de AssemblyAI (assemblyai.com) y una **ventana con el botón «Pegar clave»**
+   (en Mac, una ventana para pegarla con Cmd+V); comprueba la clave y la guarda solo en su PC. Avísale antes en una línea:
+   «Se va a abrir una página de AssemblyAI y una ventana: crea tu cuenta, copia tu clave en “API Keys” y pégala en la ventana
+   (no en el chat). Si prefieres no usarla, toca “Usar mi computador (gratis)”». Espera a que termine. **La clave nunca se
+   pide ni se muestra en el chat.** AssemblyAI cobra por uso: no prometas que es gratis.
 4. **Plugin.** `claude plugin marketplace add <ruta de Documentos/CreatorOS>` y `claude plugin install creator-os@kennyco`.
    Comprueba con `claude plugin details creator-os` que aparecen `instalar`, `ronda` y `actualizar`.
 5. **Carpeta del cliente.** Crea `Documentos/CreatorOS/clientes/<marca>/` con su `MD.md`
