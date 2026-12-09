@@ -49,6 +49,7 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
               <span style="width:56px; height:56px; flex:none; border-radius:16px; background:{{ c.brandBg }}; color:{{ c.iconFg }}; display:flex; align-items:center; justify-content:center; box-shadow:{{ c.brandShadow }}"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" style="display:block"><path d="{{ c.logo }}" fill="#FFFFFF"></path></svg></span>
               <span style="flex:1 0 auto; font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:24px; line-height:1.1; white-space:nowrap">{{ c.name }}</span>
               <span style="order:2; flex:1 0 100%; margin-top:-6px; font-family:'Inter',system-ui,sans-serif; font-size:14px; font-weight:500; line-height:1.35; color:#a6a6a6; text-wrap:pretty">{{ c.role }}</span>
+              <sc-if value="{{ c.showCmd }}"><button onClick="{{ c.onCopy }}" data-copiar="{{ c.key }}" aria-label="Copiar el comando /creator-os:conectar" style="order:2; flex:none; display:flex; align-items:center; gap:6px; height:36px; padding:0 12px; border:0; border-radius:999px; background:rgba(255,255,255,.10); color:#FFFFFF; font-size:13px; font-weight:600; cursor:pointer"><span style="font-family:'Material Symbols Rounded'; font-size:18px; width:18px; height:18px; overflow:hidden; line-height:1">content_copy</span>{{ c.copyTxt }}</button></sc-if>
               <div style="order:3; flex:1 0 100%; display:flex"><span style="flex:none; display:flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.10); color:#FFFFFF; font-size:12px; font-weight:600; white-space:nowrap"><span style="width:6px; height:6px; flex:none; border-radius:50%; background:{{ c.pillFg }}"></span>{{ c.pill }}</span></div>
             </div>
             <div style="display:flex; align-items:center; gap:12px; min-height:48px">
@@ -205,6 +206,7 @@ class Component extends DCLogic {
     this.onNets = () => { if (window.__coMotor && window.__coMotor.ok) this.setState(st => ({ nets: fromGlobal(window.__coNets, st.nets), flow: st.flow && window.__coNets[st.flow.k] && window.__coNets[st.flow.k].estado === 'conectada' ? null : st.flow })); }; window.addEventListener('co-nets', this.onNets);
     this.onR = () => this.setState({ w: window.innerWidth }); window.addEventListener('resize', this.onR); this.onFlowEsc = (e) => { if (e.key === 'Escape' && this.state.flow && !e.defaultPrevented) { e.preventDefault(); this.closeFlow(); } }; window.addEventListener('keydown', this.onFlowEsc); this.onEsc = (e) => { if (e.key === 'Escape' && this.state.conf) this.cancelOff(this.state.conf); }; window.addEventListener('keydown', this.onEsc); if (this.props.frame === 'flujo') this.iv = setInterval(() => this.setState(s => ({ confN: s.confN + 1 })), 2600); }
   componentWillUnmount() { window.removeEventListener('co-nets', this.onNets); window.removeEventListener('resize', this.onR); window.removeEventListener('keydown', this.onEsc); window.removeEventListener('keydown', this.onFlowEsc); this.timers.forEach(clearTimeout); clearInterval(this.iv); }
+  copiarCmd(k) { const done = () => { this.setState({ copiado: k }); this.later(() => this.setState(s => s.copiado === k ? { copiado: null } : null), 2000); }; try { navigator.clipboard.writeText('/creator-os:conectar').then(done, done); } catch (e) { done(); } }
   connect(k) { const MM = window.__coMotor; if (MM && MM.ok) { MM.conectar(k).catch(() => {}); return; } this.setState(s => ({ flow: { k, step: 1 }, nets: { ...s.nets, [k]: { ...s.nets[k], st: 'conn', handle: null } } })); this.later(() => this.setState(s => s.flow && s.flow.k === k && s.flow.step === 1 ? { flow: { k, step: 2 } } : null), 1500); }
   focusSel(sel, ms) { this.later(() => { const el = document.querySelector(sel); if (el && !el.disabled) el.focus(); }, ms || 60); }
   reconnect(k) {
@@ -239,9 +241,12 @@ class Component extends DCLogic {
     const rec = !this.est && !!(this.state.rec || {})[k], conf = !this.est && this.state.conf === k;
     // La ronda conectó la cuenta que estaba abierta en el navegador: el cliente confirma que es la suya
     const acc = !this.est && ok && st.confirmada === false && !conf;
+    // Cliente real: la red la abre la ronda; se dice cuánto puede tardar y cómo no esperar
+    const navConn = !this.est && conn && !!window.__coReal && DT.fuenteDe(k) !== 'api';
+    const cada = (() => { const n = Number((((window.__coMotor || {}).c || {}).ronda || {}).intervalo_min); return isFinite(n) && n >= 1 ? n : 30; })();
     return {
       ...N, key: k,
-      role: ok ? (k === 'youtube' ? 'Publicamos tus Shorts y medimos' : 'Publicamos y medimos') : warn ? 'En pausa hasta que vuelvas a entrar' : conn ? (DT.fuenteDe(k) === 'api' ? '' : 'Abriendo ' + N.name + ' en tu navegador') : err ? 'No pudimos conectarla. Intenta otra vez' : 'Conéctala y empezamos a publicar', // PROPUESTA solo «No pudimos conectarla. Intenta otra vez»; «Abriendo <Red> en tu navegador» está confirmado
+      role: ok ? (k === 'youtube' ? 'Publicamos tus Shorts y medimos' : 'Publicamos y medimos') : warn ? 'En pausa hasta que vuelvas a entrar' : conn ? (DT.fuenteDe(k) === 'api' ? '' : navConn ? 'Tu oficina abre ' + N.name + ' en la próxima ronda (máximo ' + cada + ' min). Para no esperar, escribe /creator-os:conectar en Claude Code' : 'Abriendo ' + N.name + ' en tu navegador') : err ? 'No pudimos conectarla. Intenta otra vez' : 'Conéctala y empezamos a publicar', // PROPUESTA solo «No pudimos conectarla. Intenta otra vez»; «Abriendo <Red> en tu navegador» está confirmado
      
       busy: rec, btnOp: rec ? 0.7 : 1, btnCursor: rec ? 'default' : 'pointer', btnAnim: rec ? 'rd-spin 1s linear infinite' : 'none',
       confirm: ok && conf, brandShadow: N.shadow || 'none',
@@ -258,6 +263,7 @@ class Component extends DCLogic {
       askAcc: acc, accQ: '¿' + (st.handle || 'Esta cuenta') + ' es tu cuenta de ' + N.name + '? La encontramos abierta en tu navegador.', onAccYes: () => this.confirmar(k), onAccNo: () => this.doOff(k), upd: st.metricasAt && DT ? 'Actualizado ' + DT.hace(st.metricasAt) : (st.upd || ''),
       btn: rec ? 'Reconectando…' : warn ? 'Volver a entrar' : conn ? 'Cancelar' : err ? 'Reintentar' : 'Conectar', btnIcon: rec ? 'progress_activity' : warn ? 'login' : conn ? 'close' : err ? 'replay' : 'link', btnBg: conn || err ? 'rgba(255,255,255,.10)' : warn ? '#FFFFFF' : (Object.values(this.state.nets || {}).some(n => n && n.st === 'warn') ? 'rgba(255,255,255,.10)' : accent), btnFg: conn || err ? '#FFFFFF' : warn || !Object.values(this.state.nets || {}).some(n => n && n.st === 'warn') ? '#000000' : '#FFFFFF', btnBorder: '0',
       onMain: () => warn ? this.reconnect(k) : conn ? this.cancelConnect(k) : this.connect(k), onOff: () => this.askOff(k), onOffGo: () => this.doOff(k), onCancel: () => this.cancelOff(k),
+      showCmd: navConn, copyTxt: this.state.copiado === k ? 'Copiado' : 'Copiar comando', onCopy: () => this.copiarCmd(k),
       confetti: null
     };
   }

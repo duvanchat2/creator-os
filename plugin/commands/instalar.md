@@ -59,9 +59,18 @@ La oficina solo funciona si estas tres cosas ya están. Revísalas en este orden
    - Si dice que ve «Página no encontrada»: ese navegador tiene abierta otra cuenta de Claude. Dile: «Toca “Inicia sesión con otra cuenta” y entra con la cuenta de Claude donde instalamos tu oficina» (él inicia sesión; tú no escribes nada). Si esa cuenta ya está abierta en otro navegador, repite el comando con `-Navegador chrome|edge|brave` (en Mac, `chrome|edge|brave` al final) y vuelve a abrirla.
    - No le muestres rutas ni el comando. Para quitarla después: `-Quitar` (Mac: `--quitar`).
 
+10c. **Conectar sus redes ahora (sin esperar la ronda).** Pregunta UNA vez, con selección múltiple: «¿Qué redes conectamos ahora? Se abren aquí, en el navegador de Claude, y tú entras a tu cuenta»: Instagram, Facebook, TikTok, YouTube, «Después». Con «Después», no hagas nada (en el resumen dile que puede usar `/creator-os:conectar`). Con redes elegidas, sigue los pasos 2 a 4 de `plugin/commands/conectar.md` para cada una: tú abres la página en el navegador integrado de la app de Claude, **el cliente inicia sesión él mismo** (nunca escribas usuario, contraseña ni códigos) y confirma que la cuenta es la suya. Sus números llegan en la próxima ronda. Si una red no se puede, sigue con las demás y menciónalo en el resumen.
+
 11. **Resumen para el cliente (corto, sin tecnicismos; nada de rutas ni de archivos de configuración).** Con esta forma:
    - **Qué quedó listo:** su plataforma (el link), su marca y sus agentes; si activó la ronda, «tu oficina revisa cada N minutos: ideas y guiones son al momento; videos, publicaciones y métricas esperan la próxima ronda (o `/creator-os:ronda` para no esperar)»; y el primer respaldo.
-   - **Lo que te toca a ti (3 cosas, no más):** 1) abre tu plataforma (con el icono de tu escritorio si la pusiste como aplicación, o con el link) y toca «Dar permiso»; 2) deja abierta la app de Claude: tu oficina trabaja solo mientras está abierta; 3) conecta tus redes cuando la plataforma te lo pida («Conecta tus redes»): inicias sesión tú mismo en el navegador de Claude.
-   - **Lo que puedes pedirle a tu oficina** (en Claude Code, en tu carpeta de Creator OS): `/creator-os:ronda` («revisa ahora lo que pedí, sin esperar la próxima ronda»), `/creator-os:frecuencia` («cambia cada cuánto revisa»), `/creator-os:respaldo` («guarda una copia de mis datos») y `/creator-os:actualizar` («pon al día mi Creator OS cuando la campana avise»). También puedes hablarle normal: «Quiero ideas», «Edita mi video».
+   - **Lo que te toca a ti (3 cosas, no más):** 1) abre tu plataforma (con el icono de tu escritorio si la pusiste como aplicación, o con el link) y toca «Dar permiso»; 2) deja abierta la app de Claude: tu oficina trabaja solo mientras está abierta; 3) si alguna red quedó sin conectar, escribe `/creator-os:conectar` en Claude Code cuando quieras: se abre aquí mismo y entras tú a tu cuenta.
+   - **Tus comandos (obligatorio: nunca lo omitas, aunque el resumen quede más largo).** Explícalos con esta forma, uno por línea, cada uno con qué hace y cuándo usarlo:
+     «Escríbelos en Claude Code, en tu carpeta de Creator OS:
+     • `/creator-os:ronda`: revisa ahora lo que pediste, sin esperar la próxima ronda. Úsalo si pediste editar un video o publicar y no quieres esperar.
+     • `/creator-os:conectar`: conecta tus redes ahora; se abren en el navegador de Claude y entras tú. Úsalo si una red dice «Conectando…» o se desconectó.
+     • `/creator-os:frecuencia`: cambia cada cuánto revisa tu oficina, o la pausa.
+     • `/creator-os:respaldo`: guarda una copia de tus datos.
+     • `/creator-os:actualizar`: pone al día tu Creator OS cuando la campana de tu plataforma avise.
+     Para lo demás, háblale normal en tu plataforma: «Quiero ideas», «Edita mi video».»
    - **Dónde ver si todo va bien:** arriba en tu plataforma dice si tu oficina está activa, cuándo fue su última ronda y cuántas lleva.
    - Si algo falló, dilo claro y di qué hace falta. **No** muestres la fila de `CLIENTES.md`, ni rutas de configuración, ni le pidas «cambiar claves» (las claves nunca se piden en el chat).
