@@ -547,9 +547,9 @@ class Component extends DCLogic {
       h('div', { style: U.card },
         h('input', { ref: this.realFileRef, type: 'file', accept: 'video/*', 'aria-label': 'Elegir video', disabled: !!s.uploading, style: { display: 'none' }, onChange: e => { const file = e.target.files[0]; e.target.value = ''; this.uploadReal(file); } }),
         h('button', { type: 'button', style: U.btn(!!s.uploading), disabled: !!s.uploading, onClick: () => this.realFileRef.current && this.realFileRef.current.click() }, s.uploading ? 'Subiendo…' : 'Elegir video'),
-        s.uploadState ? h('p', { role: 'status', style: U.muted }, s.uploadState) : null,
+        s.uploadState ? h('p', { role: 'status', 'aria-label': 'Estado de subida', style: U.muted }, s.uploadState) : null,
         s.uploading ? h('progress', { 'aria-label': 'Subida en curso', style: { width: '100%' } }) : null,
-        s.uploadError ? h('p', { role: 'alert', style: { ...U.muted, color: '#FF8A90' } }, s.uploadError) : null),
+        s.uploadError ? h('p', { role: 'alert', 'aria-label': 'Error de subida', style: { ...U.muted, color: '#FF8A90' } }, s.uploadError) : null),
       h('section', { 'aria-label': 'Progreso del Editor', style: U.card },
         h('h3', { style: U.h3 }, 'Editor'),
         E.activo
@@ -557,7 +557,7 @@ class Component extends DCLogic {
           : h('p', { style: U.muted }, editor.at ? 'El Editor está libre. Último trabajo ' + haceTxt(Number(editor.at), ahora) + '.' : 'El Editor aún no ha trabajado para ti.'),
         hasProgress ? h('p', { style: U.muted }, editor.hecho + ' de ' + editor.total + ' pasos') : null,
         U.steps(E.pasosGenerales)),
-      s.pieceError ? h('p', { role: 'alert', style: { ...U.muted, color: '#FF8A90' } }, s.pieceError) : null,
+      s.pieceError ? h('p', { role: 'alert', 'aria-label': 'Error al guardar decisión', style: { ...U.muted, color: '#FF8A90' } }, s.pieceError) : null,
       vacio ? h('p', { style: U.muted }, 'Aquí aparecerán tus videos y sus vistas previas. Los guiones sin video siguen en Por hacer.') : null,
       ...E.grupos.map(g => {
         const x = g.pedido, est = ESTADO_PEDIDO[x.estado] || ['#a6a6a6', String(x.estado || 'Pedido')];

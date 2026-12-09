@@ -799,21 +799,19 @@ class Component extends DCLogic {
   endGuide() { try { localStorage.setItem('co-guia-v2', '1'); } catch (e) {} this.setState({ guide: 0 }); if (!this.entryDone) { clearTimeout(this.t1); this.t1 = setTimeout(() => this.entryNotice && this.entryNotice(), 1000); } }
   componentWillUnmount() { window.removeEventListener('co-cliente', this.onCli); this.gone3d = true; cancelAnimationFrame(this.wait3d); clearTimeout(this.defer3d); clearTimeout(this.dirT); window.removeEventListener('co-aviso', this.onAviso); window.removeEventListener('co-3d-perdido', this.on3dLost); window.removeEventListener('co-ask-director', this.onAskDir); window.removeEventListener('keydown', this.onEsc);  if (this.h3d) this.h3d.destroy(); this.el3d = null; window.removeEventListener('co-focus-chat', this.onFocusChat); window.removeEventListener('co-go', this.onGo); this.stopRec && this.stopRec(true); clearInterval(this.refTimer); window.removeEventListener('co-inbox', this.onInbox); window.removeEventListener('co-preview', this.onPv); window.removeEventListener('co-agent-chat', this.onAgentChat); window.removeEventListener('co-avisos', this.onAvN); window.removeEventListener('resize', this.onR); clearTimeout(this.t1); clearTimeout(this.tt); cancelAnimationFrame(this.raf); (this.timers || []).forEach(clearTimeout); }
   componentDidUpdate() { [this.chatRef, this.askRef].forEach(r => { if (r.current) r.current.scrollTop = r.current.scrollHeight; }); this.sync3d(); }
-  // App instalada (ventana de escritorio): icono propio con la marca del cliente (letra y colores de su tema).
+  // App instalada (ventana de escritorio): icono de KENNY&CO Creator OS («K» con el triángulo de reproducir),
+  // blanco sobre un cuadrado negro. Se dibuja desde su trazo: nítido en cualquier tamaño y se lee desde 16 px.
   // Fuera de esa ventana, `desktop` no trae `app` y no pasa nada.
   async appIcon() {
     if (this.iconDone || !window.__coReal || !window.claude || !window.claude.use) return;
-    const M = window.__coMotor || {}, c = M.c; if (!c) return;
     try {
       const desktop = await window.claude.use('desktop');
       if (!desktop || !desktop.app || !desktop.app.dock) { this.iconDone = true; return; }
       this.iconDone = true;
-      const T = c.tema || {}, hex = (v, d) => /^#[0-9a-fA-F]{6}$/.test(v || '') ? v : d, bg = hex(T.ink, '#0b0f14'), fg = hex(T.acc, '#FFFFFF');
-      const letra = (String(c.nombre || M.marca || 'K').replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().charAt(0) || 'K').toUpperCase();
-      const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d');
-      g.fillStyle = bg; g.beginPath(); g.roundRect(8, 8, 240, 240, 56); g.fill();
-      g.lineWidth = 8; g.strokeStyle = fg; g.beginPath(); g.roundRect(22, 22, 212, 212, 44); g.stroke();
-      g.fillStyle = fg; g.font = "700 150px Inter, system-ui, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(letra, 128, 138);
+      const S = 512, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d');
+      g.fillStyle = '#000000'; g.beginPath(); g.roundRect(0, 0, S, S, S * 0.22); g.fill();
+      const w = S * 0.74, k = w / 100, h = 75 * k; g.save(); g.translate((S - w) / 2, (S - h) / 2); g.scale(k, k); g.fillStyle = '#FFFFFF';
+      g.fill(new Path2D('M22 9H34V36L58 9H74L45 40L76 68H59L34 44V68H22Z')); g.fill(new Path2D('M78 30L96 40L78 50Z')); g.restore();
       await desktop.app.dock.setIcon(cv.toDataURL('image/png'));
     } catch (e) {}
   }

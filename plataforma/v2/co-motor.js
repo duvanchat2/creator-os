@@ -417,9 +417,8 @@
     if (age <= (cada + Math.max(Math.ceil(cada / 2), 10)) * 60000) return { nivel: 'activa', texto: 'Tu oficina está encendida · Última ronda ' + hace(age) + ' · Revisa cada ' + cada + ' min' + (nums ? ' · ' + nums : '') };
     if (age <= 3 * 3600000) return { nivel: 'falta', texto: 'Falta una ronda: la última fue ' + hace(age) + (nums ? ' (' + nums + ')' : '') + ' y debería revisar cada ' + cada + ' minutos. Revisa que la app de Claude esté abierta en tu computador.' };
     var time = Math.floor(age / 3600000) + ' h';
-    var reason = r.motivo === 'limite_uso'
-      ? 'La oficina informó que llegó al límite de uso de Claude. Vuelve sola cuando se renueve; deja la app de Claude abierta en tu computador.'
-      : 'Revisa que la app de Claude esté abierta en tu computador; si usaste mucho Claude hoy, puede que llegaste al límite de uso y vuelve sola cuando se renueve.';
+    // T11: no hay campo «motivo»: ninguna ronda puede escribirlo (una ronda sin uso no corre). El aviso general cubre el límite de uso.
+    var reason = 'Revisa que la app de Claude esté abierta en tu computador; si usaste mucho Claude hoy, puede que llegaste al límite de uso y vuelve sola cuando se renueve.';
     return { nivel: 'inactiva', texto: 'Tu oficina no da señal desde hace ' + time + (nums ? ' (' + nums + ')' : '') + '. ' + reason };
   };
   M.estadoOficina = function () { return M.estadoRonda().texto; };
