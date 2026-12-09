@@ -6,13 +6,16 @@
 #
 # Opciones (desde una terminal: "Instalar Creator OS.bat" -Revisar):
 #   -Revisar        solo revisa: no crea .venv, no instala nada, no descarga, no pregunta y no escribe creator-os.env.
+#   -Transcripcion  whisper | assemblyai: la elección que el cliente ya hizo en el chat. Con ella el instalador no
+#                   pregunta cómo transcribir; con assemblyai solo abre la página y la ventana para pegar la clave.
 #   -SinPreguntar   no hace preguntas: instala solo lo que falte (Git, Python, ffmpeg) sin pedir confirmación y la
 #                   transcripción queda en el computador (o como ya estaba en creator-os.env).
 # Windows puede mostrar un aviso de permiso al instalar un programa: lo acepta la persona, no se puede saltar.
 # Al final muestra cuánto tardó cada paso y deja el registro en instalar.log (sin claves).
 param(
   [switch]$Revisar,
-  [switch]$SinPreguntar
+  [switch]$SinPreguntar,
+  [ValidateSet('', 'whisper', 'assemblyai')][string]$Transcripcion = ''
 )
 $ErrorActionPreference = "Stop"
 $motor = Split-Path -Parent $PSScriptRoot
@@ -159,6 +162,40 @@ function Pedir-Clave-AssemblyAI {
   return $null
 }
 
+# Paso 5: cómo transcribir. $eleccion es lo que el cliente ya eligió en el chat (-Transcripcion): así no se le
+# pregunta nada en la terminal. Sin elección y sin -SinPreguntar, se pregunta aquí (doble clic del instalador).
+function Elegir-Transcripcion($envf, $eleccion) {
+  $actual = $null
+  if (Test-Path $envf) { $actual = (Get-Content $envf -Encoding UTF8 | Where-Object { $_ -match "^TRANSCRIBER=" } | Select-Object -First 1) -replace "^TRANSCRIBER=", "" }
+  if ($Revisar) {
+    if ($actual) { Ok "Transcripción: $actual (ya estaba en creator-os.env)" } else { Write-Host "   Sin elegir todavía (sin -Revisar se elige)." }
+    return
+  }
+  if (-not $eleccion -and $preguntar) {
+    Write-Host "   1) En tu computador (gratis; tarda más o menos lo que dura el video en este PC)"
+    Write-Host "   2) AssemblyAI (de pago, mucho más rápido; envía solo el AUDIO a AssemblyAI)"
+    $op = Read-Host "   Elige 1 o 2 [1]"
+    $eleccion = if ($op -eq "2") { "assemblyai" } else { "whisper" }
+  }
+  if (-not $eleccion) {
+    if ($actual) { Ok "Transcripción: $actual (ya estaba en creator-os.env)"; return }
+    $eleccion = "whisper"
+  }
+  if ($eleccion -eq "assemblyai") {
+    $plain = Pedir-Clave-AssemblyAI
+    if ($plain) {
+      Set-Content -Path $envf -Encoding UTF8 -Value @("TRANSCRIBER=assemblyai", "ASSEMBLYAI_API_KEY=$plain")
+      Ok "Transcripción con AssemblyAI (la clave queda solo en este computador, en creator-os.env)"
+      return
+    }
+    Set-Content -Path $envf -Encoding UTF8 -Value @("TRANSCRIBER=whisper", "WHISPER_MODEL=small")
+    Ok "Sin clave de AssemblyAI: transcripción en tu computador (Whisper small). Puedes volver a correr el instalador para cambiarlo."
+    return
+  }
+  Set-Content -Path $envf -Encoding UTF8 -Value @("TRANSCRIBER=whisper", "WHISPER_MODEL=small")
+  Ok "Transcripción en tu computador (Whisper small)"
+}
+
 $inicio = Get-Date
 Write-Host "Creator OS · instalador del taller de video" -ForegroundColor White
 Write-Host "Carpeta del motor: $motor"
@@ -234,32 +271,8 @@ if ($Revisar) {
 
 Paso "5/6 Cómo transcribir tus videos"
 $envf = Join-Path $motor "creator-os.env"
-$actual = $null
-if (Test-Path $envf) { $actual = (Get-Content $envf -Encoding UTF8 | Where-Object { $_ -match "^TRANSCRIBER=" } | Select-Object -First 1) -replace "^TRANSCRIBER=", "" }
-if (-not $preguntar) {
-  if ($actual) { Ok "Transcripción: $actual (ya estaba en creator-os.env)" }
-  elseif ($Revisar) { Write-Host "   Sin elegir todavía (sin -Revisar se pregunta)." }
-  else { Set-Content -Path $envf -Encoding UTF8 -Value @("TRANSCRIBER=whisper", "WHISPER_MODEL=small"); Ok "Transcripción en tu computador (Whisper small)" }
-  Fin-Paso "OK"
-} else {
-  Write-Host "   1) En tu computador (gratis; tarda más o menos lo que dura el video en este PC)"
-  Write-Host "   2) AssemblyAI (de pago, mucho más rápido; envía solo el AUDIO a AssemblyAI)"
-  $op = Read-Host "   Elige 1 o 2 [1]"
-  if ($op -eq "2") {
-    $plain = Pedir-Clave-AssemblyAI
-    if ($plain) {
-      Set-Content -Path $envf -Encoding UTF8 -Value @("TRANSCRIBER=assemblyai", "ASSEMBLYAI_API_KEY=$plain")
-      Ok "Transcripción con AssemblyAI (la clave queda solo en este computador, en creator-os.env)"
-    } else {
-      Set-Content -Path $envf -Encoding UTF8 -Value @("TRANSCRIBER=whisper", "WHISPER_MODEL=small")
-      Ok "Sin clave de AssemblyAI: transcripción en tu computador (Whisper small). Puedes volver a correr el instalador para cambiarlo."
-    }
-  } else {
-    Set-Content -Path $envf -Encoding UTF8 -Value @("TRANSCRIBER=whisper", "WHISPER_MODEL=small")
-    Ok "Transcripción en tu computador (Whisper small)"
-  }
-  Fin-Paso "OK"
-}
+Elegir-Transcripcion $envf $Transcripcion
+Fin-Paso "OK"
 
 # Con Whisper en el computador, el modelo (unos 500 MB) se baja una vez aquí y no en el primer video.
 Paso "6/6 Modelo de transcripción y revisión final"
