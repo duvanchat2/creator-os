@@ -444,6 +444,7 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
 
       <sc-if value="{{ isPorHacer }}">
         <section data-screen-label="Por hacer" style="display:flex; flex-direction:column; gap:16px; animation:co-screen 260ms cubic-bezier(.2,.8,.2,1)">
+          <sc-if value="{{ phCrudos }}"><p data-ayuda-crudos style="margin:0; display:flex; align-items:center; gap:8px; padding:10px 16px; border-radius:999px; background:#141414; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); color:#bdbdbd; font-size:14px; font-weight:500; line-height:1.35"><span aria-hidden="true" style="font-family:'Material Symbols Rounded'; font-size:18px; width:18px; height:18px; overflow:hidden; line-height:1; flex:none; color:#FFFFFF; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">folder_open</span>Antes de tocar «Ya lo grabé», copia el video a CONTENIDO/Crudos en tu PC</p></sc-if>
           <sc-if value="{{ m }}">
             <div style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; padding:4px; background:#141414; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); border-radius:999px">
               <sc-for list="{{ pTabs }}" as="t" hint-placeholder-count="3">
@@ -984,6 +985,7 @@ class Component extends DCLogic {
     this.onAvisoNuevo = () => this.sonar(); window.addEventListener('co-aviso-nuevo', this.onAvisoNuevo);
     this.desbloqueaAudio = () => { if (this.sonidoOn() && !this.audio) { try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.audio = new AC(); } catch (e) {} } }; window.addEventListener('pointerdown', this.desbloqueaAudio, { once: true });
     this.onAviso = (e) => e.detail && e.detail.texto && this.toast('info', '#F5A524', e.detail.texto); window.addEventListener('co-aviso', this.onAviso);
+    this.onCupo = () => this.setState(s => ({ cupoN: (s.cupoN || 0) + 1 })); window.addEventListener('co-cupo', this.onCupo);
     this.sync3d();
     this.on3dLost = () => { const re = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', re); this.el3d = null; this.sync3d(); }; document.addEventListener('visibilitychange', re); setTimeout(re, 300); }; window.addEventListener('co-3d-perdido', this.on3dLost);
     // El aviso de entrada espera a que termine la guía de primera visita
@@ -992,7 +994,7 @@ class Component extends DCLogic {
     if (!guideOn) this.t1 = setTimeout(this.entryNotice, 1400);
   }
   endGuide() { try { localStorage.setItem('co-guia-v2', '1'); if (window.__coReal) localStorage.setItem('co-guia-v3', '1'); } catch (e) {} this.setState({ guide: 0 }); if (!this.entryDone) { clearTimeout(this.t1); this.t1 = setTimeout(() => this.entryNotice && this.entryNotice(), 1000); } }
-  componentWillUnmount() { window.removeEventListener('co-aviso-nuevo', this.onAvisoNuevo); window.removeEventListener('pointerdown', this.desbloqueaAudio); try { this.audio && this.audio.close(); } catch (e) {} (this.dictOff || []).forEach(f => { try { f(); } catch (e) {} }); try { if (this.dict && this.dict.active()) this.dict.stop().catch(() => {}); } catch (e) {} window.removeEventListener('co-cliente', this.onCli); this.gone3d = true; cancelAnimationFrame(this.wait3d); clearTimeout(this.defer3d); clearTimeout(this.dirT); window.removeEventListener('co-aviso', this.onAviso); window.removeEventListener('co-3d-perdido', this.on3dLost); window.removeEventListener('co-ask-director', this.onAskDir); window.removeEventListener('keydown', this.onEsc);  if (this.h3d) this.h3d.destroy(); this.el3d = null; window.removeEventListener('co-focus-chat', this.onFocusChat); window.removeEventListener('co-go', this.onGo); this.stopRec && this.stopRec(true); clearInterval(this.refTimer); window.removeEventListener('co-inbox', this.onInbox); window.removeEventListener('co-preview', this.onPv); window.removeEventListener('co-agent-chat', this.onAgentChat); window.removeEventListener('co-avisos', this.onAvN); window.removeEventListener('resize', this.onR); clearTimeout(this.t1); clearTimeout(this.tt); cancelAnimationFrame(this.raf); (this.timers || []).forEach(clearTimeout); }
+  componentWillUnmount() { window.removeEventListener('co-aviso-nuevo', this.onAvisoNuevo); window.removeEventListener('pointerdown', this.desbloqueaAudio); try { this.audio && this.audio.close(); } catch (e) {} (this.dictOff || []).forEach(f => { try { f(); } catch (e) {} }); try { if (this.dict && this.dict.active()) this.dict.stop().catch(() => {}); } catch (e) {} window.removeEventListener('co-cliente', this.onCli); this.gone3d = true; cancelAnimationFrame(this.wait3d); clearTimeout(this.defer3d); clearTimeout(this.dirT); window.removeEventListener('co-aviso', this.onAviso); window.removeEventListener('co-cupo', this.onCupo); window.removeEventListener('co-3d-perdido', this.on3dLost); window.removeEventListener('co-ask-director', this.onAskDir); window.removeEventListener('keydown', this.onEsc);  if (this.h3d) this.h3d.destroy(); this.el3d = null; window.removeEventListener('co-focus-chat', this.onFocusChat); window.removeEventListener('co-go', this.onGo); this.stopRec && this.stopRec(true); clearInterval(this.refTimer); window.removeEventListener('co-inbox', this.onInbox); window.removeEventListener('co-preview', this.onPv); window.removeEventListener('co-agent-chat', this.onAgentChat); window.removeEventListener('co-avisos', this.onAvN); window.removeEventListener('resize', this.onR); clearTimeout(this.t1); clearTimeout(this.tt); cancelAnimationFrame(this.raf); (this.timers || []).forEach(clearTimeout); }
   componentDidUpdate() { [this.chatRef, this.askRef].forEach(r => { if (r.current) r.current.scrollTop = r.current.scrollHeight; }); this.sync3d(); }
   // App instalada (ventana de escritorio): icono de KENNY&CO Creator OS («K» con el triángulo de reproducir),
   // blanco sobre un cuadrado negro. Se dibuja desde su trazo: nítido en cualquier tamaño y se lee desde 16 px.
@@ -1105,8 +1107,14 @@ class Component extends DCLogic {
   reject(id) { const r0 = this.state.aprobar.find(x => x.id === id); if (r0 && r0.real) { window.__coMotor.marcarPieza(id, { aprobacion: 'descartada' }).then(() => this.toast('close', '#F2545B', 'Descartado. No se publica')).catch(() => {}); return; } this.setState(s => ({ aprobar: s.aprobar.filter(x => x.id !== id) })); this.toast('close', '#F2545B', 'Descartado. No se publica'); }
   recorded(id) {
     const g0 = this.state.ideas.find(x => x.id === id);
-    if (g0 && g0.real) { // espera a que quede guardado; el snapshot mueve la tarjeta
-      window.__coMotor.marcarPieza(id, { grabado: true }).then(() => this.addMsg({ dir: true, text: 'Grabación marcada. Deja el video en CONTENIDO/Crudos para que tu equipo lo edite.' })).catch(() => {});
+    if (g0 && g0.real) { // espera a que quede guardado; el snapshot mueve la tarjeta. Después, el Editor toma el video más reciente de Crudos
+      const MM = window.__coMotor;
+      MM.marcarPieza(id, { grabado: true }).then(() => {
+        if (!window.__coReal || !MM.editarCrudo) return;
+        return MM.editarCrudo()
+          .then(() => this.toast('movie', '#3DD9A8', 'Listo: el Editor toma tu video más reciente de CONTENIDO/Crudos en la próxima ronda (para no esperar, escribe /creator-os:ronda)'))
+          .catch(e => this.toast('error', '#F2545B', 'Quedó marcado como grabado, pero no pude avisarle al Editor: ' + ((e && e.message) || 'inténtalo otra vez.')));
+      }).catch(() => {});
       return;
     }
     this.setState(s => ({ ideas: s.ideas.map(x => x.id === id ? { ...x, col: 'listo', isNew: true } : x) }));
@@ -1286,7 +1294,7 @@ class Component extends DCLogic {
       if (!x.real) return { isFmt: false, legacy: true };
       const f = fmtDe(x), [fi, fl, fc] = FMT[f], base = { isFmt: true, legacy: false, fmt: f, fmtIcon: fi, fmtLabel: fl, fmtFg: fc, fmtBg: `color-mix(in oklch, ${fc} 16%, transparent)`, estadoTxt: f === 'video' ? 'Por revisar' : 'Por aprobar', isGuion: f === 'guion', isVideo: f === 'video', isCarrusel: f === 'carrusel' };
       if (f === 'guion') { const w = palabrasDe(x.texto); return { ...base, bloques: bloquesGuion(x.texto), meta: '≈ ' + mmss(Math.max(5, w / 150 * 60)) + ' min · ' + w + ' palabras' }; }
-      if (f === 'video') return { ...base, hasSrc: !!x.preview, vidRef: (el) => { if (el && x.preview && el.getAttribute('src') !== x.preview) el.setAttribute('src', x.preview); }, durTxt: x.duracion_s ? mmss(x.duracion_s) : '', propTxt: x.proporcion || '', onda: ONDA.map(h => ({ h: h + 'px' })) };
+      if (f === 'video') return { ...base, hasSrc: !!x.preview, vidRef: (el) => { if (!el) return; if (x.portada && el.getAttribute('poster') !== x.portada) el.setAttribute('poster', x.portada); if (x.preview && el.getAttribute('src') !== x.preview) el.setAttribute('src', x.preview); }, durTxt: x.duracion_s ? mmss(x.duracion_s) : '', propTxt: x.proporcion || '', onda: ONDA.map(h => ({ h: h + 'px' })) };
       const lam = laminasDe(x.texto, x.title), ix = Math.min(lam.length - 1, (s.lamina || {})[x.pid] || 0);
       return { ...base, slideN: ix + 1, slideT: lam.length, slideTitulo: lam[ix], slideTone: `color-mix(in oklch, ${fc} 22%, #141414)`,
         slideDots: lam.slice(0, 8).map((_, i) => ({ w: i === ix ? '16px' : '6px', bg: i === ix ? '#FFFFFF' : 'rgba(255,255,255,.24)' })),
@@ -1404,13 +1412,13 @@ class Component extends DCLogic {
         bg: i === next ? '#FFFFFF' : x.done || x.info ? 'transparent' : 'rgba(255,255,255,.10)', fg: i === next ? '#000000' : x.done || x.info ? '#8a8a8a' : '#FFFFFF' }));
       showFirst = !s.firstHidden && next !== -1;
     }
-    const NIVEL = { preparando: ['Preparándose', '#5EB8FF'], activa: ['Activa', '#3DD9A8'], falta: ['Falta ronda', '#F5A524'], inactiva: ['Inactiva', '#F2545B'], sinsenal: ['Sin señal', '#F5A524'], pausada: ['En pausa', '#8a8a8a'] };
+    const NIVEL = { sincupo: ['Sin cupo', '#F5A524'], preparando: ['Preparándose', '#5EB8FF'], activa: ['Activa', '#3DD9A8'], falta: ['Falta ronda', '#F5A524'], inactiva: ['Inactiva', '#F2545B'], sinsenal: ['Sin señal', '#F5A524'], pausada: ['En pausa', '#8a8a8a'] };
     const RONDA = realC && window.__coMotor.estadoRonda ? window.__coMotor.estadoRonda() : null, NV = RONDA ? (NIVEL[RONDA.nivel] || ['', '#8a8a8a']) : ['', '#8a8a8a'];
     return { needReload: !!(realC && window.__coMotor.recargar), onReload: () => window.__coMotor && window.__coMotor.recargarAhora(), officeStatus: RONDA ? RONDA.texto : '', officeLevel: NV[0], officeDot: NV[1], firstSteps, showFirst,
       hideFirst: () => { try { localStorage.setItem('co-primeros-v1', '1'); } catch (e) {} this.setState({ firstHidden: true }); }, marca, marcaIni: (String(marca).replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().charAt(0) || 'K').toUpperCase(),
       accent, m, d, L, bgFx, mHead: m && !(s.full && s.screen === 'estudio'), showDock: !(m && s.full && s.screen === 'estudio'), title: SCREENS[s.screen],
       skipToMain: () => { const el = document.getElementById('co-main'); if (el) el.focus(); },
-      isAyuda: s.screen === 'ayuda', faqs, ayudaReal: !!window.__coReal,
+      isAyuda: s.screen === 'ayuda', faqs, ayudaReal: !!window.__coReal, phCrudos: !!window.__coReal,
       verTxt: (() => { const MM = window.__coMotor, v = window.__coReal && MM && MM.c && MM.c.plantilla_version; return v ? 'v' + String(v).replace(/[^0-9a-zA-Z.\-]/g, '').slice(0, 20) : ''; })(),
       verRecorrido: () => this.setState({ guide: 1, screen: 'edificio', chatOpen: false, masOpen: false }),
       nav, counters, masBg: s.masOpen ? '#1F1F1F' : 'transparent',
