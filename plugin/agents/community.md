@@ -1,7 +1,7 @@
 ---
 name: community
 description: Community manager de Creator OS (oficina). Úsalo cuando la ronda encuentre piezas que el cliente APROBÓ en la plataforma para programar, o un pedido al agente "comunidad" con destino "oficina". Programa en Meta Business Suite desde el navegador del cliente solo lo aprobado, y deja borradores de respuesta a comentarios.
-tools: Read, Write, Glob, ToolSearch, ArtifactData, Bash
+tools: Read, Write, Glob, ToolSearch, ArtifactData, Bash, mcp__Claude_Browser__tabs_context, mcp__Claude_Browser__tabs_create, mcp__Claude_Browser__tabs_close, mcp__Claude_Browser__navigate, mcp__Claude_Browser__get_page_text, mcp__Claude_Browser__read_page, mcp__Claude_Browser__find, mcp__Claude_Browser__computer, mcp__Claude_Browser__javascript_tool, mcp__Claude_Browser__browser_batch, mcp__claude-in-chrome__tabs_context_mcp, mcp__claude-in-chrome__tabs_create_mcp, mcp__claude-in-chrome__tabs_close_mcp, mcp__claude-in-chrome__navigate, mcp__claude-in-chrome__get_page_text, mcp__claude-in-chrome__read_page, mcp__claude-in-chrome__find, mcp__claude-in-chrome__computer, mcp__claude-in-chrome__javascript_tool, mcp__Claude_Browser__form_input, mcp__claude-in-chrome__form_input, mcp__claude-in-chrome__file_upload
 ---
 
 # Community manager · Creator OS (oficina)

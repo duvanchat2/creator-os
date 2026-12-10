@@ -24,10 +24,25 @@
     ];
   };
   const st = { items: (window.__coMotor && window.__coMotor.cid) ? [] : [...SEED(), ...FALLO(), ...DECIDIR] };
+  // Lo leído y lo eliminado se recuerda por cliente en este navegador: al recargar no vuelve
+  const KEY = () => 'co-avisos-' + ((window.__coMotor && window.__coMotor.cid) || 'demo');
+  const mem = () => { try { const v = JSON.parse(localStorage.getItem(KEY()) || '{}'); return { leidos: v.leidos || {}, borrados: v.borrados || {} }; } catch (e) { return { leidos: {}, borrados: {} }; } };
+  const guarda = (fn) => { const v = mem(); fn(v); const lim = o => Object.fromEntries(Object.entries(o).slice(-300)); try { localStorage.setItem(KEY(), JSON.stringify({ leidos: lim(v.leidos), borrados: lim(v.borrados) })); } catch (e) {} };
   const emit = () => window.dispatchEvent(new CustomEvent('co-avisos', { detail: { items: st.items } }));
   st.set = (items) => { if (items === st.items) return; st.items = items; emit(); };
-  st.read = (id) => st.set(st.items.map(x => x.id === id ? { ...x, unread: false } : x));
-  st.add = (it) => st.set([{ unread: true, time: 'Ahora', ...it }, ...st.items.filter(x => x.id !== it.id)]);
+  st.read = (id) => { guarda(v => { v.leidos[id] = 1; }); st.set(st.items.map(x => x.id === id ? { ...x, unread: false } : x)); };
+  st.readAll = () => { guarda(v => st.items.forEach(x => { v.leidos[x.id] = 1; })); st.set(st.items.map(x => ({ ...x, unread: false }))); };
+  st.remove = (id) => { guarda(v => { v.borrados[id] = 1; }); st.set(st.items.filter(x => x.id !== id)); };
+  // «Limpiar todo» devuelve lo que había para poder deshacer
+  st.clear = (filtro) => { const sale = st.items.filter(filtro || (() => true)); guarda(v => sale.forEach(x => { v.borrados[x.id] = 1; })); st.set(st.items.filter(x => !sale.includes(x))); return sale; };
+  st.restore = (lista) => { guarda(v => lista.forEach(x => { delete v.borrados[x.id]; })); st.set([...lista, ...st.items.filter(x => !lista.some(y => y.id === x.id))]); };
+  st.add = (it) => {
+    const v = mem(); if (v.borrados[it.id]) return;
+    const nuevo = !st.items.some(x => x.id === it.id) && !v.leidos[it.id];
+    st.set([{ unread: true, time: 'Ahora', ...it, ...(v.leidos[it.id] ? { unread: false } : {}) }, ...st.items.filter(x => x.id !== it.id)]);
+    // solo lo que llega en vivo (no lo que ya estaba al abrir) puede sonar
+    if (nuevo && it.vivo) { try { window.dispatchEvent(new CustomEvent('co-aviso-nuevo', { detail: { id: it.id } })); } catch (e) {} }
+  };
   st.bump = (id, patch) => { const it = st.items.find(x => x.id === id); if (it) st.set([{ ...it, ...patch }, ...st.items.filter(x => x.id !== id)]); };
   // Conflicto entre reglas de Mi cerebro: una pregunta en Te preguntan (decidir) y su aviso en la campana (pair)
   st.conflict = (c) => {

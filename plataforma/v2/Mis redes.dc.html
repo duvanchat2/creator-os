@@ -191,7 +191,7 @@ const DT = window.__coDatos;
 const CODE = { conectada: 'ok', conectando: 'conn', sesion_caida: 'warn', sin_conectar: 'off', error: 'err' };
 const EST_OF = { ok: 'conectada', conn: 'conectando', warn: 'sesion_caida', off: 'sin_conectar', err: 'error' };
 const FOLLOWERS = { instagram: 18420, tiktok: 9310, facebook: 6240 };
-const fromGlobal = (g, prev) => Object.fromEntries(['instagram', 'tiktok', 'youtube', 'facebook'].map(k => { const n = (g && g[k]) || { estado: 'sin_conectar' }; const e = typeof n === 'string' ? ({ ok: 'conectada', warn: 'sesion_caida', off: 'sin_conectar' }[n]) : n.estado; return [k, { ...((prev && prev[k]) || {}), st: CODE[e] || 'off', handle: n.handle || null, metricasAt: n.metricasAt || null, fuente: n.fuente || null, confirmada: n.confirmada !== false, followers: (typeof n.seguidores === 'number' ? n.seguidores : null) ?? (prev && prev[k] && prev[k].followers) ?? (window.__coMotor && window.__coMotor.cid ? null : FOLLOWERS[k]) }]; }));
+const fromGlobal = (g, prev) => Object.fromEntries(['instagram', 'tiktok', 'youtube', 'facebook'].map(k => { const n = (g && g[k]) || { estado: 'sin_conectar' }; const e = typeof n === 'string' ? ({ ok: 'conectada', warn: 'sesion_caida', off: 'sin_conectar' }[n]) : n.estado; return [k, { ...((prev && prev[k]) || {}), st: CODE[e] || 'off', handle: n.handle || null, metricasAt: n.metricasAt || null, metricasIntentoAt: n.metricasIntentoAt || null, fuente: n.fuente || null, confirmada: n.confirmada !== false, followers: (typeof n.seguidores === 'number' ? n.seguidores : null) ?? (prev && prev[k] && prev[k].followers) ?? (window.__coMotor && window.__coMotor.cid ? null : FOLLOWERS[k]) }]; }));
 
 class Component extends DCLogic {
   state = {
@@ -206,7 +206,7 @@ class Component extends DCLogic {
     this.onNets = () => { if (window.__coMotor && window.__coMotor.ok) this.setState(st => ({ nets: fromGlobal(window.__coNets, st.nets), flow: st.flow && window.__coNets[st.flow.k] && window.__coNets[st.flow.k].estado === 'conectada' ? null : st.flow })); }; window.addEventListener('co-nets', this.onNets);
     this.onR = () => this.setState({ w: window.innerWidth }); window.addEventListener('resize', this.onR); this.onFlowEsc = (e) => { if (e.key === 'Escape' && this.state.flow && !e.defaultPrevented) { e.preventDefault(); this.closeFlow(); } }; window.addEventListener('keydown', this.onFlowEsc); this.onEsc = (e) => { if (e.key === 'Escape' && this.state.conf) this.cancelOff(this.state.conf); }; window.addEventListener('keydown', this.onEsc); if (this.props.frame === 'flujo') this.iv = setInterval(() => this.setState(s => ({ confN: s.confN + 1 })), 2600); }
   componentWillUnmount() { window.removeEventListener('co-nets', this.onNets); window.removeEventListener('resize', this.onR); window.removeEventListener('keydown', this.onEsc); window.removeEventListener('keydown', this.onFlowEsc); this.timers.forEach(clearTimeout); clearInterval(this.iv); }
-  copiarCmd(k) { const done = () => { this.setState({ copiado: k }); this.later(() => this.setState(s => s.copiado === k ? { copiado: null } : null), 2000); }; try { navigator.clipboard.writeText('/creator-os:conectar').then(done, done); } catch (e) { done(); } }
+  copiarCmd(k, cmd) { const done = () => { this.setState({ copiado: k }); this.later(() => this.setState(s => s.copiado === k ? { copiado: null } : null), 2000); }; try { navigator.clipboard.writeText(cmd || '/creator-os:conectar').then(done, done); } catch (e) { done(); } }
   connect(k) { const MM = window.__coMotor; if (MM && MM.ok) { MM.conectar(k).catch(() => {}); return; } this.setState(s => ({ flow: { k, step: 1 }, nets: { ...s.nets, [k]: { ...s.nets[k], st: 'conn', handle: null } } })); this.later(() => this.setState(s => s.flow && s.flow.k === k && s.flow.step === 1 ? { flow: { k, step: 2 } } : null), 1500); }
   focusSel(sel, ms) { this.later(() => { const el = document.querySelector(sel); if (el && !el.disabled) el.focus(); }, ms || 60); }
   reconnect(k) {
@@ -243,6 +243,8 @@ class Component extends DCLogic {
     const acc = !this.est && ok && st.confirmada === false && !conf;
     // Cliente real: la red la abre la ronda; se dice cuánto puede tardar y cómo no esperar
     const navConn = !this.est && conn && !!window.__coReal && DT.fuenteDe(k) !== 'api';
+    // Conectada pero sin números tras un intento (la ronda no pudo leer): se ofrece leerlos ya con /creator-os:conectar
+    const sinNumeros = !this.est && ok && !!window.__coReal && !st.metricasAt && !!st.metricasIntentoAt && DT.fuenteDe(k) !== 'api';
     const cada = (() => { const n = Number((((window.__coMotor || {}).c || {}).ronda || {}).intervalo_min); return isFinite(n) && n >= 1 ? n : 30; })();
     return {
       ...N, key: k,
@@ -255,7 +257,7 @@ class Component extends DCLogic {
       pill: ok ? 'Conectada' : warn ? 'Vuelve a entrar' : conn ? 'Conectando…' : err ? 'No se pudo conectar' : 'Sin conectar', pillIcon: ok ? 'check_circle' : warn ? 'warning' : 'radio_button_unchecked',
       pillBg: ok ? 'rgba(61,217,168,.14)' : warn ? 'rgba(245,165,36,.14)' : '#1F1F1F', pillFg: ok ? '#3DD9A8' : warn || conn || err ? '#F5A524' : '#8a8a8a',
       hasAccount: ok || warn, noAccount: !(ok || warn), handle: st.handle || '', avatarRing: ok ? '#3DD9A8' : warn ? '#F5A524' : '#2E3647',
-      data: ok || warn ? (typeof st.followers === 'number' ? `${k === 'youtube' ? 'Suscriptores' : 'Seguidores'} ${fmt(st.followers)}` : 'Leyendo tus números…') : 'Conéctala y verás tus números',
+      data: ok || warn ? (typeof st.followers === 'number' ? `${k === 'youtube' ? 'Suscriptores' : 'Seguidores'} ${fmt(st.followers)}` : sinNumeros ? 'Todavía no pude leer tus números. Para leerlos ya, escribe /creator-os:conectar ' + k + ' en Claude Code' : 'Leyendo tus números…') : 'Conéctala y verás tus números',
       // con cliente real, las iniciales salen de la cuenta conectada (por ejemplo Mi_Canal → MI); la demo sigue con las de la marca
       ini: window.__coReal && st.handle ? String(st.handle).replace(/^@/, '').replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9]/g, '').slice(0, 2).toUpperCase() || ((window.__coMotor && window.__coMotor.marca) || (window.__coMotor && window.__coMotor.cid ? 'TM' : 'DL')).replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().slice(0, 2).toUpperCase() : ((window.__coMotor && window.__coMotor.marca) || (window.__coMotor && window.__coMotor.cid ? 'TM' : 'DL')).replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().slice(0, 2).toUpperCase(),
       dataIcon: ok || warn ? 'group' : 'monitoring', dataIconFg: ok ? '#3DD9A8' : warn ? '#F5A524' : '#8a8a8a',
@@ -263,7 +265,7 @@ class Component extends DCLogic {
       askAcc: acc, accQ: '¿' + (st.handle || 'Esta cuenta') + ' es tu cuenta de ' + N.name + '? La encontramos abierta en tu navegador.', onAccYes: () => this.confirmar(k), onAccNo: () => this.doOff(k), upd: st.metricasAt && DT ? 'Actualizado ' + DT.hace(st.metricasAt) : (st.upd || ''),
       btn: rec ? 'Reconectando…' : warn ? 'Volver a entrar' : conn ? 'Cancelar' : err ? 'Reintentar' : 'Conectar', btnIcon: rec ? 'progress_activity' : warn ? 'login' : conn ? 'close' : err ? 'replay' : 'link', btnBg: conn || err ? 'rgba(255,255,255,.10)' : warn ? '#FFFFFF' : (Object.values(this.state.nets || {}).some(n => n && n.st === 'warn') ? 'rgba(255,255,255,.10)' : accent), btnFg: conn || err ? '#FFFFFF' : warn || !Object.values(this.state.nets || {}).some(n => n && n.st === 'warn') ? '#000000' : '#FFFFFF', btnBorder: '0',
       onMain: () => warn ? this.reconnect(k) : conn ? this.cancelConnect(k) : this.connect(k), onOff: () => this.askOff(k), onOffGo: () => this.doOff(k), onCancel: () => this.cancelOff(k),
-      showCmd: navConn, copyTxt: this.state.copiado === k ? 'Copiado' : 'Copiar comando', onCopy: () => this.copiarCmd(k),
+      showCmd: navConn || sinNumeros, copyTxt: this.state.copiado === k ? 'Copiado' : 'Copiar comando', onCopy: () => this.copiarCmd(k, sinNumeros ? '/creator-os:conectar ' + k : '/creator-os:conectar'),
       confetti: null
     };
   }

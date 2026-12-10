@@ -106,7 +106,7 @@ El color de acento de la plataforma sale de `cerebro.c3` si no hay `tema`.
 `titulo`, `link`, `contenido`, `vence`, `semana`, `estado` ("revision", "cambios" o "aprobado"), `nota` (los cambios pedidos) y `creado`.
 
 ### `piezas/{id}` (P, O)
-`titulo`, `formato` ("reel", "carrusel", "estatica" o "historia"), `etapa` ("idea", "guion", "edicion", "listo" o "publicado"), `fecha`, `hora`, `texto`, `aprobacion` ("pendiente", "aprobado" o "cambios"), `nota`, `origen` (por ejemplo "ideas"), `pedido` (el id del pedido del que salió; el Estudio de video la liga con los pasos de ese pedido) y `creado`. Las que vienen de la oficina traen además `red`, `caption` y `url`.
+`titulo`, `formato` ("reel", "carrusel", "estatica" o "historia"), `etapa` ("idea", "guion", "edicion", "listo" o "publicado"), `fecha`, `hora`, `texto`, `aprobacion` ("pendiente", "aprobado" o "cambios"), `nota`, `origen` (por ejemplo "ideas"), `pedido` (el id del pedido del que salió; el Estudio de video la liga con los pasos de ese pedido) y `creado`. Las que vienen de la oficina traen además `red`, `caption` y `url`. Las del Editor traen `preview` (`/_blob/<id>`), `duracion_s` (número) y `proporcion` (`"9:16"`, `"4:5"`, `"1:1"`, `"4:3"` o `"16:9"`). En la Bandeja: `formato: "carrusel"` → tarjeta Carrusel (láminas de «Lámina N: …»); con `preview` → tarjeta Video; el resto (reel, historia, estática) → tarjeta Guion (bloques «Gancho / Cuerpo / Cierre»).
 
 ### `pedidos/{id}`: el buzón (P escribe, O procesa)
 `agente`, `texto` (y `pedido`, que repite el mismo texto), `resumen`, `estado` ("nuevo", "curso", "en cola", "hecho" o "error"), `destino` ("oficina" o vacío), `respuesta`, `json`, `preview` (la vista previa del clip, `/_blob/<id>` del almacén de la plataforma), `creado` y `oficinaId`.
