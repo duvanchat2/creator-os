@@ -178,7 +178,7 @@
     var pr = 'Eres el Director del equipo de contenido de ' + esc((M.c || {}).nombre) + '. El cliente solo habla contigo; tú decides qué agentes trabajan y en qué orden.\n\nAgentes:\n' + cat + ctxRedes() +
       '\n\nRecetas:\n' + RECETAS + '\n\nReglas: usa una receta si encaja; si no, la cadena más corta (máx. 5). Si es un saludo o una duda simple, plan vacío y contesta tú en "respuesta". Cada instrucción es una frase concreta. Solo puedes elegir agentes de la lista; nunca publicas ni borras nada desde aquí. En «aviso» nunca prometas revisar o analizar una red que no esté conectada y leída: si el cliente pide eso, deja el plan vacío y contesta tú en «respuesta» (corto, con líneas en blanco entre ideas): todavía no está conectada, cómo conectarla (Mis redes → Conectar) y qué sí puedes hacer ahora con su marca. ' + REGLA_DATOS + '\n\n<pedido>\n' + limpia(q) + '\n</pedido>' +
       estiloTexto('director') +
-      '\n\nResponde SOLO JSON: {"plan":[{"agente":"id","instruccion":"..."}],"aviso":"frase corta y cercana con un emoji","respuesta":"solo si el plan está vacío"}';
+      '\n\nResponde SOLO JSON: {"plan":[{"agente":"id","instruccion":"..."}],"aviso":"frase corta y cercana con un emoji","respuesta":"solo si el plan está vacío","sugerencias":[{"t":"etiqueta de 3 a 5 palabras con verbo concreto","p":"la instrucción completa que el cliente te mandaría"}]} (sugerencias: solo si el plan está vacío; 2 o 3 siguientes pasos lógicos según tu respuesta, uno para avanzar y uno para ajustar; nunca «Más info» ni «Continuar»)';
     var nombrado = agenteNombrado(q, A), r = null;
     try {
       r = await ia(pr);
@@ -267,7 +267,45 @@
   }
   // El Jefe de Calidad responde APROBADO, CORREGIR o RECHAZADO (equipo.json); se toma el primero que aparezca
   function veredictoCalidad(t) { var m = String(t || '').match(/\b(APROBADO|CORREGIR|RECHAZADO)\b/) || String(t || '').match(/\b(aprobado|corregir|rechazado)\b/i); return m ? m[1].toUpperCase() : ''; }
+  // ---------- sugerencias para continuar (chips bajo la última respuesta del Director) ----------
+  // El Director no recuerda mensajes anteriores: cada chip muestra una etiqueta corta y manda por dentro
+  // una instrucción completa con la pieza o el resultado del que habla.
+  function conPieza(p, instr) { return instr + '\n\nSobre la pieza «' + p.titulo + '» (está en mi Bandeja):\n<<<PIEZA\n' + String(p.texto || '').slice(0, 1200) + '\nPIEZA>>>'; }
+  function sug(label, prompt) { return { label: label, prompt: prompt }; }
+  var VER_BANDEJA = { label: 'Ver en mi Bandeja', go: 'bandeja' };
+  function sugerenciasCadena(x) {
+    var p = x.pieza;
+    if (x.veredicto === 'RECHAZADO') return [
+      sug('Rehacerlo con esos cambios', 'Rehaz esto siguiendo lo que pidió el Jefe de Calidad.\n\nLo que pidió Calidad:\n' + String(x.calidad || '').slice(0, 800) + '\n\nMi pedido original: ' + String(x.q || '').slice(0, 400)),
+      sug('Probar otro enfoque', 'Hazlo con un enfoque distinto al anterior. Mi pedido original: ' + String(x.q || '').slice(0, 400))];
+    if (p && x.total > 1) return [
+      sug('Desarrollar la idea 1', conPieza(p, 'Desarrolla esta idea como un guion completo para reel, con gancho, desarrollo y cierre.')),
+      sug('Dame 3 ideas más disruptivas', 'Dame 3 ideas más disruptivas y distintas a estas, para la misma marca:\n' + x.titulos.map(function (t) { return '- ' + t; }).join('\n')),
+      VER_BANDEJA];
+    if (p) {
+      var L = x.veredicto === 'CORREGIR' ? [sug('Aplicar los cambios de Calidad', conPieza(p, 'Aplica a esta pieza los cambios que pidió el Jefe de Calidad:\n' + String(x.calidad || '').slice(0, 600)))] : [];
+      if (x.formato === 'carrusel') L.push(sug('Mejorar el cierre', conPieza(p, 'Propón 3 cierres más fuertes para este carrusel, con un llamado a la acción claro.')), sug('Convertir en guion de reel', conPieza(p, 'Convierte este carrusel en un guion de reel de 30 segundos.')));
+      else if (x.formato === 'historia') L.push(sug('Hacerla más directa', conPieza(p, 'Haz esta historia más directa y persuasiva, con verbos de acción.')), sug('Convertir en reel', conPieza(p, 'Convierte esta historia en un guion de reel corto.')));
+      else if (x.formato === 'estatica') L.push(sug('Proponer 2 variantes', conPieza(p, 'Propón 2 variantes de este diseño con otro enfoque visual.')));
+      else L.push(sug('Dame 2 opciones de gancho', conPieza(p, 'Dame 2 opciones de gancho nuevas para esta pieza, sin cambiar el resto.')), sug('Hacerlo un 30% más breve', conPieza(p, 'Haz esta pieza un 30% más breve, manteniendo las ideas centrales.')));
+      return L.slice(0, 2).concat([VER_BANDEJA]);
+    }
+    if (x.res && x.res.length > 80) return [
+      sug('Convertir esto en 3 ideas', 'Convierte esto en 3 ideas de contenido concretas:\n<<<RESULTADO\n' + x.res.slice(0, 1200) + '\nRESULTADO>>>'),
+      sug('Explícalo más simple', 'Explícame esto más simple, en 3 puntos y con el siguiente paso:\n<<<RESULTADO\n' + x.res.slice(0, 1200) + '\nRESULTADO>>>')];
+    return [];
+  }
+  // Las que propone el Director cuando responde él mismo; si no trae, unas de arranque
+  function sugerenciasRespuesta(P) {
+    var L = (Array.isArray(P.sugerencias) ? P.sugerencias : []).map(function (s) {
+      var t = String((s && (s.t || s.label)) || '').replace(/[*#_`<>]/g, '').trim(), p = String((s && (s.p || s.prompt)) || t).trim();
+      return t && t.length <= 40 ? sug(t, p.slice(0, 400)) : null; }).filter(Boolean).slice(0, 3);
+    return L.length >= 2 ? L : [sug('Dame 3 ideas de reels', 'Dame 3 ideas de reels para esta semana.'), sug('¿Qué publico esta semana?', '¿Qué me recomiendas publicar esta semana?')];
+  }
+  M.sugerenciasCadena = sugerenciasCadena; M.sugerenciasRespuesta = sugerenciasRespuesta;
+
   async function correr(comp, q, P) {
+    var piezaRef = null, titulos = [];
     EST = null;
     var seq = P.plan.map(function (s) { return s.agente; }).concat(['director']);
     var ins = P.plan.map(function (s) { return s.instruccion || ''; }).concat(['']);
@@ -288,7 +326,7 @@
             // id fijo por pedido y posición: si se reintenta, se reescribe la misma pieza en vez de duplicarla
             var npid = String(cont.id || nid()) + '-' + (pi + 1), tit = titulo(partes[pi], q);
             var tx = sinTitulo(partes.length > 1 ? (sinNumero(partes[pi]) || partes[pi]) : partes[pi], tit) + notaEquipo;
-            try { await setDoc(cp() + '/piezas/' + npid, { id: npid, titulo: tit, formato: cont.formato, etapa: 'guion', texto: tx, aprobacion: 'pendiente', version: 1, origen: 'director', pedido: cont.id, creado: new Date().toISOString() }); creada++; }
+            try { await setDoc(cp() + '/piezas/' + npid, { id: npid, titulo: tit, formato: cont.formato, etapa: 'guion', texto: tx, aprobacion: 'pendiente', version: 1, origen: 'director', pedido: cont.id, creado: new Date().toISOString() }); creada++; titulos.push(tit); if (!piezaRef) piezaRef = { titulo: tit, texto: tx }; }
             catch (e) { console.warn('[creator-os] no se pudo crear la pieza', npid, e); }
           }
         }
@@ -323,7 +361,7 @@
       else if (a.id === 'calidad' && cont) cont.calidad = res; // el veredicto de Calidad sobre la pieza de contenido
     }
     M.activos = {}; pintarPisos();
-    decir(comp, { dir: true, text: prevRes.replace(/[*#_`]+/g, '').trim() || 'Listo 👍' });
+    decir(comp, { dir: true, text: prevRes.replace(/[*#_`]+/g, '').trim() || 'Listo 👍', sug: sugerenciasCadena({ q: q, pieza: piezaRef, titulos: titulos, total: titulos.length, formato: cont && cont.formato, veredicto: veredicto, calidad: cont && cont.calidad, res: piezaRef ? '' : (cont ? cont.res : '') }) });
   }
 
   // ---------- aprendizaje ----------
@@ -357,17 +395,18 @@
   M.editarRegla = function (viejo, nuevo) { var ap = ((M.c || {}).aprendido || []).map(function (x) { return x.t === viejo ? Object.assign({}, x, { t: nuevo, editado: new Date().toISOString() }) : x; }); return updDoc(cp(), { aprendido: ap }); };
 
   // ---------- Director (reemplaza las respuestas de la demo) ----------
-  M.reply = function (comp, texto) {
+  M.reply = function (comp, texto, opts) {
     var say = function (m) { decir(comp, m); };
     if (!M.ok) { if (!CID) return false; say({ dir: true, text: 'Me estoy conectando a tu oficina. Escríbeme otra vez en unos segundos 🙏' }); return true; }
     comp.setState({ dirTyping: true });
-    Promise.all([aprender(texto, 'chat'), plan(texto)]).then(function (R) {
+    // un chip de sugerencia trae texto de la pieza: de ahí no se aprenden reglas
+    Promise.all([opts && opts.chip ? null : aprender(texto, 'chat'), plan(texto)]).then(function (R) {
       var regla = R[0], P = R[1];
       if (!P.plan.length) {
         comp.setState({ dirTyping: false });
         // Si era una preferencia, el Director confirma lo que anotó en vez de pedir más detalles
         if (regla) { say({ dir: true, text: regla.ya ? 'Eso ya lo tengo anotado: «' + reglaTxt(regla.t) + '». Tu equipo lo sigue cumpliendo.' : 'Anotado: «' + reglaTxt(regla.t) + '». Así lo hará tu equipo desde ahora.' }); return; }
-        say({ dir: true, text: P.respuesta || (P.error ? 'Se me cruzaron los cables 😅 Inténtalo otra vez.' : '¿Me cuentas un poco más?') }); return;
+        say({ dir: true, text: P.respuesta || (P.error ? 'Se me cruzaron los cables 😅 Inténtalo otra vez.' : '¿Me cuentas un poco más?'), sug: P.error ? [] : sugerenciasRespuesta(P) }); return;
       }
       if (regla && !regla.ya) say({ dir: true, text: 'Anotado: «' + reglaTxt(regla.t) + '».' });
       say({ dir: true, text: P.aviso || 'Ya estoy en eso 👍' });
