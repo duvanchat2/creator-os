@@ -36,6 +36,7 @@
       nets[r] = Object.assign({}, nets[r] || {}, {
         estado: est, st: LEGACY[est] || 'off', handle: x.cuenta || (est === 'conectada' ? (c.handle || null) : null),
         metricasAt: x.metricasAt || (c.metricas_al && c.metricas_al[r]) || null, fuente: x.fuente || FUENTE[r],
+        metricasIntentoAt: x.metricasIntentoAt || null,
         // La ronda conecta la cuenta que encuentra abierta en el navegador: el cliente confirma que es la suya
         confirmada: x.confirmada !== false
       });
@@ -178,7 +179,7 @@
     var pr = 'Eres el Director del equipo de contenido de ' + esc((M.c || {}).nombre) + '. El cliente solo habla contigo; tú decides qué agentes trabajan y en qué orden.\n\nAgentes:\n' + cat + ctxRedes() +
       '\n\nRecetas:\n' + RECETAS + '\n\nReglas: usa una receta si encaja; si no, la cadena más corta (máx. 5). Si es un saludo o una duda simple, plan vacío y contesta tú en "respuesta". Cada instrucción es una frase concreta. Solo puedes elegir agentes de la lista; nunca publicas ni borras nada desde aquí. En «aviso» nunca prometas revisar o analizar una red que no esté conectada y leída: si el cliente pide eso, deja el plan vacío y contesta tú en «respuesta» (corto, con líneas en blanco entre ideas): todavía no está conectada, cómo conectarla (Mis redes → Conectar) y qué sí puedes hacer ahora con su marca. ' + REGLA_DATOS + '\n\n<pedido>\n' + limpia(q) + '\n</pedido>' +
       estiloTexto('director') +
-      '\n\nResponde SOLO JSON: {"plan":[{"agente":"id","instruccion":"..."}],"aviso":"frase corta y cercana con un emoji","respuesta":"solo si el plan está vacío","sugerencias":[{"t":"etiqueta de 3 a 5 palabras con verbo concreto","p":"la instrucción completa que el cliente te mandaría"}]} (sugerencias: solo si el plan está vacío; 2 o 3 siguientes pasos lógicos según tu respuesta, uno para avanzar y uno para ajustar; nunca «Más info» ni «Continuar»)';
+      '\n\nResponde SOLO JSON: {"plan":[{"agente":"id","instruccion":"..."}],"aviso":"frase corta y cercana con un emoji","respuesta":"solo si el plan está vacío","tipo":"contenido si tu respuesta trae un guion, ideas, un carrusel o una propuesta lista para usar; charla si no","sugerencias":[{"t":"etiqueta de 3 a 5 palabras con verbo concreto","p":"la instrucción completa que el cliente te mandaría"}]} (sugerencias: solo si el plan está vacío; 2 o 3 siguientes pasos lógicos según tu respuesta, uno para avanzar y uno para ajustar; nunca «Más info» ni «Continuar»)';
     var nombrado = agenteNombrado(q, A), r = null;
     try {
       r = await ia(pr);
@@ -303,6 +304,17 @@
     return L.length >= 2 ? L : [sug('Dame 3 ideas de reels', 'Dame 3 ideas de reels para esta semana.'), sug('¿Qué publico esta semana?', '¿Qué me recomiendas publicar esta semana?')];
   }
   M.sugerenciasCadena = sugerenciasCadena; M.sugerenciasRespuesta = sugerenciasRespuesta;
+  // ¿La respuesta directa del Director trae contenido usable (guion, ideas, carrusel)? Respaldo si el plan no dice «tipo»
+  function esContenido(t) { t = String(t || ''); return t.length > 120 && /\b(gancho|cuerpo|cierre|cta)\b[^:\n]{0,30}:|l[aá]mina\s*\d|\bidea\s*\d*\s*:|^\s*\d+[.)]\s+\S/im.test(t); }
+  M.esContenido = esContenido;
+  // «Enviar a Bandeja» / «Aprobar → Por hacer»: la propuesta del chat se guarda como pieza, igual que las de la cadena
+  M.guardarPieza = async function (res, q, aprobado) {
+    if (!M.db) throw new Error('sin_db');
+    var limpio = String(res || '').replace(/[*#_`]+/g, '').trim(), id = nid();
+    var formato = /l[aá]mina\s*\d|slide\s*\d/i.test(limpio) ? 'carrusel' : 'reel', tit = titulo(limpio, q);
+    await setDoc(cp() + '/piezas/' + id, { id: id, titulo: tit, formato: formato, etapa: 'guion', texto: sinTitulo(limpio, tit), aprobacion: aprobado ? 'aprobado' : 'pendiente', version: 1, origen: 'director', creado: new Date().toISOString() });
+    return id;
+  };
 
   async function correr(comp, q, P) {
     var piezaRef = null, titulos = [];
@@ -406,7 +418,8 @@
         comp.setState({ dirTyping: false });
         // Si era una preferencia, el Director confirma lo que anotó en vez de pedir más detalles
         if (regla) { say({ dir: true, text: regla.ya ? 'Eso ya lo tengo anotado: «' + reglaTxt(regla.t) + '». Tu equipo lo sigue cumpliendo.' : 'Anotado: «' + reglaTxt(regla.t) + '». Así lo hará tu equipo desde ahora.' }); return; }
-        say({ dir: true, text: P.respuesta || (P.error ? 'Se me cruzaron los cables 😅 Inténtalo otra vez.' : '¿Me cuentas un poco más?'), sug: P.error ? [] : sugerenciasRespuesta(P) }); return;
+        var contenido = !P.error && !!P.respuesta && (P.tipo === 'contenido' || (P.tipo !== 'charla' && esContenido(P.respuesta)));
+        say({ dir: true, text: P.respuesta || (P.error ? 'Se me cruzaron los cables 😅 Inténtalo otra vez.' : '¿Me cuentas un poco más?'), sug: P.error || contenido ? [] : sugerenciasRespuesta(P), acciones: contenido ? { q: (opts && opts.q) || texto, res: P.respuesta } : null }); return;
       }
       if (regla && !regla.ya) say({ dir: true, text: 'Anotado: «' + reglaTxt(regla.t) + '».' });
       say({ dir: true, text: P.aviso || 'Ya estoy en eso 👍' });
@@ -462,7 +475,7 @@
   function lineas(t) { return String(t || '').split(/\n/).map(function (x) { return x.replace(/^[\s\d.)\-•*#]+/, '').replace(/^idea\s*\d+\s*[.):\-–]\s*/i, '').trim(); }).filter(Boolean); }
   function pintarPiezas(comp) {
     var P = M.piezas || []; if (!comp.setState) return;
-    var card = function (x) { return { id: x.n, pid: x.pid, title: x.titulo || 'Pieza nueva', kind: KINDP[x.formato] || 'reel', len: x.formato === 'reel' ? 'Guion' : '', texto: x.texto || '', nota: x.nota || '', preview: /^\/_blob\/[A-Za-z0-9_-]+$/.test(x.preview || '') ? x.preview : '', real: true }; };
+    var card = function (x) { return { id: x.n, pid: x.pid, title: x.titulo || 'Pieza nueva', kind: KINDP[x.formato] || 'reel', len: x.formato === 'reel' ? 'Guion' : '', texto: x.texto || '', nota: x.nota || '', preview: /^\/_blob\/[A-Za-z0-9_-]+$/.test(x.preview || '') ? x.preview : '', formato: x.formato || 'reel', duracion_s: typeof x.duracion_s === 'number' ? x.duracion_s : null, proporcion: /^\d{1,2}:\d{1,2}$/.test(String(x.proporcion || '')) ? x.proporcion : '', real: true }; };
     comp.setState({
       aprobar: P.filter(function (x) { return x.aprobacion === 'pendiente'; }).map(card),
       proceso: P.filter(function (x) { return x.aprobacion === 'cambios'; }).map(function (x) { var c = card(x); c.status = 'Haciendo tus cambios'; c.p = 15; c.note = x.nota || ''; return c; }),
@@ -577,6 +590,28 @@
   // Versión: la ronda deja en vivo/resumen.actualizacion la versión nueva que encontró; /creator-os:actualizar
   // sube clientes/{cid}.plantilla_version. Distintas → aviso en la campana. Si plantilla_version cambia con la
   // plataforma abierta, esta página es la versión anterior: se pide recargar.
+  // Acción que ofrece una notificación de la oficina, según su texto (los textos de la ronda son fijos: ver SKILL «Avisos tal cual»)
+  var REDES_N = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', youtube: 'YouTube' };
+  function accionDe(t) {
+    t = String(t || ''); var m = t.match(/\/creator-os:(conectar|actualizar|ronda|frecuencia|respaldo)(?:\s+(instagram|facebook|tiktok|youtube))?/i);
+    if (m) return { tipo: 'copiar', cmd: '/creator-os:' + m[1].toLowerCase() + (m[2] ? ' ' + m[2].toLowerCase() : ''), label: 'Copiar comando' };
+    if (/no pude leer tus n[uú]meros|se desconect/i.test(t)) { var r = (t.match(/instagram|facebook|tiktok|youtube/i) || [''])[0].toLowerCase(); return { tipo: 'copiar', cmd: '/creator-os:conectar' + (r ? ' ' + r : ''), label: 'Reintentar' }; }
+    if (/confirma en mis redes|es tu cuenta/i.test(t)) return { tipo: 'ir', screen: 'redes', label: 'Revisar' };
+    return null;
+  }
+  // Cuentas que la ronda conectó y el cliente todavía no confirmó: notificación con «Aprobar cuenta»
+  function revisarCuentas() {
+    var A = window.__coAvisos, R = (M.c && M.c.redes) || {};
+    if (!A) { if (!M.esperaCuentas) { M.esperaCuentas = true; window.addEventListener('co-avisos', function una() { window.removeEventListener('co-avisos', una); M.esperaCuentas = false; revisarCuentas(); }); } return; }
+    Object.keys(REDES_N).forEach(function (r) {
+      var x = R[r] || {}, id = 'cuenta-' + r + '-' + String(x.cuenta || '').replace(/[^a-z0-9_.]/gi, '');
+      var pendiente = x.estado === 'conectada' && x.confirmada === false;
+      var esta = (A.items || []).some(function (y) { return y.id === id; });
+      if (pendiente && !esta) A.add({ id: id, type: 'info', icon: 'person_check', color: '#F5A524', title: '¿' + (x.cuenta || 'Esta cuenta') + ' es tu cuenta de ' + REDES_N[r] + '?', detail: 'La encontramos abierta en tu navegador y la conectamos. Confírmalo para que tu oficina lea sus números.', who: 'Gerente de redes', accion: { tipo: 'cuenta', red: r, label: 'Aprobar cuenta', segundo: { tipo: 'ir', screen: 'redes', label: 'Revisar' } }, vivo: !!M.vivoListo });
+      if (!pendiente && esta) A.drop(id);
+    });
+  }
+  M.revisarCuentas = revisarCuentas;
   function revisarVersion() {
     if (!M.c) return;
     var inst = M.c.plantilla_version != null ? String(M.c.plantilla_version) : '';
@@ -588,7 +623,7 @@
     if (!A) { if (!M.esperaAvisos) { M.esperaAvisos = true; window.addEventListener('co-avisos', function una() { window.removeEventListener('co-avisos', una); M.esperaAvisos = false; revisarVersion(); }); } return; }
     var id = 'upd-' + nueva;
     if (inst && String(nueva) !== inst) {
-      if (!(A.items || []).some(function (x) { return x.id === id; })) A.add({ id: id, type: 'info', icon: 'system_update', color: '#5EB8FF', title: 'Hay una versión nueva de Creator OS (' + nueva + ')', who: 'Tu oficina', detail: 'Para ponerla, escribe /creator-os:actualizar en Claude Code, en tu carpeta de Creator OS. Tus datos no se tocan. Después cierra y abre tu plataforma (o Ctrl+R).' });
+      if (!(A.items || []).some(function (x) { return x.id === id; })) A.add({ id: id, type: 'info', icon: 'system_update', color: '#5EB8FF', title: 'Hay una versión nueva de Creator OS (' + nueva + ')', who: 'Tu oficina', detail: 'Para ponerla, escribe /creator-os:actualizar en Claude Code, en tu carpeta de Creator OS. Tus datos no se tocan. Después cierra y abre tu plataforma (o Ctrl+R).', accion: { tipo: 'copiar', cmd: '/creator-os:actualizar', label: 'Copiar comando' }, vivo: !!M.vivoListo });
     } else if ((A.items || []).some(function (x) { return x.id === id; })) A.drop(id);
   }
   M.recargarAhora = function () { try { location.reload(); } catch (e) {} };
@@ -607,6 +642,7 @@
       M.marca = M.c.nombre || null; M.ok = true;
       syncNets(M.c);
       revisarVersion();
+      revisarCuentas();
       M.comps.forEach(pintar);
       try { window.dispatchEvent(new CustomEvent('co-cliente')); } catch (e) {}
     }, function () {});
@@ -645,10 +681,11 @@
         var vistos = {}; (window.__coAvisos.items || []).forEach(function (x) { vistos[x.id] = 1; });
         act.slice(-15).reverse().forEach(function (it, i) {
           var id = 'act-' + (it.id || it.at || i);
-          if (!vistos[id]) window.__coAvisos.add({ id: id, type: 'info', icon: 'info', color: '#5EB8FF', title: String(it.texto || '').slice(0, 140), who: it.agente || 'Tu oficina', time: it.at ? new Date(it.at).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '' });
+          if (!vistos[id]) window.__coAvisos.add({ id: id, type: 'info', icon: 'info', color: '#5EB8FF', title: String(it.texto || '').slice(0, 140), detail: String(it.texto || '').slice(0, 600), who: it.agente || 'Tu oficina', time: it.at ? new Date(it.at).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '', accion: accionDe(it.texto), vivo: !!M.vivoListo });
         });
       }
       cargarActividad();
+      setTimeout(function () { M.vivoListo = true; }, 1500);
     }, function () {});
   }
   init();

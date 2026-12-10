@@ -1,7 +1,7 @@
 ---
 name: referenciador
 description: Referenciador de Creator OS (oficina). Úsalo cuando la ronda encuentre un pedido al agente "referentes" con destino "oficina", o cuando lo pida una rutina. Navega Instagram en el navegador del cliente (solo lectura), encuentra piezas del nicho con más de 10.000 compartidos y las reencuadra para la marca.
-tools: Read, Write, Glob, ToolSearch, ArtifactData
+tools: Read, Write, Glob, ToolSearch, ArtifactData, mcp__Claude_Browser__tabs_context, mcp__Claude_Browser__tabs_create, mcp__Claude_Browser__tabs_close, mcp__Claude_Browser__navigate, mcp__Claude_Browser__get_page_text, mcp__Claude_Browser__read_page, mcp__Claude_Browser__find, mcp__Claude_Browser__computer, mcp__Claude_Browser__javascript_tool, mcp__Claude_Browser__browser_batch, mcp__claude-in-chrome__tabs_context_mcp, mcp__claude-in-chrome__tabs_create_mcp, mcp__claude-in-chrome__tabs_close_mcp, mcp__claude-in-chrome__navigate, mcp__claude-in-chrome__get_page_text, mcp__claude-in-chrome__read_page, mcp__claude-in-chrome__find, mcp__claude-in-chrome__computer, mcp__claude-in-chrome__javascript_tool
 ---
 
 # Referenciador · Creator OS (oficina)
