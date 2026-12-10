@@ -43,6 +43,7 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
 ::selection{background:color-mix(in srgb, var(--acc,#FFFFFF) 32%, transparent);color:#FFFFFF}
 *{caret-color:var(--acc,#FFFFFF);scrollbar-width:thin;scrollbar-color:#2E3647 transparent}
 @keyframes co-rec{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes co-mic{0%{box-shadow:0 0 0 0 rgba(242,84,91,.55)}100%{box-shadow:0 0 0 10px rgba(242,84,91,0)}}
 </style>
 <script src="co-motor.js"></script>
 <script src="datos-demo.js"></script>
@@ -508,6 +509,13 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
                       <span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; color:#8a8a8a; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">chevron_right</span>
                     </button>
                   </sc-if>
+                  <sc-if value="{{ msg.hasSug }}">
+                    <div role="group" aria-label="Sugerencias para continuar" data-sugerencias="1" style="display:flex; flex-wrap:wrap; gap:8px">
+                      <sc-for list="{{ msg.sug }}" as="sg" hint-placeholder-count="3">
+                        <button type="button" onClick="{{ sg.onClick }}" aria-disabled="{{ sg.dis }}" data-sug="{{ sg.label }}" style="opacity:{{ sg.op }}; cursor:{{ sg.cursor }}; min-height:40px; padding:0 14px; border:0; border-radius:999px; background:transparent; box-shadow:inset 0 0 0 1px rgba(255,255,255,.18); color:#FFFFFF; font-size:14px; font-weight:600; display:flex; align-items:center; gap:6px; text-align:left; transition:transform 150ms cubic-bezier(.23,1,.32,1), background-color 160ms cubic-bezier(.23,1,.32,1), box-shadow 160ms cubic-bezier(.23,1,.32,1)" style-hover="background:rgba(255,255,255,.08); box-shadow:inset 0 0 0 1px rgba(255,255,255,.32)" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff">{{ sg.label }}<sc-if value="{{ sg.isGo }}"><span aria-hidden="true" style="font-family:'Material Symbols Rounded'; font-size:18px; width:18px; height:18px; overflow:hidden; line-height:1; color:#a6a6a6">arrow_forward</span></sc-if></button>
+                      </sc-for>
+                    </div>
+                  </sc-if>
                 </div>
               </sc-for>
               <sc-if value="{{ dirTyping }}">
@@ -601,9 +609,9 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
               <button onClick="{{ cancelRec }}" aria-label="Cancelar grabación" style="width:36px; height:36px; flex:none; border:0; border-radius:50%; background:rgba(255,255,255,.08); color:#FFFFFF; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.16)" style-active="transform:scale(.94)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">delete</span></button>
             </div>
           </sc-if>
-          <sc-if value="{{ showWand }}"><button type="button" onClick="{{ onWand }}" data-wand="1" aria-label="{{ wandLabel }}" title="{{ wandLabel }}" aria-busy="{{ wandBusy }}" style="outline:{{ ringWand }}; outline-offset:2px; width:44px; height:44px; flex:none; border:0; border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1); background:transparent; color:{{ wandFg }}" style-hover="background:rgba(255,255,255,.08)" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span aria-hidden="true" style="font-family:'Material Symbols Rounded'; font-size:22px; width:22px; height:22px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24; animation:{{ wandAnim }}">{{ wandIcon }}</span></button></sc-if>
           <sc-if value="{{ showEstiloBtn }}"><button type="button" onClick="{{ toggleEstilo }}" data-estilo-btn="1" aria-label="{{ estiloLabel }}" title="{{ estiloLabel }}" aria-expanded="{{ estiloOpen }}" aria-haspopup="dialog" style="outline:{{ ringEstilo }}; outline-offset:2px; width:44px; height:44px; flex:none; border:0; border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1); background:{{ estiloBg }}; color:#a6a6a6" style-hover="background:rgba(255,255,255,.08)" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span aria-hidden="true" style="font-family:'Material Symbols Rounded'; font-size:22px; width:22px; height:22px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">tune</span></button></sc-if>
-          <button onClick="{{ mic }}" aria-label="{{ micLabel }}" style="width:44px; height:44px; flex:none; border:0; border-radius:50%; background:{{ micBg }}; color:{{ micFg }}; cursor:pointer; display:{{ micDisp }}; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">{{ micIcon }}</span></button>
+          <sc-if value="{{ showWand }}"><button type="button" onClick="{{ onWand }}" data-wand="1" aria-label="{{ wandLabel }}" title="{{ wandLabel }}" aria-busy="{{ wandBusy }}" style="outline:{{ ringWand }}; outline-offset:2px; width:44px; height:44px; flex:none; border:0; border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1); background:transparent; color:{{ wandFg }}" style-hover="background:rgba(255,255,255,.08)" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span aria-hidden="true" style="font-family:'Material Symbols Rounded'; font-size:22px; width:22px; height:22px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24; animation:{{ wandAnim }}">{{ wandIcon }}</span></button></sc-if>
+          <button onClick="{{ mic }}" data-mic="{{ micSt }}" aria-label="{{ micLabel }}" title="{{ micLabel }}" aria-busy="{{ micBusy }}" style="opacity:{{ micOp }}; animation:{{ micPulse }}; width:44px; height:44px; flex:none; border:0; border-radius:50%; background:{{ micBg }}; color:{{ micFg }}; cursor:pointer; display:{{ micDisp }}; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; animation:{{ micSpin }}; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">{{ micIcon }}</span></button>
           <sc-if value="{{ d }}" hint-placeholder-val="{{ true }}">
             <button onClick="{{ sendBtn }}" aria-disabled="{{ sendDis }}" style="opacity:{{ sendOp }}; height:44px; flex:none; padding:0 20px; border:0; border-radius:20px; background:#FFFFFF; color:#000000; font-weight:700; font-size:16px; display:flex; align-items:center; gap:8px; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)" style-hover="background:#e6e6e6">Enviar<span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">send</span></button>
           </sc-if>
@@ -740,6 +748,8 @@ const SCREENS = { edificio: 'Mi edificio', bandeja: 'Bandeja', porhacer: 'Por ha
 const BARS = Array.from({ length: 30 }, (_, i) => Math.round(22 + 26 * Math.abs(Math.sin(i * 1.7)) + i * 1.3 + (i === 22 ? 60 : 0)));
 
 const FULL_SCRIPT = {"11":[["0–3 s","Primer plano, mirando a cámara","«¿Te da miedo blanquearte los dientes?»"],["3–8 s","Tú en el consultorio, con la bata","«Mucha gente cree que el blanqueamiento daña el esmalte.»"],["8–14 s","Texto en pantalla: MITO ✕","«No lo daña. Lo que lo daña es hacerlo sin control.»"],["14–20 s","Muestras la férula o el gel","«Por eso siempre empezamos con una revisión.»"],["20–25 s","Vuelves a cámara, sonriendo","«¿Quieres saber si es para ti? Escríbeme SONRISA.»"]],"12":[["0–2 s","Foto del antes, sin hablar","Música suave, sin voz"],["2–4 s","Zoom lento a la sonrisa","Texto: «Ana no sonreía en fotos»"],["4–6 s","Corte seco al después","La música sube"],["6–12 s","Ana sonriendo de verdad","Texto: «Tu sonrisa es tuya»"],["12–15 s","Logo del consultorio","Texto: «Escríbeme SONRISA»"]],"13":[["0–3 s","Tú mordiendo un lapicero","«¿Haces esto? Para.»"],["3–7 s","Hábito 1, texto «1»","«Morder lapiceros astilla el borde de los dientes.»"],["7–11 s","Cepillado fuerte, texto «2»","«Cepillarte muy fuerte desgasta la encía.»"],["11–15 s","Hilo dental, texto «3»","«Y olvidar el hilo es dejar la mitad sin limpiar.»"],["15–20 s","Vuelves a cámara","«Guarda esto y escríbeme SONRISA si tienes dudas.»"]],"14":[["0–3 s","Pregunta directa a cámara","«¿Cuánto dura un diseño de sonrisa?»"],["3–10 s","Tú, explicando tranquila","«Bien cuidado, entre 10 y 15 años.»"],["10–15 s","Texto en pantalla con la cifra","«Escríbeme SONRISA y te cuento cómo cuidarlo.»"]]};
+const MIC_BLOQ = 'Micrófono bloqueado. Para dictar, actívalo en el menú Permisos de tu plataforma (o en la configuración del navegador) y vuelve a tocar el micrófono. Mientras, puedes escribir.';
+const MIC_NO = 'El dictado no está disponible en este navegador. Usa Chrome, Edge o la app de Claude, o escribe tu mensaje.';
 class Component extends DCLogic {
   refVideo = React.createRef();
   fileRef = React.createRef(); waveRef = React.createRef(); refPanel = React.createRef();
@@ -834,11 +844,11 @@ class Component extends DCLogic {
     this.onFocusChat = (e) => { this.setState(e && e.detail && e.detail.text ? { chatOpen: true, draft: e.detail.text } : { chatOpen: true }); setTimeout(() => this.inputRef.current && this.inputRef.current.focus(), 30); };
     window.addEventListener('co-focus-chat', this.onFocusChat);
     if (window.__coReal && window.claude && window.claude.use) window.claude.use('dictation').then(d => {
-      if (!d || this.gone3d) return; this.dict = d;
+      if (this.gone3d) return; this.setState({ dictKnown: true }); if (!d) return; this.dict = d;
       this.dictOff = [
         d.onPartial(({ text }) => this.setState({ dictPartial: text || '' })),
-        d.onFinal(({ text }) => this.setState(s => ({ draft: s.draft ? s.draft + (text || '') : String(text || '').replace(/^\s+/, ''), dictPartial: '' }))),
-        d.onState(({ state, reason }) => { this.setState(state === 'idle' ? { dictOn: false, dictPartial: '' } : { dictOn: true }); if (state === 'idle' && reason === 'unavailable') this.setState({ dictOk: false }); })
+        d.onFinal(({ text }) => this.setState(s => { const t = String(text || ''); return { dictPartial: '', draft: !s.draft ? t.replace(/^\s+/, '') : s.draft + (/\s$/.test(s.draft) || /^\s/.test(t) ? '' : ' ') + t }; })),
+        d.onState(({ state, reason }) => { this.setState(state === 'idle' ? { dictOn: false, dictSt: 'idle', dictPartial: '' } : { dictOn: true, dictSt: state, dictBlocked: false }); if (state === 'idle' && reason === 'unavailable') this.setState({ dictOk: false }); if (state === 'idle' && reason === 'not_granted') this.setState({ dictBlocked: true }); })
       ];
       this.setState({ dictOk: true });
     }).catch(() => {});
@@ -1001,15 +1011,15 @@ class Component extends DCLogic {
 
   // Dictado de Claude (permiso «dictation»): start() va directo en el clic, sin esperar nada antes
   dictar() {
-    const d = this.dict; if (!d) return;
+    const d = this.dict; if (!d) { this.toast('mic_off', '#F5A524', MIC_NO); return; }
     if (this.state.dictOn) { d.stop().catch(() => {}); return; }
     d.start().catch(e => {
       const c = e && e.code; this.setState({ dictOn: false, dictPartial: '' });
-      if (c === 'not_granted') this.toast('mic_off', '#F5A524', 'No hay permiso para el micrófono. Actívalo en el menú Permisos de tu plataforma o escribe tu mensaje.');
-      else if (c === 'unavailable') { this.setState({ dictOk: false }); this.toast('mic_off', '#F5A524', 'El dictado no está disponible aquí. Escribe tu mensaje.'); }
+      if (c === 'not_granted') { this.setState({ dictBlocked: true }); this.toast('mic_off', '#F5A524', MIC_BLOQ); }
+      else if (c === 'unavailable') { this.setState({ dictOk: false }); this.toast('mic_off', '#F5A524', MIC_NO); }
       else if (c === 'rate_limited' || c === 'upstream_error') this.toast('mic_off', '#F5A524', 'No pude escucharte ahora. Inténtalo en un momento.');
     });
-    this.setState({ dictOn: true });
+    this.setState(x => !x.dictSt || x.dictSt === 'idle' ? { dictOn: true, dictSt: 'starting' } : null);
   }
   // La varita: reescribe el borrador como una instrucción clara; un segundo toque lo deshace
   wand() {
@@ -1023,14 +1033,14 @@ class Component extends DCLogic {
       this.inputRef.current && this.inputRef.current.focus();
     }).catch(() => { this.setState({ mejorando: false }); this.toast('info', '#F5A524', 'No pude mejorarla ahora. Envíala así o inténtalo otra vez.'); });
   }
-  send(textArg) {
+  send(textArg, prompt) {
     const text = (textArg ?? this.state.draft).trim(); if (!text) return;
     // Cliente real: un pedido a la vez y directo al motor (sin el temporizador de la demo, que perdía mensajes)
     if (this.state.dictOn && this.dict) this.dict.stop().catch(() => {});
     if (window.__coReal && window.__coMotor && window.__coMotor.ok) {
       if (this.state.dirTyping) { this.toast('info', '#5EB8FF', 'Espera a que termine el pedido anterior'); return; }
       this.setState(s => ({ chat: [...s.chat, { me: true, text }], draft: '', prevDraft: null, mejorado: null, dictPartial: '', chatOpen: true })); this.lastText = text;
-      window.__coMotor.reply(this, text); return;
+      window.__coMotor.reply(this, prompt || text, prompt ? { chip: true } : undefined); return;
     }
     this.setState(s => ({ chat: [...s.chat, { me: true, text }], draft: '', prevDraft: null, mejorado: null, dictPartial: '', chatOpen: true }));
     this.lastText = text;
@@ -1177,7 +1187,8 @@ class Component extends DCLogic {
     const faqs = FAQ.map(([q, a], i) => ({ q, a, open: s.faq === i, rot: s.faq === i ? '180deg' : '0deg', onToggle: () => this.setState(x => ({ faq: x.faq === i ? null : i })) }));
 
     const bubble = (x) => x.me ? { align: 'flex-end', bg: accent, fg: '#000000' } : { align: 'flex-start', bg: '#1F1F1F', fg: '#FFFFFF' };
-    const chat = s.chat.map(x => ({ ...x, ...bubble(x), hasCard: !!x.card, cardIcon: x.card && x.card.icon, cardText: x.card && x.card.text, onCard: x.card ? () => this.go(x.card.go) : null }));
+    const chat = s.chat.map((x, i) => { const last = i === s.chat.length - 1, busy = !!s.dirTyping; return { ...x, ...bubble(x), hasCard: !!x.card, cardIcon: x.card && x.card.icon, cardText: x.card && x.card.text, onCard: x.card ? () => this.go(x.card.go) : null,
+      hasSug: last && !!x.dir && Array.isArray(x.sug) && x.sug.length > 0, sug: (last && Array.isArray(x.sug) ? x.sug.slice(0, 3) : []).map(o => ({ label: o.label, isGo: !!o.go, dis: busy ? 'true' : 'false', op: busy ? .5 : 1, cursor: busy ? 'default' : 'pointer', onClick: () => { if (this.state.dirTyping) return; if (o.go) { this.setState({ chatOpen: false }); this.go(o.go); } else this.send(o.label, o.prompt); } })) }; });
     const chips = [['lightbulb', 'Quiero ideas'], ['movie', 'Edita mi video'], ['monitoring', '¿Mi mejor video?']].map(([icon, text]) => ({ icon, text, onClick: () => this.send(text) }));
 
     const L = {
@@ -1282,7 +1293,7 @@ class Component extends DCLogic {
       attach: () => { const el = this.fileRef.current; if (el) { el.value = ''; el.click(); } }, fileRef: this.fileRef,
       onFile: (e) => { const fl = [...(e.target.files || [])]; if (!fl.length) return; if (window.__coReal) { this.addMsg({ dir: true, text: 'Todavía no puedo recibir archivos por aquí 🙏 Guárdalo en la carpeta de tu marca en el PC y dime su nombre: tu oficina lo toma desde ahí.' }); return; } this.send('📎 ' + fl.map(x => x.name).join(', ')); },
       camNav: { up: () => this.h3d && this.h3d.nav('up'), down: () => this.h3d && this.h3d.nav('down'), left: () => this.h3d && this.h3d.nav('left'), right: () => this.h3d && this.h3d.nav('right'), zin: () => this.h3d && this.h3d.nav('in'), zout: () => this.h3d && this.h3d.nav('out') },
-      micDisp: window.__coReal ? (s.dictOk ? 'flex' : 'none') : 'flex', mic: () => window.__coReal ? this.dictar() : (this.state.listening ? this.stopRec() : this.startRec()), cancelRec: () => this.stopRec(true),
+      micDisp: window.__coReal ? (s.dictOk || s.dictKnown ? 'flex' : 'none') : 'flex', mic: () => window.__coReal ? this.dictar() : (this.state.listening ? this.stopRec() : this.startRec()), cancelRec: () => this.stopRec(true),
       hasRef: s.refId != null && !!s.ideas.find(x => x.id === s.refId), refV: (() => { const x = s.ideas.find(y => y.id === s.refId); if (!x) return {}; const tn = tone(x.id + 3), t = s.refT || 0, playing = !!s.refPlay, D = s.refDur || 15, mm = (v) => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
         return { ...tn, poster: window.__coReal ? (x.preview || '') : `posters/demo-${[1, 6, 11, 16, 21, 26][x.id % 6]}.jpg`, title: x.title, acct: x.acct, shares: x.shares, caption: (x.guion[0] || '').replace(/^Gancho: /, '').replace(/[«»]/g, ''), guion: x.guion.map((g, i) => ({ n: i + 1, text: g })), scenes: ((!x.real && FULL_SCRIPT[x.id]) || x.guion.map((g, i) => [`Paso ${i + 1}`, '', g])).map(([t, see, say]) => ({ t, see, say })), dur: ((FULL_SCRIPT[x.id] || []).slice(-1)[0] || [''])[0].split('–').pop() || '', canRecord: x.col !== 'listo',
           panelRef: this.refPanel, dir: d ? 'row' : 'column', h: d ? 'min(600px, calc(100vh - 160px))' : 'min(460px, 60vh)', infoW: d ? '400px' : '100%',
@@ -1290,9 +1301,16 @@ class Component extends DCLogic {
           toggle: (e) => { e.stopPropagation(); const el = this.refVideo.current; if (t >= D - .05) { if (el) el.currentTime = 0; this.setState({ refT: 0, refPlay: true }); } else this.setState({ refPlay: !playing }); },
           close: () => this.closeRef(), stop: (e) => e.stopPropagation(), onBackdrop: () => this.closeRef(), onKey: (e) => { if (e.key === 'Escape') this.closeRef(); if (e.key === ' ' && e.target === this.refPanel.current) { e.preventDefault(); this.setState({ refPlay: !playing }); } },
           onRecorded: () => { this.recorded(x.id); this.closeRef(); } }; })(),
-      notRec: !s.listening, listening: !!s.listening, waveRef: this.waveRef, micIcon: s.listening || s.dictOn ? 'stop' : 'mic', micLabel: window.__coReal ? (s.dictOn ? 'Terminar dictado' : 'Dictar con tu voz') : (s.listening ? 'Terminar grabación' : 'Grabar nota de voz'),
+      notRec: !s.listening, listening: !!s.listening, waveRef: this.waveRef, ...(() => {
+        const real = !!window.__coReal, st = s.dictSt || (s.dictOn ? 'listening' : 'idle');
+        const est = !real ? (s.listening ? 'grabando' : 'reposo') : !s.dictOk ? 'nodisponible' : s.dictBlocked && !s.dictOn ? 'bloqueado' : st === 'listening' ? 'grabando' : st === 'starting' || st === 'finishing' ? 'procesando' : 'reposo';
+        const L = { reposo: real ? 'Dictar con tu voz' : 'Grabar nota de voz', grabando: real ? 'Detener dictado' : 'Terminar grabación', procesando: st === 'starting' ? 'Abriendo el micrófono…' : 'Terminando de escribir lo que dijiste…', bloqueado: MIC_BLOQ, nodisponible: MIC_NO };
+        return { micSt: est, micLabel: L[est], micIcon: est === 'grabando' ? 'stop' : est === 'procesando' ? 'progress_activity' : est === 'bloqueado' || est === 'nodisponible' ? 'mic_off' : 'mic',
+          micSpin: est === 'procesando' ? 'co-spin 1s linear infinite' : 'none', micPulse: est === 'grabando' && real ? 'co-mic 1.4s ease-out infinite' : 'none',
+          micBusy: est === 'procesando' ? 'true' : 'false', micOp: est === 'bloqueado' || est === 'nodisponible' ? '.55' : '1' };
+      })(),
       recTime: `${Math.floor((s.recSec || 0) / 60)}:${String((s.recSec || 0) % 60).padStart(2, '0')}`, recHint: s.recText || (s.recFake ? 'Sin micrófono · demo' : 'Habla, te escucho…'),
-      micBg: s.listening || s.dictOn ? '#F2545B' : 'transparent', micFg: s.listening || s.dictOn ? '#fff' : '#8a8a8a',
+      micBg: s.listening || (s.dictOn && s.dictSt === 'listening') ? '#F2545B' : s.dictOn ? 'rgba(255,255,255,.12)' : 'transparent', micFg: s.listening || s.dictOn ? '#fff' : '#8a8a8a',
       draftShown: s.draft + (s.dictPartial ? (s.draft && !/\s$/.test(s.draft) ? ' ' : '') + s.dictPartial : ''),
       ...(() => {
         const MM = window.__coMotor, real = !!window.__coReal && !!MM, undo = s.prevDraft != null && s.draft === s.mejorado;
