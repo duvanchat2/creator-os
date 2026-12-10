@@ -310,14 +310,21 @@
   // «Enviar a Bandeja» / «Aprobar → Por hacer»: la propuesta del chat se guarda como pieza, igual que las de la cadena
   M.guardarPieza = async function (res, q, aprobado) {
     if (!M.db) throw new Error('sin_db');
-    var limpio = String(res || '').replace(/[*#_`]+/g, '').trim(), id = nid();
-    var formato = /l[aá]mina\s*\d|slide\s*\d/i.test(limpio) ? 'carrusel' : 'reel', tit = titulo(limpio, q);
-    await setDoc(cp() + '/piezas/' + id, { id: id, titulo: tit, formato: formato, etapa: 'guion', texto: sinTitulo(limpio, tit), aprobacion: aprobado ? 'aprobado' : 'pendiente', version: 1, origen: 'director', creado: new Date().toISOString() });
-    return id;
+    var limpio = String(res || '').replace(/[*#_`]+/g, '').trim();
+    var formato = /l[aá]mina\s*\d|slide\s*\d/i.test(limpio) ? 'carrusel' : 'reel';
+    // varias ideas numeradas → una pieza por idea; lo que va antes de la primera («Aquí tienes…») y los avisos («Falta: …») no son pieza
+    var partes = formato === 'carrusel' ? [limpio] : trozos(limpio).filter(function (p) { return !AVISO.test(lineaLimpia(p.split('\n')[0])); });
+    var ids = [];
+    for (var i = 0; i < partes.length; i++) {
+      var id = nid(), tit = titulo(partes[i], q);
+      await setDoc(cp() + '/piezas/' + id, { id: id, titulo: tit, formato: formato, etapa: 'guion', texto: sinTitulo(partes.length > 1 ? (sinNumero(partes[i]) || partes[i]) : partes[i], tit), aprobacion: aprobado ? 'aprobado' : 'pendiente', version: 1, origen: 'director', creado: new Date().toISOString() });
+      ids.push(id);
+    }
+    return ids;
   };
 
   async function correr(comp, q, P) {
-    var piezaRef = null, titulos = [];
+    var piezaRef = null, titulos = [], ultimoRes = '';
     EST = null;
     var seq = P.plan.map(function (s) { return s.agente; }).concat(['director']);
     var ins = P.plan.map(function (s) { return s.instruccion || ''; }).concat(['']);
@@ -368,11 +375,14 @@
       var bruto = String(r.text || '').slice(0, 20000), ent = hecho(bruto, paso), res = sinEntregue(bruto) || bruto;
       await updDoc(cp() + '/pedidos/' + id, { estado: 'hecho', respuesta: res, resumen: res.slice(0, 140) });
       await marcarAgente(a.id, ent, true);
-      prevId = id; prevRes = res; prevName = a.n;
+      prevId = id; prevRes = res; prevName = a.n; if (a.id !== 'director') ultimoRes = res;
       if (FORMATO[a.id]) cont = { id: id, res: res, formato: FORMATO[a.id] };
       else if (a.id === 'calidad' && cont) cont.calidad = res; // el veredicto de Calidad sobre la pieza de contenido
     }
     M.activos = {}; pintarPisos();
+    var veredictoF = (typeof veredicto !== 'undefined') ? veredicto : '';
+    var contenidoChat = !piezaRef && veredictoF !== 'RECHAZADO' && (esContenido(ultimoRes) || esContenido(prevRes));
+    if (contenidoChat) { decir(comp, { dir: true, text: prevRes.replace(/[*#_`]+/g, '').trim() || 'Listo 👍', acciones: { q: q, res: esContenido(ultimoRes) ? ultimoRes : prevRes } }); return; }
     decir(comp, { dir: true, text: prevRes.replace(/[*#_`]+/g, '').trim() || 'Listo 👍', sug: sugerenciasCadena({ q: q, pieza: piezaRef, titulos: titulos, total: titulos.length, formato: cont && cont.formato, veredicto: veredicto, calidad: cont && cont.calidad, res: piezaRef ? '' : (cont ? cont.res : '') }) });
   }
 

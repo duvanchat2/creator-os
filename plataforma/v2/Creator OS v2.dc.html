@@ -1164,9 +1164,9 @@ class Component extends DCLogic {
     const MM = window.__coMotor, k = aprobado ? 'porhacer' : 'bandeja', st = (this.state.acc || {})[i] || {};
     const marca = (v) => this.setState(x => ({ acc: { ...(x.acc || {}), [i]: { ...((x.acc || {})[i] || {}), ...v } } }));
     marca({ [k]: 'cargando' });
-    const hecho = (pid) => { marca({ [k]: 'hecho', pid }); this.toast('check_circle', '#3DD9A8', aprobado ? 'Aprobado: ya está en Por hacer' : 'Enviado a tu Bandeja para aprobar'); };
+    const hecho = (pids) => { pids = [].concat(pids || []); const n = pids.length; marca({ [k]: 'hecho', pids }); this.toast('check_circle', '#3DD9A8', aprobado ? (n > 1 ? 'Aprobadas: ' + n + ' ideas ya están en Por hacer' : 'Aprobado: ya está en Por hacer') : (n > 1 ? n + ' ideas enviadas a tu Bandeja para aprobar' : 'Enviado a tu Bandeja para aprobar')); };
     const falla = () => { marca({ [k]: null }); this.toast('info', '#F5A524', 'No se pudo guardar ahora. Inténtalo otra vez.'); };
-    if (aprobado && st.pid && MM && MM.marcarPieza) { MM.marcarPieza(st.pid, { aprobacion: 'aprobado' }).then(() => hecho(st.pid), falla); return; }
+    if (aprobado && st.pids && st.pids.length && MM && MM.marcarPieza) { Promise.all(st.pids.map(id => MM.marcarPieza(id, { aprobacion: 'aprobado' }))).then(() => hecho(st.pids), falla); return; }
     if (!MM || !MM.guardarPieza) return falla();
     MM.guardarPieza(a.res, a.q, aprobado).then(hecho, falla);
   }
