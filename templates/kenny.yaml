@@ -41,6 +41,8 @@ audio:
   pico_max_dbtp: -1.5
   rango_lra: 9
   limitador_mezcla: 0.89
+  ducking_db: 8             # 0.3.34: la musica baja 8 dB mientras se habla y vuelve en las pausas
+  pico_real_max: -1.0       # 0.3.34: pico real medido en el MP4 final; si no queda bajo esto, se corrige
   musica:
     carpeta: musica         # relativa a templates/
     lufs_defecto: -31       # si la receta no trae mus_lufs
@@ -76,3 +78,10 @@ salida:
   formato_pixel: yuv420p
   codec_audio: aac
   bitrate_audio: 256k
+
+revision:                   # 0.3.34: revisiones del corte (si se quita este bloque no se hace ninguna)
+  microcortes: true         # busca caidas de 20-50 ms del microfono dentro del clip y avisa con el segundo
+  reparar_microcortes: true # y las repara si hay tono de sala cerca (el largo y la sincronia no cambian)
+  fin_palabra_min_s: 0.02   # cada tramo termina al menos 20 ms despues de la ultima palabra
+  saltos_imagen: true       # mide la imagen a cada lado de cada union y avisa si el salto es brusco
+  salto_umbral: 3.0         # brusco = 3 veces o mas el movimiento normal entre cuadros

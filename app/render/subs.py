@@ -1,8 +1,9 @@
 """Subtitulos en formato ASS, portados de valor.py. Todo el estilo viene de la plantilla."""
+import math
 import re
 
 from app.render.receta import Receta
-from app.templates.schema import Subtitulos
+from app.templates.schema import ALTO_LINEA, Subtitulos
 
 # Palabras que no pueden cerrar una linea: pasan a la linea siguiente.
 COLGANTES = {"el", "la", "los", "las", "un", "una", "unos", "unas", "a", "al", "de", "del", "en", "con",
@@ -12,6 +13,7 @@ COLA_BLOQUE_S = 0.15
 EXTRA_ENTRE_BLOQUES_S = 0.35
 MIN_BLOQUE_S = 0.3
 FIN_FRASE = re.compile(r"[.?!]$")
+ANCHO_LETRA = 0.55  # ancho medio de una letra = tamano x esto (estimado, para avisar si el texto se sale)
 
 
 def a_salida(t: float, pieces: list[tuple[float, float]], pausas: dict[int, float] | None = None) -> float:
@@ -33,9 +35,26 @@ def _ts(t: float) -> str:
     return f"{int(t // 3600)}:{int(t % 3600 // 60):02d}:{t % 60:05.2f}"
 
 
-def bloques(words, tramos, pieces, receta: Receta, max_caracteres: int,
-            pausas: dict[int, float] | None = None) -> list[tuple[str, float, float]]:
-    """Devuelve [(texto, inicio_salida, fin_salida)]."""
+Palabra = tuple[str, float, float]
+
+
+def _repartir(chunk: list[Palabra], n: int) -> list[list[Palabra]]:
+    """Parte un bloque de mas de `n` palabras en bloques parejos de <= n, sin cerrar en articulo si se puede."""
+    k = -(-len(chunk) // n)
+    tam = [len(chunk) // k + (1 if i < len(chunk) % k else 0) for i in range(k)]
+    out, i = [], 0
+    for t in tam:
+        out.append(chunk[i:i + t])
+        i += t
+    for j in range(len(out) - 1):
+        if len(out[j]) > 1 and len(out[j + 1]) < n and out[j][-1][0].lower() in COLGANTES:
+            out[j + 1].insert(0, out[j].pop())
+    return out
+
+
+def trozos(words, tramos, receta: Receta, max_caracteres: int, palabras: int | None = None) -> list[list[Palabra]]:
+    """Las palabras de cada bloque de subtitulo, con sus tiempos del video original.
+    `palabras` (plantilla: palabras_por_bloque) manda sobre `max_caracteres`: ningun bloque pasa de ese numero."""
     ws = [(wd, s, e) for wd, s, e in words if any(a - 0.05 <= s <= b + 0.05 for a, b in tramos)]
     for t0, t1, txt in receta.wfix:
         toks = [x for x in txt.split(" ") if x]
@@ -64,24 +83,49 @@ def bloques(words, tramos, pieces, receta: Receta, max_caracteres: int,
             resto += 1
             if re.search(r"[.?!,]$", x[0]):
                 break
-        corto = len(txt) > max_caracteres and not (resto <= 2 and len(txt) <= max_caracteres + HOLGURA_FINAL)
+        if palabras:
+            corto = False
+        else:
+            corto = len(txt) > max_caracteres and not (resto <= 2 and len(txt) <= max_caracteres + HOLGURA_FINAL)
         salto = nxt and any(s < t <= nxt[1] + 1e-6 for t in receta.saltos)
         if FIN_FRASE.search(wd) or (re.search(r"[,:;]$", wd) and len(cur) >= 3) or corto or salto or not nxt:
             chunks.append(cur)
             cur = []
+        elif palabras and len(cur) >= palabras:  # lleno: los articulos/preposiciones del final pasan al siguiente
+            j = len(cur)
+            while j > 1 and cur[j - 1][0].lower() in COLGANTES:
+                j -= 1
+            chunks.append(cur[:j])
+            cur = cur[j:]
     for k in range(len(chunks) - 1):  # ninguna linea termina en articulo o preposicion
         while len(chunks[k]) > 1 and chunks[k][-1][0].lower() in COLGANTES:
             chunks[k + 1].insert(0, chunks[k].pop())
+    if palabras:  # pasar un articulo al bloque siguiente puede dejarlo con una palabra de mas
+        chunks = [p for c in chunks for p in (_repartir(c, palabras) if len(c) > palabras else [c])]
     if chunks and not FIN_FRASE.search(chunks[-1][-1][0]):
         wd, a_, b_ = chunks[-1][-1]
         chunks[-1][-1] = (wd + ".", a_, b_)
+    return chunks
 
+
+def tiempos(chunks: list[list[Palabra]], pieces, pausas: dict[int, float] | None = None) -> list[tuple[float, float]]:
+    """[(inicio, fin)] de cada bloque en el clip final."""
     out = []
     for i, c in enumerate(chunks):
         t0 = a_salida(c[0][1], pieces, pausas)
         t1 = a_salida(c[-1][2], pieces, pausas) + COLA_BLOQUE_S
         if i + 1 < len(chunks):
             t1 = min(t1 + EXTRA_ENTRE_BLOQUES_S, a_salida(chunks[i + 1][0][1], pieces, pausas))
+        out.append((t0, max(t1, t0 + MIN_BLOQUE_S)))
+    return out
+
+
+def bloques(words, tramos, pieces, receta: Receta, max_caracteres: int,
+            pausas: dict[int, float] | None = None, palabras: int | None = None) -> list[tuple[str, float, float]]:
+    """Devuelve [(texto, inicio_salida, fin_salida)]."""
+    chunks = trozos(words, tramos, receta, max_caracteres, palabras)
+    out = []
+    for c, (t0, t1) in zip(chunks, tiempos(chunks, pieces, pausas)):
         text = " ".join(x[0] for x in c).strip()
         text = re.sub(r"\b(\w+)( \1\b)+", r"\1", text, flags=re.I)  # "del del" -> "del"
         for old, new in receta.fix.items():  # palabras mal oidas
@@ -89,7 +133,7 @@ def bloques(words, tramos, pieces, receta: Receta, max_caracteres: int,
         text = re.sub(r",\.$", ".", text).strip()
         if receta.minus and text:
             text = text[0].lower() + text[1:]
-        out.append((text, t0, max(t1, t0 + MIN_BLOQUE_S)))
+        out.append((text, t0, t1))
     return out
 
 
@@ -98,17 +142,55 @@ def _color(hex_: str, alfa: int = 0) -> str:
     return f"&H{alfa:02X}{b}{g}{r}".upper()
 
 
+def margenes(sub: Subtitulos, alto: int, margen_v: int | None = None) -> tuple[int, int, int]:
+    """(MarginL, MarginR, MarginV) del estilo. Con `zona_segura` el subtitulo queda fuera de sus margenes:
+    los de la plantilla (o el `margen_v` de la receta) se agrandan o se acotan para no entrar en ella."""
+    v = margen_v if margen_v is not None else sub.margen_vertical
+    z = sub.zona_segura
+    if z is None:
+        return sub.margen_lateral, sub.margen_lateral, v
+    linea = math.ceil(sub.tamano * ALTO_LINEA)
+    if sub.alineacion <= 3:    # abajo: por encima de la zona de abajo, por debajo de la de arriba (la cara)
+        v = min(max(v, z.abajo), max(z.abajo, alto - z.arriba - linea))
+    elif sub.alineacion >= 7:  # arriba
+        v = min(max(v, z.arriba), max(z.arriba, alto - z.abajo - linea))
+    return max(sub.margen_lateral, z.izquierda), max(sub.margen_lateral, z.derecha), v
+
+
+def avisos_zona(items: list[tuple[str, float, float]], sub: Subtitulos, ancho: int) -> list[str]:
+    """Con `zona_segura`: un aviso si algun bloque se ve mas ancho que el espacio libre (estimado)."""
+    if sub.zona_segura is None:
+        return []
+    izq, der, _ = margenes(sub, 0)
+    libre = ancho - izq - der
+    anchos = [(len(t) * sub.tamano * ANCHO_LETRA, t, t0) for t, t0, _ in items]
+    largos = [x for x in anchos if x[0] > libre]
+    if not largos:
+        return []
+    _, texto, t0 = max(largos)
+    return [f"{len(largos)} subtitulo(s) pueden salirse de la zona segura por los lados (el mas largo, en el segundo "
+            f"{t0:.1f}: «{texto}»). Baja el tamano o usa palabras_por_bloque en la plantilla."]
+
+
+def literal_ass(texto: str) -> str:
+    """El texto del subtitulo se dibuja tal cual: en ASS, «{...}» y «\\x» son instrucciones de formato.
+    Viene de la transcripcion y de las correcciones del cliente (datos, nunca formato), asi que llaves y
+    barras invertidas se cambian por sus versiones de ancho completo y los saltos de linea por espacios."""
+    return (str(texto).replace("\\", "＼").replace("{", "｛").replace("}", "｝")
+            .replace("\r", " ").replace("\n", " "))
+
+
 def generar_ass(items: list[tuple[str, float, float]], sub: Subtitulos, ancho: int, alto: int,
                 margen_v: int | None = None) -> str:
     alfa_sombra = round((1 - sub.opacidad_sombra) * 255)
+    m_izq, m_der, m_v = margenes(sub, alto, margen_v)
     estilo = (
         f"Style: Sub,{sub.fuente},{sub.tamano},{_color(sub.color_texto)},{_color(sub.color_texto)},"
         f"{_color(sub.color_borde)},{_color(sub.color_sombra, alfa_sombra)},0,0,0,0,100,100,0,0,1,"
-        f"{sub.grosor_borde},{sub.sombra},{sub.alineacion},{sub.margen_lateral},{sub.margen_lateral},"
-        f"{margen_v if margen_v is not None else sub.margen_vertical},1"
+        f"{sub.grosor_borde},{sub.sombra},{sub.alineacion},{m_izq},{m_der},{m_v},1"
     )
     eventos = "\n".join(
-        f"Dialogue: 0,{_ts(t0)},{_ts(t1)},Sub,,0,0,0,,{texto}" for texto, t0, t1 in items
+        f"Dialogue: 0,{_ts(t0)},{_ts(t1)},Sub,,0,0,0,,{literal_ass(texto)}" for texto, t0, t1 in items
     )
     return (
         "[Script Info]\nScriptType: v4.00+\n"

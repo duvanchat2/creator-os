@@ -30,3 +30,6 @@ El motor ya corta en el valle de energía, deja el respiro final, mezcla a los L
 
 ## Al terminar
 Responde al Director con: la ruta del clip y de la vista previa, la duración, de dónde a dónde cortaste y por qué (el pilar), el tiempo de cada paso y lo que no pudiste hacer.
+
+## Cambios manuales (0.3.34)
+Si el pedido trae `cambios` (del Estudio de video), no elijas un clip nuevo: aplica los cambios con `editar --cambios` sobre la receta guardada de esa pieza, como dice la sección «Cambios manuales del Estudio» de la ronda, y devuelve las rutas del clip y la receta nuevos. Las `nota` solo las conviertes en cambios si son concretas; si no, devuélvelas como «no aplicadas».

@@ -39,8 +39,9 @@ def entradas_audio(hay_musica: bool, hay_mejorada: bool) -> dict[str, int]:
 
 def construir_audio(pieces, receta: Receta, tpl: Template, dur: float, mus_vol: float | None,
                     ganancia_mejorada_db: float | None, entradas: dict[str, int], voz_lufs: float,
-                    pausas: dict[int, float] | None = None) -> str:
-    """`pausas`: {indice de pieza: segundos de silencio que se agregan tras esa pieza}."""
+                    pausas: dict[int, float] | None = None, ducking: str = "") -> str:
+    """`pausas`: {indice de pieza: segundos de silencio que se agregan tras esa pieza}.
+    `ducking`: filtro de volumen (mezcla.filtro_ducking) que baja la musica mientras se habla."""
     pausas = pausas or {}
     L: list[str] = []
     cortes = tpl.cortes
@@ -75,7 +76,7 @@ def construir_audio(pieces, receta: Receta, tpl: Template, dur: float, mus_vol: 
         fi, fo = a.musica.fade_in_s, a.musica.fade_out_s
         L.append(
             f"[{mu}:a]atrim=start={receta.mus_off}:duration={dur + 1},asetpts=PTS-STARTPTS,aresample={RATE},"
-            f"volume={mus_vol},afade=t=in:d={fi},afade=t=out:st={max(0, dur - fo):.2f}:d={fo}[mus];"
+            f"volume={mus_vol},afade=t=in:d={fi},afade=t=out:st={max(0, dur - fo):.2f}:d={fo}{ducking}[mus];"
         )
         L.append(f"[voz][mus]amix=inputs=2:duration=first:normalize=0,{limitador}[a]")
     else:

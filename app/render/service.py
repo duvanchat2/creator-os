@@ -15,7 +15,9 @@ from pathlib import Path
 from typing import Callable
 
 from app.config import Settings
-from app.render import graph, subs
+from app.render import graph, mezcla, revision, subs
+from app.render.cambios import CambioError
+from app.render.cambios import aplicar as aplicar_cambios
 from app.render.cuts import Cortador, calcular_db
 from app.render.receta import TOLERANCIA_PAUSA_S, Receta
 from app.templates.loader import load_template, missing_assets
@@ -39,6 +41,7 @@ class Resultado:
     piezas: int
     segundos: dict
     advertencias: list[str]
+    receta: Receta | None = None  # con --cambios: la receta aplicada (piezas fijas) para la siguiente ronda
 
 
 def _lufs(args: list[str]) -> float:
@@ -107,6 +110,33 @@ def _luts(tpl, templates_dir: Path, slog: bool) -> tuple[list[str], list[str]]:
     return [str(templates_dir / p) for p in lista], []
 
 
+def _revisar(job: Path, video: Path, receta: Receta, tpl, pieces, pausas, hay_mejorada: bool):
+    """(avisos, audio reparado o None). Una revision que falla solo se registra: nunca detiene el render."""
+    rev = tpl.revision
+    avisos: list[str] = []
+    reparado = None
+
+    def a_clip(t: float) -> float:
+        return subs.a_salida(t, pieces, pausas)
+
+    if rev.microcortes and not hay_mejorada:  # con voz mejorada el audio del bruto no se usa
+        try:
+            ra = revision.revisar_audio(video, pieces, rev.reparar_microcortes, job)
+            avisos += revision.texto_microcortes(ra, a_clip)
+            reparado = ra if ra.wav is not None else None
+        except Exception as e:  # noqa: BLE001
+            log.warning("revision de microcortes omitida: %s", e)
+    if rev.saltos_imagen and len(pieces) > 1:
+        try:
+            f = tpl.formato
+            recorte = revision.filtro_recorte(f.ancho, f.alto, 0.5 if f.recorte == "centro" else receta.cx)
+            saltos = revision.medir_saltos(video, pieces, recorte)
+            avisos += revision.texto_saltos(saltos, pieces, rev.salto_umbral, a_clip)
+        except Exception as e:  # noqa: BLE001
+            log.warning("revision de saltos de imagen omitida: %s", e)
+    return avisos, reparado
+
+
 class Renderer:
     def __init__(self, settings: Settings, transcribir: Callable[[Path], dict]):
         self._s = settings
@@ -133,7 +163,8 @@ class Renderer:
                 raise RenderError(f"pausa [{fin}, {seg}]: el tiempo {fin} no cae dentro de ningun tramo de la receta")
         return _luts(tpl, s.templates_dir, receta.slog)[1]
 
-    def render(self, video: Path, receta: Receta, plantilla: str, palabras=None, job: Path | None = None) -> Resultado:
+    def render(self, video: Path, receta: Receta, plantilla: str, palabras=None, job: Path | None = None,
+               cambios: list | None = None) -> Resultado:
         """`job`: carpeta de trabajo (la crea y la borra al fallar el propio Renderer solo si no se pasa)."""
         with _ocupado:
             propio = job is None
@@ -141,13 +172,14 @@ class Renderer:
                 job = self._s.work_dir / "jobs" / uuid.uuid4().hex
             job.mkdir(parents=True, exist_ok=True)
             try:
-                return self._render(job, video, receta, plantilla, palabras)
+                return self._render(job, video, receta, plantilla, palabras, cambios)
             except BaseException:
                 if propio:
                     shutil.rmtree(job, ignore_errors=True)
                 raise
 
-    def _render(self, job: Path, video: Path, receta: Receta, plantilla: str, palabras) -> Resultado:
+    def _render(self, job: Path, video: Path, receta: Receta, plantilla: str, palabras,
+                cambios: list | None = None) -> Resultado:
         t_total = time.perf_counter()
         tiempos: dict[str, float] = {}
         s = self._s
@@ -192,14 +224,37 @@ class Renderer:
                 tramos, receta.tope, receta.piso)
         if not pieces:
             raise RenderError("Los cortes no dejaron ningun tramo")
+        rev = tpl.revision
+        if rev and not receta.piezas:  # las piezas a mano ya estan verificadas
+            pieces, _ = revision.proteger_finales(pieces, words, rev.fin_palabra_min_s, receta.tope)
         pausas = asignar_pausas(receta, pieces)
+        aplicada = None
+        if cambios:  # cambios manuales con tiempos del clip entregado (las piezas de arriba)
+            try:
+                receta, pieces, pausas = aplicar_cambios(cambios, receta, pieces, pausas, words, tpl.subtitulos)
+            except CambioError as e:
+                raise RenderError(f"No se pudieron aplicar los cambios: {e}") from e
+            tramos, aplicada = receta.tramos, receta
         dur = sum(q - p for p, q in pieces) + sum(pausas.values())
         tiempos["cortes_s"] = round(time.perf_counter() - t0, 2)
+
+        # revisiones del corte: microcortes del microfono y saltos de imagen (solo avisan o reparan, nunca fallan)
+        audio_src, pieces_audio = video, pieces
+        if rev:
+            t0 = time.perf_counter()
+            avisos, reparado = _revisar(job, video, receta, tpl, pieces, pausas, bool(mejorada))
+            advertencias += avisos
+            if reparado is not None:  # la pasada de audio lee el audio reparado (empieza en `inicio` del original)
+                audio_src = reparado.wav
+                pieces_audio = [(round(p - reparado.inicio, 4), round(q - reparado.inicio, 4)) for p, q in pieces]
+            tiempos["revision_s"] = round(time.perf_counter() - t0, 2)
 
         # subtitulos
         ass_path = None
         if tpl.subtitulos.activo:
-            items = subs.bloques(words, tramos, pieces, receta, tpl.subtitulos.max_caracteres_bloque, pausas)
+            items = subs.bloques(words, tramos, pieces, receta, tpl.subtitulos.max_caracteres_bloque, pausas,
+                                 tpl.subtitulos.palabras_por_bloque)
+            advertencias += subs.avisos_zona(items, tpl.subtitulos, tpl.formato.ancho)
             ass_path = job / "subs.ass"
             ass_path.write_text(
                 subs.generar_ass(items, tpl.subtitulos, tpl.formato.ancho, tpl.formato.alto, receta.margen_v),
@@ -227,12 +282,16 @@ class Renderer:
         wav_audio = job / "audio_final.wav"
         objetivo = tpl.audio.objetivo_lufs
         techo_pico = tpl.audio.pico_max_dbtp
+        ducking = ""
+        if musica and tpl.audio.ducking_db:  # la musica baja mientras se habla y vuelve en las pausas
+            ducking = mezcla.filtro_ducking(mezcla.regiones_voz(words, pieces, pausas, subs.a_salida),
+                                            tpl.audio.ducking_db)
 
         def pasada(voz_lufs: float) -> tuple[float, float]:
             sc = job / "audio.txt"
-            sc.write_text(graph.construir_audio(pieces, receta, tpl, dur, mus_vol, g_mej, entradas, voz_lufs, pausas),
-                          encoding="utf-8")
-            cmd_a = graph.comando_audio(str(video), str(musica) if musica else None,
+            sc.write_text(graph.construir_audio(pieces_audio, receta, tpl, dur, mus_vol, g_mej, entradas, voz_lufs,
+                                                pausas, ducking), encoding="utf-8")
+            cmd_a = graph.comando_audio(str(audio_src), str(musica) if musica else None,
                                         str(mejorada) if mejorada else None, str(sc), str(wav_audio))
             ra = subprocess.run(cmd_a, capture_output=True, text=True, timeout=1800)  # que el motor nunca se quede colgado
             if ra.returncode != 0 or not wav_audio.exists():
@@ -267,6 +326,16 @@ class Renderer:
         tiempos["ffmpeg_video_s"] = round(time.perf_counter() - t0, 2)
         if r.returncode != 0 or not out.exists():
             raise RenderError("FFmpeg fallo: " + r.stderr.strip()[-600:])
+        if tpl.audio.pico_real_max is not None:  # medicion final en el MP4 ya codificado; si no cumple, se corrige
+            t0 = time.perf_counter()
+            try:
+                lufs_f, pico_f, n_corr, avisos = mezcla.asegurar_volumen_y_pico(out, wav_audio, tpl, job)
+            except mezcla.MezclaError as e:
+                raise RenderError(str(e)) from e
+            tiempos["lufs_final"], tiempos["pico_dbtp"] = lufs_f, pico_f
+            tiempos["correcciones_pico"] = n_corr
+            tiempos["control_pico_s"] = round(time.perf_counter() - t0, 2)
+            advertencias += avisos
         tiempos["total_s"] = round(time.perf_counter() - t_total, 2)
         log.info("render %s: %d piezas, %.1fs de clip, %.1fs en total", nombre, len(pieces), dur, tiempos["total_s"])
-        return Resultado(out, job, nombre, round(dur, 2), len(pieces), tiempos, advertencias)
+        return Resultado(out, job, nombre, round(dur, 2), len(pieces), tiempos, advertencias, aplicada)
