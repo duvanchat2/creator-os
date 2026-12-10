@@ -72,6 +72,7 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
         <span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">more_horiz</span>
         <span>Más</span>
       </button>
+      <sc-if value="{{ verTxt }}"><span data-testid="version" title="Versión de Creator OS instalada" style="margin-top:4px; font-size:11px; font-weight:600; color:#6f6f6f; font-variant-numeric:tabular-nums; letter-spacing:.01em">{{ verTxt }}</span></sc-if>
     </nav>
   </sc-if>
 
@@ -469,6 +470,16 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
                   </div>
                 </sc-for>
               </div>
+              <sc-if value="{{ ayudaReal }}">
+                <div style="display:flex; flex-direction:column; gap:12px; padding:16px; border-radius:16px; background:#141414">
+                  <span style="font-size:16px; font-weight:700">¿Necesitas más ayuda?</span>
+                  <span style="font-size:14px; line-height:1.5; color:#a6a6a6; text-wrap:pretty">Para ajustes técnicos, algo que no funciona o un cambio a medida, escríbelo en Claude Code, en tu carpeta de Creator OS.</span>
+                  <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px">
+                    <button type="button" onClick="{{ verRecorrido }}" data-recorrido="1" style="min-height:44px; padding:0 16px; border:0; border-radius:999px; background:#FFFFFF; color:#000000; font-weight:700; font-size:14px; cursor:pointer" style-hover="background:#e6e6e6" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff">Ver el recorrido otra vez</button>
+                    <sc-if value="{{ verTxt }}"><span style="font-size:13px; color:#8a8a8a; font-variant-numeric:tabular-nums">Creator OS {{ verTxt }}</span></sc-if>
+                  </div>
+                </div>
+              </sc-if>
             </div>
           </sc-if>
         </section>
@@ -508,11 +519,27 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
           </div>
         </sc-if>
         <sc-if value="{{ showGuide }}">
-          <div role="dialog" aria-label="Guía rápida" aria-live="polite" style="align-self:center; width:min(520px, 100%); box-sizing:border-box; display:flex; align-items:center; gap:12px; padding:12px 12px 12px 16px; border-radius:20px; background:rgba(20,20,20,.6); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); box-shadow:rgba(255,255,255,.2) 0 0 20px 0 inset, rgba(255,255,255,.2) 1px 1px 1px 0 inset, rgba(255,255,255,.1) -1px -1px 1px 0 inset; animation:co-in 220ms cubic-bezier(.2,.8,.2,1)">
-            <span style="width:36px; height:36px; flex:none; border-radius:50%; background:rgba(0,191,255,.16); color:#00bfff; display:flex; align-items:center; justify-content:center"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1">{{ guideIcon }}</span></span>
-            <span style="flex:1; min-width:0; display:flex; flex-direction:column; gap:2px"><span style="font-size:12px; font-weight:600; color:#8a8a8a">{{ guideStep }}</span><span style="font-size:16px; font-weight:700; line-height:1.3">{{ guideText }}</span></span>
-            <button type="button" onClick="{{ onGuideSkip }}" style="height:36px; padding:0 12px; border:0; border-radius:8px; background:transparent; color:#a6a6a6; font-weight:600; font-size:14px; cursor:pointer" style-hover="background:rgba(255,255,255,.05)" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff">Saltar</button>
-            <button type="button" onClick="{{ onGuideNext }}" style="height:36px; padding:0 16px; border:0; border-radius:8px; background:#FFFFFF; color:#000000; font-weight:700; font-size:14px; cursor:pointer" style-hover="background:#e6e6e6" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff">{{ guideNext }}</button>
+          <div role="dialog" aria-label="Guía rápida" aria-live="polite" data-guia-paso="{{ guideN }}" style="position:absolute; left:0; right:0; bottom:calc(100% + 12px); z-index:6; margin:0 auto; max-height:calc(100vh - 200px); overflow:auto; width:min(560px, 100%); box-sizing:border-box; display:flex; flex-direction:column; gap:12px; padding:16px; border-radius:20px; background:rgba(20,20,20,.86); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); box-shadow:0 12px 32px rgba(0,0,0,.45), rgba(255,255,255,.2) 0 0 20px 0 inset, rgba(255,255,255,.2) 1px 1px 1px 0 inset, rgba(255,255,255,.1) -1px -1px 1px 0 inset; animation:co-in 220ms cubic-bezier(.23,1,.32,1)">
+            <div style="display:flex; align-items:center; gap:12px">
+              <span style="width:36px; height:36px; flex:none; border-radius:50%; background:rgba(0,191,255,.16); color:#00bfff; display:flex; align-items:center; justify-content:center"><span aria-hidden="true" style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1">{{ guideIcon }}</span></span>
+              <span style="flex:1; min-width:0; display:flex; flex-direction:column; gap:2px"><span style="font-size:12px; font-weight:600; color:#a6a6a6">{{ guideStep }}</span><span style="font-size:16px; font-weight:700; line-height:1.3; text-wrap:balance">{{ guideText }}</span></span>
+              <span aria-hidden="true" style="display:flex; gap:4px; flex:none"><sc-for list="{{ guideDots }}" as="gd" hint-placeholder-count="4"><span style="width:{{ gd.w }}; height:6px; border-radius:999px; background:{{ gd.bg }}; transition:width 200ms cubic-bezier(.23,1,.32,1)"></span></sc-for></span>
+            </div>
+            <sc-if value="{{ guideDesc }}"><p style="margin:0; font-size:14px; line-height:1.5; color:#d6d6d6; text-wrap:pretty">{{ guideDesc }}</p></sc-if>
+            <sc-if value="{{ guideHasEx }}">
+              <div data-guia-ejemplo="1" style="display:flex; flex-direction:column; gap:8px; padding:12px 14px; border-radius:14px; background:rgba(255,255,255,.06)">
+                <span style="font-size:12px; font-weight:700; color:#00bfff">Ejemplo</span>
+                <sc-for list="{{ guideEx }}" as="ge" hint-placeholder-count="2">
+                  <div style="display:flex; flex-direction:column; gap:2px"><sc-if value="{{ ge.k }}"><span style="font-size:12px; font-weight:600; color:#a6a6a6">{{ ge.k }}</span></sc-if><span style="font-size:14px; line-height:1.45; color:#FFFFFF; text-wrap:pretty">{{ ge.t }}</span></div>
+                </sc-for>
+              </div>
+            </sc-if>
+            <div style="display:flex; align-items:center; gap:8px">
+              <button type="button" onClick="{{ onGuideSkip }}" style="height:36px; padding:0 12px; border:0; border-radius:8px; background:transparent; color:#a6a6a6; font-weight:600; font-size:14px; cursor:pointer" style-hover="background:rgba(255,255,255,.05)" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff">Saltar</button>
+              <span style="flex:1"></span>
+              <sc-if value="{{ guideCanBack }}"><button type="button" onClick="{{ onGuideBack }}" style="height:36px; padding:0 14px; border:0; border-radius:8px; background:rgba(255,255,255,.08); color:#FFFFFF; font-weight:600; font-size:14px; cursor:pointer" style-hover="background:rgba(255,255,255,.14)" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff">Atrás</button></sc-if>
+              <button type="button" onClick="{{ onGuideNext }}" style="height:36px; padding:0 16px; border:0; border-radius:8px; background:#FFFFFF; color:#000000; font-weight:700; font-size:14px; cursor:pointer" style-hover="background:#e6e6e6" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff">{{ guideNext }}</button>
+            </div>
           </div>
         </sc-if>
         <sc-if value="{{ showChips }}" hint-placeholder-val="{{ true }}">
@@ -524,11 +551,47 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
             </sc-for>
           </div>
         </sc-if>
+        <sc-if value="{{ estiloOpen }}">
+          <div role="dialog" aria-label="Cómo te responde el Director" data-estilo-panel="1" style="align-self:flex-end; width:min(380px, 100%); box-sizing:border-box; display:flex; flex-direction:column; gap:16px; padding:16px; border-radius:20px; background:#141414; box-shadow:0 12px 32px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.1); transform-origin:bottom right; animation:co-in 200ms cubic-bezier(.23,1,.32,1)">
+            <div style="display:flex; align-items:center; gap:8px">
+              <span style="flex:1; font-size:16px; font-weight:700">Cómo te responde el Director</span>
+              <button type="button" onClick="{{ toggleEstilo }}" aria-label="Cerrar" style="width:36px; height:36px; flex:none; border:0; border-radius:50%; background:transparent; color:#a6a6a6; cursor:pointer; display:flex; align-items:center; justify-content:center" style-hover="background:rgba(255,255,255,.08)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span aria-hidden="true" style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1">close</span></button>
+            </div>
+              <div role="radiogroup" aria-label="Profundidad" style="display:flex; flex-direction:column; gap:8px">
+                <span style="font-size:12px; font-weight:600; color:#8a8a8a">Profundidad</span>
+                <div style="display:flex; flex-wrap:wrap; gap:8px">
+                  <sc-for list="{{ estiloLargo }}" as="o" hint-placeholder-count="2">
+                    <button type="button" role="radio" aria-checked="{{ o.on }}" data-estilo="{{ o.key }}" onClick="{{ o.onClick }}" style="min-height:36px; padding:0 14px; border:0; border-radius:999px; background:{{ o.bg }}; color:{{ o.fg }}; font-size:14px; font-weight:600; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1)" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff">{{ o.label }}</button>
+                  </sc-for>
+                </div>
+                <span style="font-size:12px; line-height:1.4; color:#a6a6a6">{{ estiloLargoHint }}</span>
+              </div>
+              <div role="radiogroup" aria-label="Tono" style="display:flex; flex-direction:column; gap:8px">
+                <span style="font-size:12px; font-weight:600; color:#8a8a8a">Tono</span>
+                <div style="display:flex; flex-wrap:wrap; gap:8px">
+                  <sc-for list="{{ estiloTono }}" as="o" hint-placeholder-count="2">
+                    <button type="button" role="radio" aria-checked="{{ o.on }}" data-estilo="{{ o.key }}" onClick="{{ o.onClick }}" style="min-height:36px; padding:0 14px; border:0; border-radius:999px; background:{{ o.bg }}; color:{{ o.fg }}; font-size:14px; font-weight:600; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1)" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff">{{ o.label }}</button>
+                  </sc-for>
+                </div>
+                <span style="font-size:12px; line-height:1.4; color:#a6a6a6">{{ estiloTonoHint }}</span>
+              </div>
+              <div role="radiogroup" aria-label="Formato" style="display:flex; flex-direction:column; gap:8px">
+                <span style="font-size:12px; font-weight:600; color:#8a8a8a">Formato</span>
+                <div style="display:flex; flex-wrap:wrap; gap:8px">
+                  <sc-for list="{{ estiloFormato }}" as="o" hint-placeholder-count="2">
+                    <button type="button" role="radio" aria-checked="{{ o.on }}" data-estilo="{{ o.key }}" onClick="{{ o.onClick }}" style="min-height:36px; padding:0 14px; border:0; border-radius:999px; background:{{ o.bg }}; color:{{ o.fg }}; font-size:14px; font-weight:600; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1)" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff">{{ o.label }}</button>
+                  </sc-for>
+                </div>
+                <span style="font-size:12px; line-height:1.4; color:#a6a6a6">{{ estiloFormatoHint }}</span>
+              </div>
+            <span style="font-size:12px; color:#8a8a8a">Se guarda en este navegador y vale para tus próximos mensajes.</span>
+          </div>
+        </sc-if>
         <div style="outline:{{ ringBar }}; outline-offset:4px; position:relative; overflow:hidden; isolation:isolate; display:flex; align-items:center; gap:6px; padding:10px; background:rgba(20,20,20,.6); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); border:1px solid {{ barBorder }}; transition:border-color 220ms cubic-bezier(.2,.8,.2,1); border-radius:18px; box-shadow:rgba(255,255,255,.2) 0 0 20px 0 inset, rgba(255,255,255,.2) 1px 1px 1px 0 inset, rgba(255,255,255,.1) -1px -1px 1px 0 inset">
           <span aria-hidden="true" style="position:absolute; inset:0; z-index:-1; opacity:{{ beamOp }}; transition:opacity 220ms cubic-bezier(.2,.8,.2,1); pointer-events:none"><span style="position:absolute; inset:-150%; background:conic-gradient(from 0deg, transparent 0 290deg, #00bfff 340deg, transparent 360deg); animation:co-beam 2.8s linear infinite"></span><span style="position:absolute; inset:1px; border-radius:17px; background:#141414"></span></span>
           <input ref="{{ fileRef }}" type="file" accept="video/*,image/*,.pdf,.doc,.docx" multiple="" onChange="{{ onFile }}" style="display:none"></input>
           <button onClick="{{ attach }}" aria-label="Adjuntar video o archivo" style="width:44px; height:44px; flex:none; border:0; border-radius:50%; background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:center; color:#8a8a8a; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.05);color:#FFFFFF" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">attach_file</span></button>
-          <sc-if value="{{ notRec }}" hint-placeholder-val="{{ true }}"><input ref="{{ inputRef }}" value="{{ draft }}" onChange="{{ onDraft }}" onKeyDown="{{ onKey }}" onFocus="{{ openChat }}" placeholder="Dile al Director qué quieres…" aria-label="Mensaje para el Director" style="flex:1; min-width:0; height:44px; border:0; background:transparent; font-size:16px;  padding:0 6px" style-focus-visible=" box-shadow:inset 0 0 0 2px #fff; border-radius:12px"></sc-if>
+          <sc-if value="{{ notRec }}" hint-placeholder-val="{{ true }}"><input ref="{{ inputRef }}" value="{{ draftShown }}" onChange="{{ onDraft }}" onKeyDown="{{ onKey }}" onFocus="{{ openChat }}" placeholder="Dile al Director qué quieres…" aria-label="Mensaje para el Director" style="flex:1; min-width:0; height:44px; border:0; background:transparent; font-size:16px;  padding:0 6px" style-focus-visible=" box-shadow:inset 0 0 0 2px #fff; border-radius:12px"></sc-if>
           <sc-if value="{{ listening }}">
             <div role="status" aria-live="polite" aria-label="Grabando nota de voz" style="flex:1; min-width:0; height:44px; display:flex; align-items:center; gap:10px; padding:0 6px">
               <span aria-hidden="true" style="width:10px; height:10px; flex:none; border-radius:50%; background:#F2545B; box-shadow:0 0 0 4px rgba(242,84,91,.2); animation:co-rec 1.2s ease-in-out infinite"></span>
@@ -538,6 +601,8 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
               <button onClick="{{ cancelRec }}" aria-label="Cancelar grabación" style="width:36px; height:36px; flex:none; border:0; border-radius:50%; background:rgba(255,255,255,.08); color:#FFFFFF; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.16)" style-active="transform:scale(.94)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">delete</span></button>
             </div>
           </sc-if>
+          <sc-if value="{{ showWand }}"><button type="button" onClick="{{ onWand }}" data-wand="1" aria-label="{{ wandLabel }}" title="{{ wandLabel }}" aria-busy="{{ wandBusy }}" style="outline:{{ ringWand }}; outline-offset:2px; width:44px; height:44px; flex:none; border:0; border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1); background:transparent; color:{{ wandFg }}" style-hover="background:rgba(255,255,255,.08)" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span aria-hidden="true" style="font-family:'Material Symbols Rounded'; font-size:22px; width:22px; height:22px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24; animation:{{ wandAnim }}">{{ wandIcon }}</span></button></sc-if>
+          <sc-if value="{{ showEstiloBtn }}"><button type="button" onClick="{{ toggleEstilo }}" data-estilo-btn="1" aria-label="{{ estiloLabel }}" title="{{ estiloLabel }}" aria-expanded="{{ estiloOpen }}" aria-haspopup="dialog" style="outline:{{ ringEstilo }}; outline-offset:2px; width:44px; height:44px; flex:none; border:0; border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1); background:{{ estiloBg }}; color:#a6a6a6" style-hover="background:rgba(255,255,255,.08)" style-active="transform:scale(.97)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff"><span aria-hidden="true" style="font-family:'Material Symbols Rounded'; font-size:22px; width:22px; height:22px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">tune</span></button></sc-if>
           <button onClick="{{ mic }}" aria-label="{{ micLabel }}" style="width:44px; height:44px; flex:none; border:0; border-radius:50%; background:{{ micBg }}; color:{{ micFg }}; cursor:pointer; display:{{ micDisp }}; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:24px; width:24px; height:24px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 24">{{ micIcon }}</span></button>
           <sc-if value="{{ d }}" hint-placeholder-val="{{ true }}">
             <button onClick="{{ sendBtn }}" aria-disabled="{{ sendDis }}" style="opacity:{{ sendOp }}; height:44px; flex:none; padding:0 20px; border:0; border-radius:20px; background:#FFFFFF; color:#000000; font-weight:700; font-size:16px; display:flex; align-items:center; gap:8px; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)" style-hover="background:#e6e6e6">Enviar<span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">send</span></button>
@@ -768,12 +833,22 @@ class Component extends DCLogic {
     if (window.__coMotor) window.__coMotor.attach(this);
     this.onFocusChat = (e) => { this.setState(e && e.detail && e.detail.text ? { chatOpen: true, draft: e.detail.text } : { chatOpen: true }); setTimeout(() => this.inputRef.current && this.inputRef.current.focus(), 30); };
     window.addEventListener('co-focus-chat', this.onFocusChat);
+    if (window.__coReal && window.claude && window.claude.use) window.claude.use('dictation').then(d => {
+      if (!d || this.gone3d) return; this.dict = d;
+      this.dictOff = [
+        d.onPartial(({ text }) => this.setState({ dictPartial: text || '' })),
+        d.onFinal(({ text }) => this.setState(s => ({ draft: s.draft ? s.draft + (text || '') : String(text || '').replace(/^\s+/, ''), dictPartial: '' }))),
+        d.onState(({ state, reason }) => { this.setState(state === 'idle' ? { dictOn: false, dictPartial: '' } : { dictOn: true }); if (state === 'idle' && reason === 'unavailable') this.setState({ dictOk: false }); })
+      ];
+      this.setState({ dictOk: true });
+    }).catch(() => {});
     try { if (localStorage.getItem('co-primeros-v1')) this.setState({ firstHidden: true }); } catch (e) {}
     this.onCli = () => { this.appIcon(); if (window.__coMotor && window.__coMotor.recargar && !this.state.recargarVisto) this.setState({ recargarVisto: true }); }; window.addEventListener('co-cliente', this.onCli); this.appIcon();
     let guideOn = false;
-    try { const g = this.props.guia; if (g !== false && g !== 'no' && g !== 'false' && !localStorage.getItem('co-guia-v2')) { this.setState({ guide: 1, screen: 'edificio' }); guideOn = true; } } catch (e) {}
+    try { const g = this.props.guia; if (g !== false && g !== 'no' && g !== 'false' && !localStorage.getItem(window.__coReal ? 'co-guia-v3' : 'co-guia-v2')) { this.setState({ guide: 1, screen: 'edificio' }); guideOn = true; } } catch (e) {}
     this.onEsc = (e) => { if (e.key !== 'Escape' || e.defaultPrevented) return; const s = this.state; if (s.previewId || s.refId) return;
       if (s.chgFor) { this.setState({ chgFor: null }); return; }
+      if (s.estiloOpen) { this.setState({ estiloOpen: false }); return; }
       if (s.guide) this.endGuide(); else if (s.agentChat) this.setState({ agentChat: null }); else if (s.agent) this.setState({ agent: null }); else if (s.bellOpen || s.masOpen) this.setState({ bellOpen: false, masOpen: false }); else if (s.noteFor) this.setState({ noteFor: null }); else if (s.chatOpen) this.setState({ chatOpen: false }); };
     window.addEventListener('keydown', this.onEsc);
     this.onAskDir = (e) => { const t = e && e.detail && e.detail.text; if (t) this.send(t); }; window.addEventListener('co-ask-director', this.onAskDir);
@@ -797,8 +872,8 @@ class Component extends DCLogic {
     this.entryNotice = () => { if (this.entryDone || (window.__coMotor && window.__coMotor.cid)) return; this.entryDone = true; this.toast('usb_off', '#F5A524', 'Se desconectaron los discos, Mauricio', true); if (window.__coAvisos) window.__coAvisos.bump('d1', { unread: true, time: 'Ahora' }); };
     if (!guideOn) this.t1 = setTimeout(this.entryNotice, 1400);
   }
-  endGuide() { try { localStorage.setItem('co-guia-v2', '1'); } catch (e) {} this.setState({ guide: 0 }); if (!this.entryDone) { clearTimeout(this.t1); this.t1 = setTimeout(() => this.entryNotice && this.entryNotice(), 1000); } }
-  componentWillUnmount() { window.removeEventListener('co-cliente', this.onCli); this.gone3d = true; cancelAnimationFrame(this.wait3d); clearTimeout(this.defer3d); clearTimeout(this.dirT); window.removeEventListener('co-aviso', this.onAviso); window.removeEventListener('co-3d-perdido', this.on3dLost); window.removeEventListener('co-ask-director', this.onAskDir); window.removeEventListener('keydown', this.onEsc);  if (this.h3d) this.h3d.destroy(); this.el3d = null; window.removeEventListener('co-focus-chat', this.onFocusChat); window.removeEventListener('co-go', this.onGo); this.stopRec && this.stopRec(true); clearInterval(this.refTimer); window.removeEventListener('co-inbox', this.onInbox); window.removeEventListener('co-preview', this.onPv); window.removeEventListener('co-agent-chat', this.onAgentChat); window.removeEventListener('co-avisos', this.onAvN); window.removeEventListener('resize', this.onR); clearTimeout(this.t1); clearTimeout(this.tt); cancelAnimationFrame(this.raf); (this.timers || []).forEach(clearTimeout); }
+  endGuide() { try { localStorage.setItem('co-guia-v2', '1'); if (window.__coReal) localStorage.setItem('co-guia-v3', '1'); } catch (e) {} this.setState({ guide: 0 }); if (!this.entryDone) { clearTimeout(this.t1); this.t1 = setTimeout(() => this.entryNotice && this.entryNotice(), 1000); } }
+  componentWillUnmount() { (this.dictOff || []).forEach(f => { try { f(); } catch (e) {} }); try { if (this.dict && this.dict.active()) this.dict.stop().catch(() => {}); } catch (e) {} window.removeEventListener('co-cliente', this.onCli); this.gone3d = true; cancelAnimationFrame(this.wait3d); clearTimeout(this.defer3d); clearTimeout(this.dirT); window.removeEventListener('co-aviso', this.onAviso); window.removeEventListener('co-3d-perdido', this.on3dLost); window.removeEventListener('co-ask-director', this.onAskDir); window.removeEventListener('keydown', this.onEsc);  if (this.h3d) this.h3d.destroy(); this.el3d = null; window.removeEventListener('co-focus-chat', this.onFocusChat); window.removeEventListener('co-go', this.onGo); this.stopRec && this.stopRec(true); clearInterval(this.refTimer); window.removeEventListener('co-inbox', this.onInbox); window.removeEventListener('co-preview', this.onPv); window.removeEventListener('co-agent-chat', this.onAgentChat); window.removeEventListener('co-avisos', this.onAvN); window.removeEventListener('resize', this.onR); clearTimeout(this.t1); clearTimeout(this.tt); cancelAnimationFrame(this.raf); (this.timers || []).forEach(clearTimeout); }
   componentDidUpdate() { [this.chatRef, this.askRef].forEach(r => { if (r.current) r.current.scrollTop = r.current.scrollHeight; }); this.sync3d(); }
   // App instalada (ventana de escritorio): icono de KENNY&CO Creator OS («K» con el triángulo de reproducir),
   // blanco sobre un cuadrado negro. Se dibuja desde su trazo: nítido en cualquier tamaño y se lee desde 16 px.
@@ -924,15 +999,40 @@ class Component extends DCLogic {
     this.setState(s => ({ noteFor: null, noteDraft: '', ideas: t ? s.ideas.map(x => x.id === id ? { ...x, notes: [...x.notes, t] } : x) : s.ideas }));
   }
 
+  // Dictado de Claude (permiso «dictation»): start() va directo en el clic, sin esperar nada antes
+  dictar() {
+    const d = this.dict; if (!d) return;
+    if (this.state.dictOn) { d.stop().catch(() => {}); return; }
+    d.start().catch(e => {
+      const c = e && e.code; this.setState({ dictOn: false, dictPartial: '' });
+      if (c === 'not_granted') this.toast('mic_off', '#F5A524', 'No hay permiso para el micrófono. Actívalo en el menú Permisos de tu plataforma o escribe tu mensaje.');
+      else if (c === 'unavailable') { this.setState({ dictOk: false }); this.toast('mic_off', '#F5A524', 'El dictado no está disponible aquí. Escribe tu mensaje.'); }
+      else if (c === 'rate_limited' || c === 'upstream_error') this.toast('mic_off', '#F5A524', 'No pude escucharte ahora. Inténtalo en un momento.');
+    });
+    this.setState({ dictOn: true });
+  }
+  // La varita: reescribe el borrador como una instrucción clara; un segundo toque lo deshace
+  wand() {
+    const s = this.state; if (s.mejorando) return;
+    if (s.prevDraft != null && s.draft === s.mejorado) { this.setState({ draft: s.prevDraft, prevDraft: null, mejorado: null }); return; }
+    const t = s.draft.trim(); const M = window.__coMotor; if (!t || !M || !M.mejorarPrompt) return;
+    this.setState({ mejorando: true });
+    M.mejorarPrompt(t).then(out => {
+      if (this.state.draft.trim() !== t) { this.setState({ mejorando: false }); return; }
+      this.setState({ prevDraft: s.draft, draft: out, mejorado: out, mejorando: false });
+      this.inputRef.current && this.inputRef.current.focus();
+    }).catch(() => { this.setState({ mejorando: false }); this.toast('info', '#F5A524', 'No pude mejorarla ahora. Envíala así o inténtalo otra vez.'); });
+  }
   send(textArg) {
     const text = (textArg ?? this.state.draft).trim(); if (!text) return;
     // Cliente real: un pedido a la vez y directo al motor (sin el temporizador de la demo, que perdía mensajes)
+    if (this.state.dictOn && this.dict) this.dict.stop().catch(() => {});
     if (window.__coReal && window.__coMotor && window.__coMotor.ok) {
       if (this.state.dirTyping) { this.toast('info', '#5EB8FF', 'Espera a que termine el pedido anterior'); return; }
-      this.setState(s => ({ chat: [...s.chat, { me: true, text }], draft: '', chatOpen: true })); this.lastText = text;
+      this.setState(s => ({ chat: [...s.chat, { me: true, text }], draft: '', prevDraft: null, mejorado: null, dictPartial: '', chatOpen: true })); this.lastText = text;
       window.__coMotor.reply(this, text); return;
     }
-    this.setState(s => ({ chat: [...s.chat, { me: true, text }], draft: '', chatOpen: true }));
+    this.setState(s => ({ chat: [...s.chat, { me: true, text }], draft: '', prevDraft: null, mejorado: null, dictPartial: '', chatOpen: true }));
     this.lastText = text;
     clearTimeout(this.dirT); this.setState({ dirTyping: true });
     this.dirT = setTimeout(() => { this.setState({ dirTyping: false }); this.reply(text.toLowerCase()); }, 1200);
@@ -1030,7 +1130,7 @@ class Component extends DCLogic {
     const nav = navDef.map(([k, icon, label, short]) => {
       const active = s.screen === k;
       const badge = k === 'bandeja' ? (vacio ? 0 : s.aprobar.length) + decL.length : 0;
-      return { icon, label, short, onClick: () => this.go(k), ring: s.guide === 3 && k === 'bandeja' ? '2px solid #00bfff' : '2px solid transparent', badge, hasBadge: badge > 0, fill: active ? 1 : 0, bg: active ? `color-mix(in oklch, ${accent} 16%, transparent)` : 'transparent', fg: active ? accent : '#8a8a8a' };
+      return { icon, label, short, onClick: () => this.go(k), ring: (window.__coReal ? s.guide === 5 : s.guide === 3 && k === 'bandeja') ? '2px solid #00bfff' : '2px solid transparent', badge, hasBadge: badge > 0, fill: active ? 1 : 0, bg: active ? `color-mix(in oklch, ${accent} 16%, transparent)` : 'transparent', fg: active ? accent : '#8a8a8a' };
     });
     const waiting = ideasL.filter(x => x.col !== 'listo').length;
     const counters = [
@@ -1119,7 +1219,9 @@ class Component extends DCLogic {
       hideFirst: () => { try { localStorage.setItem('co-primeros-v1', '1'); } catch (e) {} this.setState({ firstHidden: true }); }, marca, marcaIni: (String(marca).replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().charAt(0) || 'K').toUpperCase(),
       accent, m, d, L, bgFx, mHead: m && !(s.full && s.screen === 'estudio'), showDock: !(m && s.full && s.screen === 'estudio'), title: SCREENS[s.screen],
       skipToMain: () => { const el = document.getElementById('co-main'); if (el) el.focus(); },
-      isAyuda: s.screen === 'ayuda', faqs,
+      isAyuda: s.screen === 'ayuda', faqs, ayudaReal: !!window.__coReal,
+      verTxt: (() => { const MM = window.__coMotor, v = window.__coReal && MM && MM.c && MM.c.plantilla_version; return v ? 'v' + String(v).replace(/[^0-9a-zA-Z.\-]/g, '').slice(0, 20) : ''; })(),
+      verRecorrido: () => this.setState({ guide: 1, screen: 'edificio', chatOpen: false, masOpen: false }),
       nav, counters, masBg: s.masOpen ? '#1F1F1F' : 'transparent',
       toggleMas: () => this.setState(x => ({ masOpen: !x.masOpen, bellOpen: false })),
       masItems: [['estudio', 'video_library', 'Estudio de video'], ['redes', 'share', 'Mis redes'], ['ganadores', 'emoji_events', 'Ganadores'], ['cerebro', 'psychology', 'Mi cerebro'], ['ayuda', 'help', 'Ayuda']].map(([k, icon, label]) => ({ icon, label, onClick: () => this.go(k) })),
@@ -1157,16 +1259,30 @@ class Component extends DCLogic {
       chat, chatOpen: s.chatOpen, chatRef: this.chatRef, closeChat: () => this.setState({ chatOpen: false }), openChat: () => { if (this.state.guide) return; this.setState({ chatOpen: true, masOpen: false, bellOpen: false }); },
       showChips: !!SCREEN_CHIPS(s.screen, chips, this) && !s.chatOpen, chips: SCREEN_CHIPS(s.screen, chips, this) || [], focusChat,
       skyModes: [['manana', 'wb_twilight', 'Mañana'], ['tarde', 'wb_sunny', 'Tarde'], ['noche', 'dark_mode', 'Noche']].map(([k, icon, label]) => ({ icon, label, on: skyNow === k, bg: skyNow === k ? '#FFFFFF' : 'transparent', fg: skyNow === k ? '#000000' : '#FFFFFF', onClick: () => this.setState({ sky: k }) })),
-      brandColor: brand, showGuide: !!s.guide && d, ...(() => { const G = realC
-        ? [['apartment', 'Este es tu edificio: cada piso es una parte de tu equipo. Hoy esperan tu primer encargo'], ['forum', 'Aquí le pides todo a tu Director. Prueba con «Quiero ideas»'], ['inbox', 'Aquí apruebas lo que está listo'], ['checklist', 'Empieza por aquí: conecta tus redes y pide tus primeras ideas']].slice(0, showFirst ? 4 : 3)
-        : [['apartment', 'Este es tu edificio: tu equipo trabajando'], ['forum', 'Aquí le pides todo a tu Director'], ['inbox', 'Aquí apruebas lo que está listo']];
-      const T = G.length, st = Math.max(1, Math.min(T, s.guide || 1)); const RING = '0 0 0 2px #000, 0 0 0 4px #00bfff, 0 0 32px 6px rgba(0,191,255,.4)'; return { guideIcon: G[st - 1][0], guideText: G[st - 1][1], guideStep: `Paso ${st} de ${T}`, guideNext: st === T ? 'Listo' : 'Siguiente', onGuideNext: () => st === T ? this.endGuide() : this.setState({ guide: st + 1 }), onGuideSkip: () => this.endGuide(), ringFirst: s.guide === 4 && realC ? RING : 'none', ringScene: s.guide === 1 ? RING : 'inset 0 0 0 1px rgba(255,255,255,.2), rgba(255,255,255,.12) 0 0 20px 0 inset', ringBar: s.guide === 2 ? '2px solid #00bfff' : '2px solid transparent' }; })(),
+      brandColor: brand, showGuide: !!s.guide && d, ...(() => {
+        // Recorrido del cliente real: módulo por módulo, cada paso con un ejemplo. La demo conserva sus 3 pasos cortos.
+        const G = realC ? [
+          { icon: 'apartment', title: 'Bienvenido a la oficina de tu Director', desc: 'Aquí juntas tus ideas, le das instrucciones a tu Director y él reparte el trabajo entre tu equipo: cada piso del edificio es una parte de ese equipo.', ex: [{ t: '«En lugar de empezar de cero en cada tarea, tu Director ya conoce tu marca (está en Mi cerebro) y todo sale con la misma línea creativa.»' }] },
+          { icon: 'forum', title: 'Pide, ajusta y dirige a tu ritmo', desc: s.dictOk ? 'Escribe lo que necesitas o toca el micrófono para dictarlo cuando prefieras hablar en vez de teclear.' : 'Escribe lo que necesitas aquí abajo. Si tu navegador lo permite, también verás un micrófono para dictarlo.', ex: [{ k: 'Por voz o por texto', t: '«Dame 3 ángulos distintos para presentar este producto sin sonar repetitivo, con un tono cercano.»' }] },
+          { icon: 'auto_fix_high', title: 'Convierte ideas sueltas en instrucciones precisas', desc: 'Si escribes algo rápido, toca la varita antes de enviar: tu Director recibe una instrucción clara y te responde mejor. Si no te gusta, tócala otra vez y vuelve tu texto.', ex: [{ k: 'Antes', t: '«hazme un guion corto de esto»' }, { k: 'Con la varita', t: '«Crea un guion breve de 30 segundos con un gancho inicial claro, desarrollo ágil y cierre con llamado a la acción.»' }] },
+          { icon: 'tune', title: 'Elige cómo quieres que te responda', desc: 'Con este botón ajustas la profundidad, el tono y el formato del Director: rápido para avanzar ligero, detallado cuando quieras ir a fondo.', ex: [{ k: 'Breve', t: 'Lo esencial en pocas frases y el siguiente paso.' }, { k: 'Detallado', t: 'Paso a paso, criterios a cuidar y ejemplos listos para aplicar.' }] },
+          { icon: 'dashboard', title: 'Cada sección cumple un papel', desc: 'Bandeja: apruebas lo que está listo. Por hacer: lo que falta grabar. Calendario: cuándo sale cada pieza. Métricas: cómo le va. En Más están Mis redes, Mi cerebro y Ayuda.', ex: [{ t: 'Pides ideas al Director → las apruebas en Bandeja → pasan a Por hacer y al Calendario → ves cómo les fue en Métricas.' }] },
+          { icon: 'support_agent', title: 'Todo listo para empezar, con respaldo', desc: 'Ya conoces el flujo. Si tienes dudas sobre una función, abre Ayuda; si algo técnico no funciona o quieres un cambio a medida, pídeselo a Claude Code.', ex: [{ k: 'Dudas del día a día', t: 'Más › Ayuda: preguntas frecuentes y guías rápidas.' }, { k: 'Ajustes técnicos', t: 'Escríbelo en Claude Code, en tu carpeta de Creator OS. Por ejemplo: /creator-os:conectar o /creator-os:actualizar.' }] }
+        ] : [
+          { icon: 'apartment', title: 'Este es tu edificio: tu equipo trabajando' }, { icon: 'forum', title: 'Aquí le pides todo a tu Director' }, { icon: 'inbox', title: 'Aquí apruebas lo que está listo' }
+        ];
+        const T = G.length, st = Math.max(1, Math.min(T, s.guide || 1)), P = G[st - 1]; const RING = '0 0 0 2px #000, 0 0 0 4px #00bfff, 0 0 32px 6px rgba(0,191,255,.4)';
+        return { guideN: String(st), guideIcon: P.icon, guideText: P.title, guideDesc: P.desc || '', guideHasEx: !!(P.ex && P.ex.length), guideEx: (P.ex || []).map(x => ({ k: x.k || '', t: x.t })),
+          guideDots: G.map((_, i) => ({ w: i + 1 === st ? '16px' : '6px', bg: i + 1 === st ? '#00bfff' : 'rgba(255,255,255,.24)' })),
+          guideStep: `Paso ${st} de ${T}`, guideNext: st === T ? (realC ? 'Empezar' : 'Listo') : 'Siguiente', guideCanBack: realC && st > 1, onGuideBack: () => this.setState({ guide: Math.max(1, st - 1) }),
+          onGuideNext: () => st === T ? this.endGuide() : this.setState({ guide: st + 1 }), onGuideSkip: () => this.endGuide(),
+          ringFirst: realC && st === T && s.guide ? RING : 'none', ringScene: s.guide === 1 ? RING : 'inset 0 0 0 1px rgba(255,255,255,.2), rgba(255,255,255,.12) 0 0 20px 0 inset', ringBar: s.guide === 2 ? '2px solid #00bfff' : '2px solid transparent' }; })(),
       inputRef: this.inputRef, draft: s.draft, onDraft: (e) => this.setState({ draft: e.target.value }),
       onKey: (e) => { if (e.key === 'Enter') this.send(); }, sendOp: s.draft.trim() || s.listening ? 1 : .5, sendDis: s.draft.trim() || s.listening ? 'false' : 'true', sendBtn: () => { if (!this.state.draft.trim() && !this.state.listening) { this.inputRef.current && this.inputRef.current.focus(); return; } this.send(); },
       attach: () => { const el = this.fileRef.current; if (el) { el.value = ''; el.click(); } }, fileRef: this.fileRef,
       onFile: (e) => { const fl = [...(e.target.files || [])]; if (!fl.length) return; if (window.__coReal) { this.addMsg({ dir: true, text: 'Todavía no puedo recibir archivos por aquí 🙏 Guárdalo en la carpeta de tu marca en el PC y dime su nombre: tu oficina lo toma desde ahí.' }); return; } this.send('📎 ' + fl.map(x => x.name).join(', ')); },
       camNav: { up: () => this.h3d && this.h3d.nav('up'), down: () => this.h3d && this.h3d.nav('down'), left: () => this.h3d && this.h3d.nav('left'), right: () => this.h3d && this.h3d.nav('right'), zin: () => this.h3d && this.h3d.nav('in'), zout: () => this.h3d && this.h3d.nav('out') },
-      micDisp: window.__coReal ? 'none' : 'flex', mic: () => this.state.listening ? this.stopRec() : this.startRec(), cancelRec: () => this.stopRec(true),
+      micDisp: window.__coReal ? (s.dictOk ? 'flex' : 'none') : 'flex', mic: () => window.__coReal ? this.dictar() : (this.state.listening ? this.stopRec() : this.startRec()), cancelRec: () => this.stopRec(true),
       hasRef: s.refId != null && !!s.ideas.find(x => x.id === s.refId), refV: (() => { const x = s.ideas.find(y => y.id === s.refId); if (!x) return {}; const tn = tone(x.id + 3), t = s.refT || 0, playing = !!s.refPlay, D = s.refDur || 15, mm = (v) => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
         return { ...tn, poster: window.__coReal ? (x.preview || '') : `posters/demo-${[1, 6, 11, 16, 21, 26][x.id % 6]}.jpg`, title: x.title, acct: x.acct, shares: x.shares, caption: (x.guion[0] || '').replace(/^Gancho: /, '').replace(/[«»]/g, ''), guion: x.guion.map((g, i) => ({ n: i + 1, text: g })), scenes: ((!x.real && FULL_SCRIPT[x.id]) || x.guion.map((g, i) => [`Paso ${i + 1}`, '', g])).map(([t, see, say]) => ({ t, see, say })), dur: ((FULL_SCRIPT[x.id] || []).slice(-1)[0] || [''])[0].split('–').pop() || '', canRecord: x.col !== 'listo',
           panelRef: this.refPanel, dir: d ? 'row' : 'column', h: d ? 'min(600px, calc(100vh - 160px))' : 'min(460px, 60vh)', infoW: d ? '400px' : '100%',
@@ -1174,9 +1290,29 @@ class Component extends DCLogic {
           toggle: (e) => { e.stopPropagation(); const el = this.refVideo.current; if (t >= D - .05) { if (el) el.currentTime = 0; this.setState({ refT: 0, refPlay: true }); } else this.setState({ refPlay: !playing }); },
           close: () => this.closeRef(), stop: (e) => e.stopPropagation(), onBackdrop: () => this.closeRef(), onKey: (e) => { if (e.key === 'Escape') this.closeRef(); if (e.key === ' ' && e.target === this.refPanel.current) { e.preventDefault(); this.setState({ refPlay: !playing }); } },
           onRecorded: () => { this.recorded(x.id); this.closeRef(); } }; })(),
-      notRec: !s.listening, listening: !!s.listening, waveRef: this.waveRef, micIcon: s.listening ? 'stop' : 'mic', micLabel: s.listening ? 'Terminar grabación' : 'Grabar nota de voz',
+      notRec: !s.listening, listening: !!s.listening, waveRef: this.waveRef, micIcon: s.listening || s.dictOn ? 'stop' : 'mic', micLabel: window.__coReal ? (s.dictOn ? 'Terminar dictado' : 'Dictar con tu voz') : (s.listening ? 'Terminar grabación' : 'Grabar nota de voz'),
       recTime: `${Math.floor((s.recSec || 0) / 60)}:${String((s.recSec || 0) % 60).padStart(2, '0')}`, recHint: s.recText || (s.recFake ? 'Sin micrófono · demo' : 'Habla, te escucho…'),
-      micBg: s.listening ? '#F2545B' : 'transparent', micFg: s.listening ? '#fff' : '#8a8a8a'
+      micBg: s.listening || s.dictOn ? '#F2545B' : 'transparent', micFg: s.listening || s.dictOn ? '#fff' : '#8a8a8a',
+      draftShown: s.draft + (s.dictPartial ? (s.draft && !/\s$/.test(s.draft) ? ' ' : '') + s.dictPartial : ''),
+      ...(() => {
+        const MM = window.__coMotor, real = !!window.__coReal && !!MM, undo = s.prevDraft != null && s.draft === s.mejorado;
+        const palabras = s.draft.trim().split(/\s+/).filter(Boolean).length;
+        const E = real && MM.estilo ? MM.estilo() : { largo: 'breve', tono: 'cercano', formato: 'parrafos' };
+        const NOM = { breve: 'Breve', detallado: 'Detallado', cercano: 'Cercano', creativo: 'Creativo', tecnico: 'Técnico', parrafos: 'Párrafos', puntos: 'Por puntos' };
+        const HINT = { breve: 'Al grano: lo esencial y el siguiente paso.', detallado: 'Paso a paso, con contexto y ejemplos listos para aplicar.', cercano: 'Como habla tu marca: cálido y directo.', creativo: 'Ángulos inesperados y frases con chispa.', tecnico: 'Precisión, datos y términos del oficio.', parrafos: 'Texto corrido, fácil de leer.', puntos: 'Una idea por línea, con viñetas.' };
+        const opts = (k, L) => L.map(v => ({ key: k + ':' + v, label: NOM[v], on: E[k] === v ? 'true' : 'false', bg: E[k] === v ? '#FFFFFF' : 'rgba(255,255,255,.08)', fg: E[k] === v ? '#000000' : '#FFFFFF', onClick: () => { MM && MM.setEstilo && MM.setEstilo(k, v); this.setState(x => ({ estiloV: (x.estiloV || 0) + 1 })); } }));
+        const guiaWand = s.guide === 3 && real, guiaEst = s.guide === 4 && real;
+        return {
+          showWand: real && !!MM.sample && !s.dictOn && (undo || s.mejorando || palabras >= 3 || guiaWand), onWand: () => this.wand(), wandBusy: s.mejorando ? 'true' : 'false',
+          wandIcon: s.mejorando ? 'progress_activity' : undo ? 'undo' : 'auto_fix_high', wandAnim: s.mejorando ? 'co-spin 1s linear infinite' : 'none', wandFg: undo ? '#FFFFFF' : '#a6a6a6',
+          wandLabel: s.mejorando ? 'Mejorando tu instrucción…' : undo ? 'Deshacer la mejora' : 'Mejorar mi instrucción',
+          showEstiloBtn: real, estiloOpen: !!s.estiloOpen, toggleEstilo: () => this.setState(x => ({ estiloOpen: !x.estiloOpen })), estiloBg: s.estiloOpen ? 'rgba(255,255,255,.12)' : 'transparent',
+          estiloLabel: 'Cómo te responde el Director: ' + NOM[E.largo] + ', ' + NOM[E.tono] + ', ' + NOM[E.formato],
+          estiloLargo: opts('largo', ['breve', 'detallado']), estiloTono: opts('tono', ['cercano', 'creativo', 'tecnico']), estiloFormato: opts('formato', ['parrafos', 'puntos']),
+          estiloLargoHint: HINT[E.largo], estiloTonoHint: HINT[E.tono], estiloFormatoHint: HINT[E.formato],
+          ringWand: guiaWand ? '2px solid #00bfff' : 'none', ringEstilo: guiaEst ? '2px solid #00bfff' : 'none'
+        };
+      })()
     };
   }
 }
