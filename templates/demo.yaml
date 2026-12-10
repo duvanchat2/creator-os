@@ -33,12 +33,17 @@ subtitulos:
   margen_vertical: 460      # por encima de la barra de botones y el texto de Reels/TikTok
   max_caracteres_bloque: 22
   animacion: ninguna
+  # Opcionales (0.3.34); sin ellas el resultado es el de siempre:
+  # palabras_por_bloque: 3   # 1 a 3 palabras por pantalla; manda sobre max_caracteres_bloque
+  # zona_segura: {arriba: 700, abajo: 380, izquierda: 60, derecha: 60}  # px donde no entra el subtitulo (cara, botones)
 
 audio:
   objetivo_lufs: -15        # volumen final del clip
   pico_max_dbtp: -1.5
   rango_lra: 9
   limitador_mezcla: 0.89
+  ducking_db: 8             # 0.3.34: la musica baja 8 dB mientras se habla y vuelve en las pausas
+  pico_real_max: -1.0       # 0.3.34: pico real medido en el MP4 final; si no queda bajo esto, se corrige
   musica:                   # el esquema lo pide; la demo no usa musica (las recetas no traen `musica`)
     carpeta: musica
     lufs_defecto: -31
@@ -74,3 +79,10 @@ salida:
   formato_pixel: yuv420p
   codec_audio: aac
   bitrate_audio: 192k
+
+revision:                   # 0.3.34: revisiones del corte (si se quita este bloque no se hace ninguna)
+  microcortes: true         # busca caidas de 20-50 ms del microfono dentro del clip y avisa con el segundo
+  reparar_microcortes: true # y las repara si hay tono de sala cerca (el largo y la sincronia no cambian)
+  fin_palabra_min_s: 0.02   # cada tramo termina al menos 20 ms despues de la ultima palabra
+  saltos_imagen: true       # mide la imagen a cada lado de cada union y avisa si el salto es brusco
+  salto_umbral: 3.0         # brusco = 3 veces o mas el movimiento normal entre cuadros

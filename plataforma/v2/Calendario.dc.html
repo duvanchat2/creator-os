@@ -80,6 +80,14 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
     </div>
   </sc-if>
 
+  <sc-if value="{{ hasMoveErr }}">
+    <div role="alert" data-mover-error="1" style="display:flex; align-items:center; gap:10px; padding:4px 4px 4px 14px; border-radius:22px; background:rgba(245,165,36,.10); box-shadow:inset 0 0 0 1px rgba(245,165,36,.35); font-size:14px; font-weight:600; line-height:1.4">
+      <span aria-hidden="true" style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; flex:none; overflow:hidden; line-height:1; color:#F5A524; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">error</span>
+      <span style="flex:1; min-width:0">{{ moveErr }}</span>
+      <button onClick="{{ closeMoveErr }}" aria-label="Cerrar aviso" style="width:44px; height:44px; flex:none; border:0; border-radius:50%; background:transparent; cursor:pointer; color:#8a8a8a; display:flex; align-items:center; justify-content:center; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.05)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">close</span></button>
+    </div>
+  </sc-if>
+
   <div style="position:relative; min-width:0">
     <sc-if value="{{ monthEmpty }}">
       <div style="display:flex; flex-direction:column; align-items:center; gap:18px; padding:64px 16px; border:1px dashed rgba(255,255,255,.16); border-radius:16px; text-align:center; animation:cal-in 220ms cubic-bezier(.2,.8,.2,1)">
@@ -131,7 +139,7 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
             </div>
           </sc-if>
           <sc-for list="{{ cards }}" as="p" hint-placeholder-count="10">
-            <div data-thumb="{{ p.id }}" onPointerDown="{{ p.onDown }}" onPointerMove="{{ p.onMove }}" onPointerUp="{{ p.onUp }}" onPointerCancel="{{ p.onCancel }}" role="button" tabindex="0" onKeyDown="{{ p.onKey }}" aria-label="{{ p.aria }}" title="{{ p.aria }}" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style="position:absolute; left:{{ p.left }}; top:{{ p.top }}; width:{{ p.width }}; height:76px; box-sizing:border-box; display:flex; gap:8px; padding:6px; border-radius:12px; background:#141414; border:1px solid {{ p.border }}; box-shadow:{{ p.shadow }}; transform:{{ p.transform }}; transition:{{ p.transition }}; z-index:{{ p.z }}; cursor:{{ p.cursor }}; touch-action:none; animation:{{ p.anim }}">
+            <div data-thumb="{{ p.id }}" onPointerDown="{{ p.onDown }}" role="button" tabindex="0" onKeyDown="{{ p.onKey }}" aria-label="{{ p.aria }}" title="{{ p.aria }}" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style="position:absolute; left:{{ p.left }}; top:{{ p.top }}; width:{{ p.width }}; height:76px; box-sizing:border-box; display:flex; gap:8px; padding:6px; border-radius:12px; background:#141414; border:1px solid {{ p.border }}; box-shadow:{{ p.shadow }}; transform:{{ p.transform }}; transition:{{ p.transition }}; z-index:{{ p.z }}; cursor:{{ p.cursor }}; touch-action:none; animation:{{ p.anim }}">
               <span style="position:relative; display:{{ L.thumbDisp }}; width:{{ L.thumbW }}; height:{{ L.thumbH }}; flex:none; border-radius:8px; overflow:hidden; background:{{ p.thumbBg }}; transition:background .3s"><sc-if value="{{ p.isVid }}"><img src="{{ p.poster }}" alt="" aria-hidden="true" loading="lazy" decoding="async" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none"></img></sc-if>
                 <span style="position:absolute; left:3px; bottom:3px; width:16px; height:16px; border-radius:50%; background:#FFFFFF; display:flex; align-items:center; justify-content:center"><svg viewBox="0 0 24 24" width="10" height="10" role="img" aria-label="{{ p.netName }}" style="display:block"><path d="{{ p.logoPath }}" fill="{{ p.logoFill }}"></path></svg></span>
               </span>
@@ -150,7 +158,7 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
           </sc-for>
         </div>
       </div>
-      <div style="display:flex; align-items:center; gap:8px; margin-top:10px; padding-left:52px; font-size:14px; color:#8a8a8a; font-weight:600"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">drag_pan</span>Arrastra una pieza a otro día u hora para moverla</div>
+      <div style="display:flex; align-items:center; gap:8px; margin-top:10px; padding-left:52px; font-size:14px; color:#8a8a8a; font-weight:600"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">drag_pan</span>Arrastra una pieza a otro día u hora, o ábrela y toca «Cambiar fecha»</div>
     </sc-if>
 
     <sc-if value="{{ showWeekList }}">
@@ -187,7 +195,7 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
             <span style="text-align:center; font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:600;  color:#8a8a8a; padding:4px 0">{{ dh.t }}</span>
           </sc-for>
           <sc-for list="{{ cells }}" as="ce" hint-placeholder-count="35">
-            <button onClick="{{ ce.onClick }}" disabled="{{ ce.out }}" aria-label="{{ ce.aria }}" style="min-height:{{ L.cellH }}; min-width:0; padding:{{ L.cellPad }}; box-sizing:border-box; border-radius:12px; border:{{ ce.border }}; background:{{ ce.bg }}; opacity:{{ ce.opacity }}; cursor:{{ ce.cursor }}; display:flex; flex-direction:column; align-items:{{ L.cellAlign }}; gap:6px; text-align:left; animation:{{ ce.anim }}; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="border-color:#3a3a3a" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">
+            <button data-dia="{{ ce.ymd }}" onClick="{{ ce.onClick }}" onDragOver="{{ ce.onDragOver }}" onDrop="{{ ce.onDrop }}" disabled="{{ ce.out }}" aria-label="{{ ce.aria }}" style="min-height:{{ L.cellH }}; min-width:0; padding:{{ L.cellPad }}; box-sizing:border-box; border-radius:12px; border:{{ ce.border }}; background:{{ ce.bg }}; opacity:{{ ce.opacity }}; cursor:{{ ce.cursor }}; display:flex; flex-direction:column; align-items:{{ L.cellAlign }}; gap:6px; text-align:left; animation:{{ ce.anim }}; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="border-color:#3a3a3a" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">
               <span style="display:flex; align-items:center; justify-content:space-between; gap:4px; width:100%">
                 <span style="width:{{ L.numBox }}; height:{{ L.numBox }}; border-radius:50%; background:{{ ce.numBg }}; color:{{ ce.numFg }}; display:flex; align-items:center; justify-content:center; font-family:'Inter',system-ui,sans-serif; font-weight:700; letter-spacing:-.04em; font-size:{{ L.numSize }}; line-height:1">{{ ce.num }}</span>
                 <sc-if value="{{ ce.hasMore }}"><span style="font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:600; color:#a6a6a6">{{ ce.more }}</span></sc-if>
@@ -219,7 +227,7 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
             </div>
             <div style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px">
             <sc-for list="{{ day.items }}" as="it" hint-placeholder-count="2">
-              <button data-thumb="{{ it.id }}" onClick="{{ it.onOpen }}" aria-label="Ver {{ it.kind }} de las {{ it.time }}: {{ it.title }}" style="min-width:0; display:flex; flex-direction:column; gap:8px; padding:0; border:0; background:transparent; color:#FFFFFF; cursor:pointer; text-align:left; border-radius:16px; transition:transform 150ms cubic-bezier(.2,.8,.2,1)" style-active="transform:scale(.98)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff">
+              <button data-thumb="{{ it.id }}" onClick="{{ it.onOpen }}" draggable="{{ it.canDrag }}" onDragStart="{{ it.onDragStart }}" onDragEnd="{{ it.onDragEnd }}" aria-label="Ver {{ it.kind }} de las {{ it.time }}: {{ it.title }}" style="min-width:0; display:flex; flex-direction:column; gap:8px; padding:0; border:0; background:transparent; color:#FFFFFF; cursor:pointer; text-align:left; border-radius:16px; transition:transform 150ms cubic-bezier(.2,.8,.2,1)" style-active="transform:scale(.98)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff">
                 <span style="position:relative; display:block; width:100%; aspect-ratio:9 / 16; border-radius:16px; overflow:hidden; background:{{ it.thumbBg }}; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); transition:transform 150ms cubic-bezier(.2,.8,.2,1)" style-hover="transform:scale(1.02)">
                   <img src="{{ it.poster }}" alt="" aria-hidden="true" loading="lazy" decoding="async" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none"></img>
                   <span aria-hidden="true" style="position:absolute; inset:0; z-index:2; background:linear-gradient(115deg, transparent 40%, rgba(255,255,255,.10) 50%, transparent 60%); background-size:250% 100%; background-position:120% 0; opacity:var(--glare,1); transition:background-position 700ms cubic-bezier(.2,.8,.2,1)" style-hover="background-position:-20% 0"></span>
@@ -294,22 +302,20 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
             </sc-if>
             <sc-if value="{{ dt.canEdit }}">
               <div style="display:grid; grid-template-columns:{{ dt.editCols }}; gap:8px">
-                <sc-if value="{{ dt.canRes }}"><button onClick="{{ dt.onRes }}" style="height:48px; border:1px solid {{ dt.resBorder }}; border-radius:999px; background:transparent; font-weight:700; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.05)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">schedule</span>Cambiar hora</button></sc-if>
+                <sc-if value="{{ dt.canRes }}"><button onClick="{{ dt.onRes }}" aria-expanded="{{ dt.resOpen }}" aria-label="Cambiar fecha de {{ dt.title }}" style="height:48px; border:1px solid {{ dt.resBorder }}; border-radius:999px; background:transparent; font-weight:700; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.05)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">edit_calendar</span>Cambiar fecha</button></sc-if>
                 <button onClick="{{ dt.onChanges }}" style="height:48px; border:0; border-radius:20px; background:rgba(255,255,255,.10); font-weight:700; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.16)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">edit</span>Pedir cambios</button>
               </div>
               <sc-if value="{{ dt.resOpen }}">
-                <div style="display:flex; flex-direction:column; gap:10px; padding:12px; border-radius:12px; background:#000000; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); animation:cal-in 220ms cubic-bezier(.2,.8,.2,1)">
-                  <div style="display:flex; gap:6px; overflow-x:auto; padding-bottom:2px">
-                    <sc-for list="{{ resDays }}" as="rd" hint-placeholder-count="7">
-                      <button onClick="{{ rd.onClick }}" style="flex:none; height:40px; padding:0 12px; border:1px solid {{ rd.border }}; border-radius:999px; background:{{ rd.bg }}; color:{{ rd.fg }}; font-weight:700; font-size:14px; cursor:pointer; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">{{ rd.label }}</button>
-                    </sc-for>
+                <div role="group" aria-label="Cambiar fecha" style="display:flex; flex-direction:column; gap:10px; padding:12px; border-radius:12px; background:#000000; border:0; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); animation:cal-in 220ms cubic-bezier(.2,.8,.2,1)">
+                  <div style="display:grid; grid-template-columns:{{ L.resCols }}; gap:8px">
+                    <label style="display:flex; flex-direction:column; gap:4px; min-width:0"><span style="font-size:12px; font-weight:600; color:#8a8a8a">Día</span><input type="date" data-mover-fecha="1" value="{{ resDate }}" min="{{ resMin }}" onChange="{{ onResDate }}" disabled="{{ resBusy }}" aria-label="Nuevo día" style="width:100%; min-width:0; box-sizing:border-box; height:44px; padding:0 14px; border:0; border-radius:999px; box-shadow:inset 0 0 0 1px rgba(255,255,255,.16); background:#141414; color:#FFFFFF; font-family:inherit; font-size:16px; color-scheme:dark" style-focus-visible="outline:none; box-shadow:inset 0 0 0 2px #fff"></label>
+                    <label style="display:flex; flex-direction:column; gap:4px; min-width:0"><span style="font-size:12px; font-weight:600; color:#8a8a8a">Hora</span><input type="time" data-mover-hora="1" value="{{ resTime }}" onChange="{{ onResTime }}" disabled="{{ resBusy }}" aria-label="Nueva hora" style="width:100%; min-width:0; box-sizing:border-box; height:44px; padding:0 14px; border:0; border-radius:999px; box-shadow:inset 0 0 0 1px rgba(255,255,255,.16); background:#141414; color:#FFFFFF; font-family:inherit; font-size:16px; color-scheme:dark" style-focus-visible="outline:none; box-shadow:inset 0 0 0 2px #fff"></label>
                   </div>
-                  <div style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px">
-                    <sc-for list="{{ resTimes }}" as="rt" hint-placeholder-count="3">
-                      <button onClick="{{ rt.onClick }}" disabled="{{ rt.off }}" style="height:40px; border:1px solid {{ rt.border }}; border-radius:999px; background:{{ rt.bg }}; color:{{ rt.fg }}; font-weight:700; font-size:14px; cursor:pointer; opacity:{{ rt.opacity }}; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">{{ rt.label }}</button>
-                    </sc-for>
+                  <sc-if value="{{ resHasErr }}"><div role="alert" style="padding:10px 12px; border-radius:12px; background:rgba(245,165,36,.10); box-shadow:inset 0 0 0 1px rgba(245,165,36,.35); color:#FFFFFF; font-size:14px; font-weight:600; line-height:1.4">{{ resErr }}</div></sc-if>
+                  <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px">
+                    <button onClick="{{ cancelRes }}" disabled="{{ resBusy }}" style="height:44px; border:0; border-radius:999px; background:rgba(255,255,255,.10); color:#FFFFFF; font-weight:700; font-size:14px; cursor:pointer; white-space:nowrap; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(255,255,255,.16)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">Cancelar</button>
+                    <button onClick="{{ applyRes }}" disabled="{{ resBusy }}" style="height:44px; border:0; border-radius:999px; background:#FFFFFF; color:#000000; font-weight:700; font-size:14px; cursor:pointer; white-space:nowrap; opacity:{{ resOp }}; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:#e6e6e6" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)">{{ resLabel }}</button>
                   </div>
-                  <button onClick="{{ applyRes }}" style="height:44px; border:0; border-radius:20px; background:#FFFFFF; color:#000000; font-weight:700; cursor:pointer; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)" style-hover="background:#e6e6e6">{{ resLabel }}</button>
                 </div>
               </sc-if>
               <button onClick="{{ dt.onRemove }}" style="align-self:center; height:44px; padding:0 14px; border:0; border-radius:999px; background:transparent; color:#FF8A90; font-weight:600; font-size:14px; cursor:pointer; display:flex; align-items:center; gap:6px; transition:transform 150ms cubic-bezier(.2,.8,.2,1), background-color 160ms cubic-bezier(.2,.8,.2,1), box-shadow 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms cubic-bezier(.2,.8,.2,1), opacity 160ms cubic-bezier(.2,.8,.2,1)" style-hover="background:rgba(242,84,91,.1)" style-focus-visible="outline:none; box-shadow:0 0 0 2px #000, 0 0 0 4px #fff" style-active="transform:scale(.97)"><span style="font-family:'Material Symbols Rounded'; font-size:20px; width:20px; height:20px; overflow:hidden; line-height:1; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' -25,'opsz' 20">delete</span>Quitar</button>
@@ -355,6 +361,12 @@ const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'ag
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const fmtH = (h) => { const hh = Math.floor(h), mm = Math.round((h - hh) * 60); return `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh >= 12 ? 'pm' : 'am'}`; };
 const dow = (d) => (d.getDay() + 6) % 7;
+const pad2 = (n) => String(n).padStart(2, "0");
+const ymd = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const hhmm = (h) => { const hh = Math.floor(h); return `${pad2(hh)}:${pad2(Math.round((h - hh) * 60))}`; };
+const nowT = () => window.__coReal ? new Date() : TODAY;
+// Mensajes de moverPublicacion que ya están en español claro; lo demás se dice en simple.
+const moveMsg = (e) => { const t = String((e && e.message) || ''); return /publicaci[oó]n|Fecha|Hora/.test(t) ? t : 'Revisa tu conexión e inténtalo de nuevo.'; };
 const addD = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const monday = (d) => addD(d, -dow(d));
 const same = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
@@ -411,7 +423,7 @@ class Component extends DCLogic {
     this.roEl = el; this.ro.observe(el);
     const w = el.clientWidth; if (w > 200 && Math.abs((this.state.bw || 0) - w) > 2) this.setState({ bw: w });
   }
-  state = { pieces: window.__coReal ? [] : initial(), view: 'semana', ws: monday(TODAY), ym: [TODAY.getFullYear(), TODAY.getMonth()], nets: { ig: true, tt: true, yt: true, fb: true }, sel: null, capOpen: false, res: null, drag: null, lift: null, toast: null, okId: null, wk: 0, w: window.innerWidth, seen: {} };
+  state = { pieces: window.__coReal ? [] : initial(), view: 'semana', ws: monday(TODAY), ym: [TODAY.getFullYear(), TODAY.getMonth()], nets: { ig: true, tt: true, yt: true, fb: true }, sel: null, capOpen: false, res: null, drag: null, lift: null, toast: null, moveErr: null, dropKey: null, okId: null, wk: 0, w: window.innerWidth, seen: {} };
   rootRef = React.createRef(); areaRef = React.createRef();
   timers = []; later(fn, ms) { const t = setTimeout(fn, ms); this.timers.push(t); return t; }
   isM() { const dev = this.props.device ?? 'auto'; return dev === 'mobile' || (dev !== 'desktop' && this.state.w < 760); }
@@ -428,7 +440,8 @@ class Component extends DCLogic {
       const KD = { reel: 'Reel', carrusel: 'Carrusel', historia: 'Historia', estatica: 'Estática' };
       const pieces = rows.filter(x => x && /^\d{4}-\d{2}-\d{2}$/.test(String(x.fecha || '')) && NET[x.red]).map((x, i) => {
         const [y, m, d] = String(x.fecha).split('-').map(Number), [hh, mm] = String(x.hora || '09:00').split(':').map(Number);
-        return { id: String(x.pieza_id || x.id || 'c' + i), i, y, m: m - 1, d, h: (hh || 0) + (mm || 0) / 60, st: ST[x.estado] || 'programado', cuenta: x.cuenta || '', url: x.permalink || null, error: x.error || null, net: NET[x.red], kind: KD[x.formato] || 'Reel', title: String(x.titulo || 'Publicación'), cap: String(x.caption || ''), likes: null, saves: null, shares: null, real: true };
+        const id = String(x.pieza_id || x.id || 'c' + i), pend = this.pend && this.pend[id];
+        return { id, i, y, m: m - 1, d, h: (hh || 0) + (mm || 0) / 60, st: ST[x.estado] || 'programado', cuenta: x.cuenta || '', url: x.permalink || null, error: x.error || null, net: NET[x.red], kind: KD[x.formato] || 'Reel', title: String(x.titulo || 'Publicación'), cap: String(x.caption || ''), likes: null, saves: null, shares: null, real: true, ...(pend || {}) };
       });
       this.setState({ pieces });
     };
@@ -457,7 +470,7 @@ class Component extends DCLogic {
     if (f === 'ok2' && pend) this.setState(s => ({ sel: { id: pend.id }, okId: pend.id, pieces: s.pieces.map(p => p.id === pend.id ? { ...p, st: 'programado' } : p), toast: { icon: 'check_circle', color: '#3DD9A8', text: 'Aprobado. Sale el viernes 9:00 am' } }));
   }
   componentDidUpdate() { this.observe(); }
-  componentWillUnmount() { window.removeEventListener('co-vivo', this.onVivo); this.ro && this.ro.disconnect(); window.removeEventListener('resize', this.onR); window.removeEventListener('co-cal-fill', this.onFill); window.removeEventListener('co-cal-today', this.onToday); window.removeEventListener('co-cal-q', this.onQ); window.removeEventListener('keydown', this.onCalEsc); this.io && this.io.disconnect(); this.timers.forEach(clearTimeout); }
+  componentWillUnmount() { this.dead = true; this.unwin(); window.removeEventListener('co-vivo', this.onVivo); this.ro && this.ro.disconnect(); window.removeEventListener('resize', this.onR); window.removeEventListener('co-cal-fill', this.onFill); window.removeEventListener('co-cal-today', this.onToday); window.removeEventListener('co-cal-q', this.onQ); window.removeEventListener('keydown', this.onCalEsc); this.io && this.io.disconnect(); this.timers.forEach(clearTimeout); }
   observe() { const r = this.rootRef.current; if (!r || !this.io) return; r.querySelectorAll('[data-thumb]').forEach(el => { const id = el.dataset.thumb; if (el.__obs !== id && !this.state.seen[id]) { el.__obs = id; this.io.observe(el); } }); }
   persist() { const f = this.props.frame ?? 'live'; return f !== 'live' && f !== 'mes'; }
   toast(icon, color, text, act) { clearTimeout(this.tt); this.setState({ toast: { icon, color, text, act: act || null } }); if (!this.persist()) this.tt = this.later(() => this.setState({ toast: null }), 3200); }
@@ -503,16 +516,38 @@ class Component extends DCLogic {
     }
     this.toast('open_in_new', '#FFFFFF', 'En tu plataforma, esto abre tu publicación en ' + NETS[p.net].name);
   }
+  // Mover una publicación: se ve de inmediato en su nuevo día; en el cliente real se guarda con
+  // moverPublicacion (vivo/calendario) y, si falla, vuelve a su lugar con el error en una línea.
   moveTo(id, date, h) {
-    const p0 = this.state.pieces.find(x => x.id === id); if (p0 && p0.real) { window.dispatchEvent(new CustomEvent('co-ask-director', { detail: { text: 'Mueve «' + p0.title + '» al ' + date.toLocaleDateString('es') + ' a las ' + Math.floor(h) + ':' + String(Math.round((h % 1) * 60)).padStart(2, '0') } })); this.setState({ res: null }); return; }
-    this.setState(s => ({ res: null, pieces: s.pieces.map(x => x.id === id ? { ...x, y: date.getFullYear(), m: date.getMonth(), d: date.getDate(), h } : x) }));
-    this.toast('event_available', '#3DD9A8', `Movido al ${DOWF[dow(date)]} ${fmtH(h)}`);
+    const p0 = this.state.pieces.find(x => x.id === id); if (!p0) return Promise.resolve(false);
+    const fail = (t) => { this.setState(s => ({ moveErr: s.res ? null : { id, text: t }, res: s.res ? { ...s.res, busy: false, err: t } : null })); return false; };
+    if (p0.st === 'publicado') return Promise.resolve(fail('Esa publicación ya salió; no se puede mover.'));
+    const when = new Date(date.getFullYear(), date.getMonth(), date.getDate(), Math.floor(h), Math.round((h % 1) * 60));
+    if (when < nowT()) return Promise.resolve(fail('Ese momento ya pasó, elige otro día u hora.'));
+    const prev = { y: p0.y, m: p0.m, d: p0.d, h: p0.h }, nxt = { y: date.getFullYear(), m: date.getMonth(), d: date.getDate(), h };
+    const label = `${DOWF[dow(date)]} ${date.getDate()} de ${MES[date.getMonth()]}, ${fmtH(h)}`;
+    const put = (v) => this.setState(s => ({ pieces: s.pieces.map(x => x.id === id ? { ...x, ...v } : x) }));
+    put(nxt);
+    if (!p0.real) { this.setState({ res: null, moveErr: null }); this.toast('event_available', '#3DD9A8', `Movido al ${label}`); return Promise.resolve(true); }
+    this.pend = this.pend || {}; this.pend[id] = nxt;
+    this.setState(s => ({ moveErr: null, res: s.res ? { ...s.res, busy: true, err: null } : null }));
+    this.toast('schedule', '#5EB8FF', 'Guardando el cambio…');
+    const M = window.__coMotor;
+    return Promise.resolve().then(() => { if (!M || typeof M.moverPublicacion !== 'function') throw new Error(''); return M.moverPublicacion(id, ymd(date), hhmm(h)); }).then(() => {
+      if (this.pend) delete this.pend[id]; if (this.dead) return true;
+      this.setState({ res: null }); this.toast('event_available', '#3DD9A8', `Movido al ${label}`); return true;
+    }, (e) => {
+      if (this.pend) delete this.pend[id]; if (this.dead) return false;
+      put(prev); clearTimeout(this.tt); this.setState({ toast: null });
+      return fail(`No se pudo mover «${p0.title}». ${moveMsg(e)}`);
+    });
   }
   target(ds, dx, dy) {
     const a = this.areaRef.current; if (!a) return { col: ds.col, h: ds.h };
     const cw = a.offsetWidth / 7, cx = ds.col * cw + dx + cw / 2;
     const col = Math.max(0, Math.min(6, Math.floor(cx / cw)));
-    const h = Math.max(H0, Math.min(MAXH, Math.round((((ds.h - H0) * HH + dy) / HH + H0) * 2) / 2));
+    // Si casi no se movió en vertical, conserva la hora exacta (p. ej. 7:15 pm)
+    const h = Math.abs(dy) < HH / 2 ? ds.h : Math.max(H0, Math.min(MAXH, Math.round((((ds.h - H0) * HH + dy) / HH + H0) * 2) / 2));
     return { col, h };
   }
   down(e, p, col) {
@@ -520,7 +555,15 @@ class Component extends DCLogic {
     const a = this.areaRef.current, sc = a ? a.getBoundingClientRect().width / a.offsetWidth || 1 : 1;
     this.ds = { id: p.id, x: e.clientX, y: e.clientY, col, h: p.h, pub: p.st === 'publicado', lock: p.st === 'aprobada', pid: e.pointerId, moved: false, sc };
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
+    // La tarjeta se vuelve a pintar mientras se arrastra y puede perder la captura del puntero:
+    // el movimiento y la suelta se escuchan en la ventana para no perder el «soltar».
+    this.unwin();
+    const mv = (ev) => this.move(ev), upw = (ev) => { if (this.ds && ev.pointerId === this.ds.pid) this.up(ev, p); else this.unwin(); };
+    const cancel = () => { this.unwin(); this.ds = null; this.setState({ drag: null }); };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', upw); window.addEventListener('pointercancel', cancel);
+    this.winDrag = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', upw); window.removeEventListener('pointercancel', cancel); };
   }
+  unwin() { if (this.winDrag) { this.winDrag(); this.winDrag = null; } }
   move(e) {
     const ds = this.ds; if (!ds || e.pointerId !== ds.pid) return;
     const dx = (e.clientX - ds.x) / ds.sc, dy = (e.clientY - ds.y) / ds.sc;
@@ -531,13 +574,21 @@ class Component extends DCLogic {
     this.setState({ drag: { id: ds.id, dx, dy, ...this.target(ds, dx, dy) } });
   }
   up(e, p) {
-    const ds = this.ds; this.ds = null; if (!ds) return;
+    this.unwin(); const ds = this.ds; this.ds = null; if (!ds) return;
     if (!ds.moved) { this.open(p.id); return; }
-    const dr = this.state.drag; if (!dr || ds.pub || ds.lock) { this.setState({ drag: null }); return; }
-    const date = addD(this.state.ws, dr.col), when = new Date(date.getFullYear(), date.getMonth(), date.getDate(), Math.floor(dr.h), (dr.h % 1) * 60);
-    if (when < TODAY) { this.setState({ drag: null }); this.toast('history', '#F5A524', 'Ese momento ya pasó, elige otro'); return; }
-    if (dr.col === ds.col && dr.h === ds.h) { this.setState({ drag: null }); return; }
-    this.setState({ drag: null }); this.moveTo(ds.id, date, dr.h);
+    this.setState({ drag: null });
+    if (ds.pub || ds.lock) return;
+    // El destino sale del puntero al soltar (no del último estado pintado)
+    const t = this.target(ds, (e.clientX - ds.x) / ds.sc, (e.clientY - ds.y) / ds.sc);
+    if (t.col === ds.col && t.h === ds.h) return;
+    this.moveTo(ds.id, addD(this.state.ws, t.col), t.h);
+  }
+  // Mes (escritorio): arrastrar una pieza del panel del día a otra casilla; conserva la hora
+  dropOn(e, dd) {
+    e.preventDefault(); const id = this.dnd; this.dnd = null;
+    if (this.state.dropKey) this.setState({ dropKey: null });
+    const p = id && this.state.pieces.find(x => x.id === id); if (!p || same(pDate(p), dd)) return;
+    this.moveTo(id, dd, p.h);
   }
 
   pv(p, extra) {
@@ -600,11 +651,14 @@ class Component extends DCLogic {
         pillShort: PILL_S[x.st], pillText: tiny ? '' : x.st === 'fallida' ? 'No se pudo' : compact ? PILL_C[x.st] : ST[x.st][0], pillFull: ST[x.st][0],
         isDragging: !!isD, dragLabel: isD ? `→ ${DOW[dr.col]} ${fmtH(dr.h)}` : '', isOk: s.okId === x.id,
         aria: `${x.title}, ${DOWF[col]} ${fmtH(x.h)}${x.st === 'fallida' ? ', ' + ST.fallida[0] : ''}`,
-        onKey: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.open(x.id); } }, onDown: (e) => this.down(e, x, col), onMove: (e) => this.move(e), onUp: (e) => this.up(e, x), onCancel: () => { this.ds = null; this.setState({ drag: null }); }
+        onKey: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.open(x.id); } }, onDown: (e) => this.down(e, x, col)
       });
     });
 
-    const dayItems = (dd, a0 = 0) => vis.filter(x => same(pDate(x), dd)).sort(byTime).map((x, k) => this.pv(x, { anim: anim(a0 + k), onOpen: () => this.open(x.id) }));
+    const dayItems = (dd, a0 = 0) => vis.filter(x => same(pDate(x), dd)).sort(byTime).map((x, k) => this.pv(x, { anim: anim(a0 + k), onOpen: () => this.open(x.id),
+      canDrag: d && x.st !== 'publicado' && x.st !== 'aprobada' ? 'true' : 'false',
+      onDragStart: (e) => { if (!d || x.st === 'publicado' || x.st === 'aprobada') { e.preventDefault(); return; } this.dnd = x.id; try { e.dataTransfer.setData('text/plain', x.id); e.dataTransfer.effectAllowed = 'move'; } catch (_) {} },
+      onDragEnd: () => { this.dnd = null; if (this.state.dropKey) this.setState({ dropKey: null }); } }));
     let ac = 0;
     const mDays = weekDays.map((dd, i) => { const items = dayItems(dd, ac); ac += items.length + 1; return { title: `${DOW[i]} ${dd.getDate()}`, isToday: same(dd, TODAY), titleFg: same(dd, TODAY) ? accent : '#FFFFFF', items, empty: items.length === 0, count: items.length ? `${items.length} ${items.length === 1 ? 'pieza' : 'piezas'}` : '' }; });
 
@@ -613,12 +667,14 @@ class Component extends DCLogic {
     const selDay = s.sel && s.sel.day;
     const cells = Array.from({ length: nCells }, (_, i) => {
       const dd = addD(start, i), out = dd.getMonth() !== M, today = same(dd, TODAY), list = out ? [] : vis.filter(x => same(pDate(x), dd)).sort(byTime);
-      const key = `${dd.getFullYear()}-${dd.getMonth()}-${dd.getDate()}`, act = selDay === key;
+      const key = `${dd.getFullYear()}-${dd.getMonth()}-${dd.getDate()}`, act = selDay === key || s.dropKey === key;
       return { num: out ? '' : dd.getDate(), out, count: list.length, showCount: false, dots: list.map(x => ({ c: ST[x.st][1] })), hasThumb: d && list.length > 0 && !list[0].real, thumbBg: list[0] ? stripes(list[0].i) : 'none', poster: list[0] && !list[0].real ? `posters/demo-${(((list[0].i || 0) * 5) % 30) + 1}.jpg` : undefined, more: '+' + (list.length - 1), hasMore: d && list.length > 1,
         bg: out ? 'transparent' : act ? `color-mix(in oklch, ${accent} 12%, #141414)` : '#141414', border: out ? '1px solid transparent' : act ? `1.5px solid ${accent}` : '1px solid #232A38',
         opacity: out ? 0 : 1, cursor: out ? 'default' : 'pointer', numBg: today ? accent : 'transparent', numFg: today ? '#000000' : '#FFFFFF',
         anim: out ? 'none' : anim(i), aria: out ? '' : `${dd.getDate()} de ${MES[M]}, ${list.length} piezas`,
-        onClick: () => !out && this.setState({ sel: { day: key }, res: null }) };
+        onClick: () => !out && this.setState({ sel: { day: key }, res: null }), ymd: out ? '' : ymd(dd),
+        onDragOver: (e) => { if (out || !this.dnd) return; e.preventDefault(); try { e.dataTransfer.dropEffect = 'move'; } catch (_) {} if (this.state.dropKey !== key) this.setState({ dropKey: key }); },
+        onDrop: (e) => { if (!out) this.dropOn(e, dd); } };
     });
 
     let dayPanel = null;
@@ -635,7 +691,8 @@ class Component extends DCLogic {
         hasBack: !!(s.sel && s.sel.fromDay) && !opts.static, onBack: () => this.setState(st => ({ sel: { day: st.sel.fromDay }, res: null })),
         closable: !opts.static, hasCaption: !!opts.caption, caption: opts.caption || '',
         resOpen: !!s.res && !opts.static, resBorder: s.res && !opts.static ? accent : '#232A38',
-        onApprove: () => this.approve(x.id), onRes: () => this.setState(st => ({ res: st.res ? null : { day: null, h: null } })),
+        onApprove: () => this.approve(x.id),
+        onRes: () => { const open = !this.state.res; this.setState(st => ({ res: st.res ? null : { date: ymd(pDate(x)), time: hhmm(x.h), err: null, busy: false } })); if (open) this.later(() => { const el = document.querySelector('[data-mover-fecha]'); if (el) el.focus(); }, 60); },
         onChanges: () => { this.setState({ sel: null, res: null }); if (x.real) { window.dispatchEvent(new CustomEvent('co-ask-director', { detail: { text: 'Quiero cambios en «' + x.title + '»; ayúdame a precisarlos.' } })); return; } this.toast('movie', '#F5A524', 'Tu equipo ya está en eso 🎬'); },
         onRemove: () => { if (x.real) { window.dispatchEvent(new CustomEvent('co-ask-director', { detail: { text: 'Quita «' + x.title + '» del calendario' } })); this.setState({ sel: null }); return; } this.setState(st => ({ sel: null, res: null, pieces: st.pieces.filter(y => y.id !== x.id) })); this.toast('delete', '#F2795B', 'Quitado del calendario'); }
       });
@@ -647,13 +704,19 @@ class Component extends DCLogic {
       details = [[pick('poraprobar'), 'Por aprobar'], [pick('programado'), 'Programada'], [pick('publicado'), 'Publicada']].filter(([x]) => x).map(([x, c]) => detailOf(x, { static: true, caption: c }));
     } else if (selPiece) details = [detailOf(selPiece)];
 
-    let resDays = [], resTimes = [], resLabel = 'Elige día y hora';
-    if (s.res && selPiece) {
-      const base = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate());
-      resDays = Array.from({ length: 7 }, (_, i) => { const dd = addD(base, i), on = s.res.day === i; return { label: i === 0 ? 'Hoy' : `${DOW[dow(dd)]} ${dd.getDate()}`, bg: on ? accent : 'transparent', fg: on ? '#000000' : '#FFFFFF', border: on ? accent : '#2E3647', onClick: () => this.setState(st => ({ res: { ...st.res, day: i, h: st.res.h != null && i === 0 && st.res.h < NOW_H ? null : st.res.h } })) }; });
-      resTimes = [9, 12.5, 19].map(h => { const off = s.res.day === 0 && h < NOW_H, on = s.res.h === h; return { label: fmtH(h), off, opacity: off ? .35 : 1, bg: on ? accent : 'transparent', fg: on ? '#000000' : '#FFFFFF', border: on ? accent : '#2E3647', onClick: () => !off && this.setState(st => ({ res: { ...st.res, h } })) }; });
-      if (s.res.day != null && s.res.h != null) { const dd = addD(base, s.res.day); resLabel = `Mover al ${DOWF[dow(dd)]} ${fmtH(s.res.h)}`; }
-    }
+    // «Cambiar fecha»: alternativa sin arrastrar (teclado y móvil)
+    const R = s.res && selPiece ? s.res : null;
+    const resDate = R ? R.date || '' : '', resTime = R ? R.time || '' : '', resBusy = !!(R && R.busy);
+    const resLabel = resBusy ? 'Guardando…' : 'Guardar', resMin = ymd(nowT());
+    const setRes = (k) => (e) => { const v = e.target.value; this.setState(st => st.res ? { res: { ...st.res, [k]: v, err: null } } : null); };
+    const applyRes = () => {
+      const r = this.state.res, sp = this.state.sel && this.state.pieces.find(x => x.id === this.state.sel.id);
+      if (!r || r.busy || !sp) return;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date || '') || !/^\d{2}:\d{2}$/.test(r.time || '')) { this.setState({ res: { ...r, err: 'Elige un día y una hora.' } }); return; }
+      const [y, mo, d0] = r.date.split('-').map(Number), [hh, mm] = r.time.split(':').map(Number), h = hh + mm / 60;
+      if (r.date === ymd(pDate(sp)) && Math.abs(h - sp.h) < 1e-6) { this.setState({ res: null }); return; }
+      this.moveTo(sp.id, new Date(y, mo - 1, d0), h);
+    };
 
     const hasDayList = !!dayPanel && !isPanelFrame;
     const hasPanel = isPanelFrame || details.length > 0 || hasDayList;
@@ -667,7 +730,7 @@ class Component extends DCLogic {
       pW: isPanelFrame ? 'auto' : m ? 'auto' : '400px', pMax: isPanelFrame ? 'none' : m ? '560px' : '100%', pDir: isPanelFrame ? 'row' : 'column', pMt: m && !isPanelFrame ? '16px' : '0',
       pAnim: isPanelFrame ? 'none' : m ? 'cal-sheet .3s cubic-bezier(.2,.8,.2,1)' : 'cal-side .3s cubic-bezier(.2,.8,.2,1)',
       pRadius: m && !isPanelFrame ? '20px 20px 0 0' : '20px', dFlex: isPanelFrame ? '0 0 auto' : '1', dW: isPanelFrame ? '380px' : 'auto',
-      prevW: m ? '150px' : '190px',
+      prevW: m ? '150px' : '190px', resCols: m ? '1fr' : 'repeat(2,minmax(0,1fr))',
       thumbDisp: tiny ? 'none' : 'block', thumbW: compact ? '28px' : '36px', thumbH: compact ? '50px' : '64px', compactNet: tiny ? 'flex' : 'none', showPill: !tiny, pillPad: tiny ? '0' : '2px 8px', pillDot: tiny ? 'inline-block' : 'none', pillW: tiny ? '10px' : 'auto', pillH: tiny ? '10px' : 'auto', timeSize: compact ? '13px' : '14px'
     };
     return {
@@ -679,8 +742,9 @@ class Component extends DCLogic {
       mDays, dowHead: DOW.map(t => ({ t: m ? t.slice(0, 1) : t })), cells,
       hasPanel, hasDayList, day: dayPanel || {}, details, closePanel: () => this.setState({ sel: null, res: null }),
       toggleCap: () => this.setState(x => ({ capOpen: !x.capOpen })),
-      resDays, resTimes, resLabel,
-      applyRes: () => { const r = this.state.res; if (!r || r.day == null || r.h == null || !selPiece) return; this.moveTo(selPiece.id, addD(new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate()), r.day), r.h); },
+      resDate, resTime, resMin, resBusy, resLabel, resOp: resBusy ? .6 : 1, resHasErr: !!(R && R.err), resErr: R && R.err ? R.err : '',
+      onResDate: setRes('date'), onResTime: setRes('time'), applyRes, cancelRes: () => { if (!resBusy) this.setState({ res: null }); },
+      hasMoveErr: !!s.moveErr && !(R && R.err), moveErr: s.moveErr ? s.moveErr.text : '', closeMoveErr: () => this.setState({ moveErr: null }),
       askDirector: () => window.dispatchEvent(new CustomEvent('co-focus-chat', { detail: { text: 'Arma mi calendario del mes' } })),
       hasToast: !!s.toast, toast: s.toast ? { ...s.toast, bg: `color-mix(in oklch, ${s.toast.color} 18%, transparent)`, hasAct: !!s.toast.act, actLabel: s.toast.act ? s.toast.act.label : '', onAct: s.toast.act ? s.toast.act.fn : null } : {}
     };

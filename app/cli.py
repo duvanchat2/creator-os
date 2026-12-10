@@ -3,7 +3,9 @@
     python -m app.cli huella       --video V
     python -m app.cli transcribir  --video V --salida T.json [--texto T.txt]
     python -m app.cli editar       --video V --receta R.json --plantilla demo --salida OUT.mp4 [--transcripcion T.json]
+                                   [--cambios C.json [--guardar-receta R2.json]]
     python -m app.cli vista-previa --video OUT.mp4 --salida PREV.mp4
+    python -m app.cli portada      --video OUT.mp4 --salida PORTADA.jpg [--grid GRID.jpg] [--transcripcion T.json]
 
 Reutiliza app/render/* y app/transcribe/*: aqui solo se leen argumentos, se arman rutas y se informa.
 Las rutas son locales (es el PC del cliente): no se limita a MEDIA_DIR como la API.
@@ -28,7 +30,8 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.config import Settings, get_settings  # noqa: E402
-from app.render import vista_previa  # noqa: E402
+from app.render import cambios as cambios_mod  # noqa: E402
+from app.render import portada, vista_previa  # noqa: E402
 from app.render.service import Renderer, RenderError  # noqa: E402
 from app.render.validar import lineas_reporte, resumen, validar_recetas  # noqa: E402
 from app.templates.loader import TemplateError  # noqa: E402
@@ -38,7 +41,7 @@ from app.transcribe.texto import formatear  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 FALLAS = (TemplateError, RenderError, AudioExtractionError, TranscriberConfigError, TranscriberUpstreamError,
-          vista_previa.VistaPreviaError)
+          vista_previa.VistaPreviaError, portada.PortadaError)
 
 
 class Falla(Exception):
@@ -139,6 +142,14 @@ def cmd_editar(a, s: Settings) -> int:
         palabras = _leer_json(a.transcripcion, "Transcripcion").get("words")
         if not palabras:
             raise Falla(f"La transcripcion {a.transcripcion} no trae 'words'")
+    cambios = None
+    if a.cambios:
+        try:
+            cambios = cambios_mod.leer(_leer_json(a.cambios, "Cambios"))
+        except cambios_mod.CambioError as e:
+            raise Falla(f"Cambios invalidos: {e}") from e
+    elif a.guardar_receta:
+        raise Falla("--guardar-receta solo se usa con --cambios")
     renderer = Renderer(s, lambda v: _transcriber(s).transcribe(v))
     try:
         resultados = validar_recetas(datos, lambda r: renderer.validar(r, a.plantilla))
@@ -158,10 +169,13 @@ def cmd_editar(a, s: Settings) -> int:
     except Exception:  # el aviso nunca detiene la edicion (sin ffprobe, archivo raro, etc.)
         pass
     s.work_dir.mkdir(parents=True, exist_ok=True)
-    for clave, receta, destino in _elegir(resultados, a.clave, a.salida):
+    elegidos = _elegir(resultados, a.clave, a.salida)
+    if cambios is not None and len(elegidos) > 1:
+        raise Falla("Con --cambios se edita un solo clip: usa --clave para elegirlo")
+    for clave, receta, destino in elegidos:
         job = Path(tempfile.mkdtemp(prefix="cli-", dir=s.work_dir))
         try:
-            res = renderer.render(video, receta, a.plantilla, palabras, job=job)
+            res = renderer.render(video, receta, a.plantilla, palabras, job=job, cambios=cambios)
             destino.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(res.mp4), destino)
         finally:
@@ -172,6 +186,15 @@ def cmd_editar(a, s: Settings) -> int:
               f"video {seg['ffmpeg_video_s']:g} s; {seg['lufs_final']:g} LUFS).")
         for w in res.advertencias:
             print(f"      aviso: {w}")
+        if cambios is not None:
+            notas = sum(1 for c in cambios if c.tipo == "nota")
+            print(f"Cambios aplicados: {cambios_mod.resumen(cambios)}"
+                  + (f" (las {notas} nota(s) no las aplica el motor: quedan para el Editor)" if notas else "") + ".")
+            if a.guardar_receta and res.receta is not None:
+                a.guardar_receta.parent.mkdir(parents=True, exist_ok=True)
+                a.guardar_receta.write_text(json.dumps(res.receta.model_dump(exclude_defaults=True), ensure_ascii=False,
+                                                       indent=1), encoding="utf-8")
+                print(f"Receta aplicada en {a.guardar_receta}")
         print(f"Guardado en {destino}")
     return 0
 
@@ -183,6 +206,19 @@ def cmd_vista_previa(a, s: Settings) -> int:
     print(f"Vista previa: {info.ancho}x{info.alto}, {info.duracion_s:g} s, {info.bytes / 1048576:.2f} MB "
           f"({info.video_kbps} kbps de video, {info.intentos} intento(s), {info.segundos:g} s).")
     print(f"Guardado en {info.archivo}")
+    return 0
+
+
+def cmd_portada(a, s: Settings) -> int:
+    video = _archivo(a.video, "Video")
+    palabras = None
+    if a.transcripcion:
+        palabras = _leer_json(a.transcripcion, "Transcripcion").get("words") or None
+    p = portada.generar(video, a.salida, a.grid, palabras)
+    print(f"Portada: segundo {p.segundo:g} ({p.motivo}, nitidez {p.nitidez:g}).")
+    for w in p.avisos:
+        print(f"      aviso: {w}")
+    print(f"Guardado en {p.salida} (1080x1920) y {p.grid} (360x480)")
     return 0
 
 
@@ -219,6 +255,8 @@ def _parser() -> argparse.ArgumentParser:
     e.add_argument("--salida", type=Path, required=True, help="MP4; con varias recetas y sin --clave, una carpeta")
     e.add_argument("--clave", help="con varias recetas: cual editar")
     e.add_argument("--transcripcion", type=Path, help="JSON de 'transcribir' (evita transcribir otra vez)")
+    e.add_argument("--cambios", type=Path, help="JSON con los cambios del Estudio de video (tiempos del clip entregado)")
+    e.add_argument("--guardar-receta", type=Path, help="con --cambios: guarda la receta aplicada (para otra ronda de cambios)")
     e.set_defaults(fn=cmd_editar)
 
     v = sub.add_parser("vista-previa", help="MP4 liviano para la plataforma (<= 20 MB, <= 720 px de ancho)")
@@ -227,6 +265,13 @@ def _parser() -> argparse.ArgumentParser:
     v.add_argument("--max-mb", type=float, default=vista_previa.MAX_BYTES / 1048576)
     v.add_argument("--max-ancho", type=int, default=vista_previa.MAX_ANCHO)
     v.set_defaults(fn=cmd_vista_previa)
+
+    po = sub.add_parser("portada", help="clip -> portada JPG 1080x1920 (primeros 3 s) y vista de cuadricula 360x480")
+    po.add_argument("--video", type=Path, required=True)
+    po.add_argument("--salida", type=Path, required=True, help="JPG de la portada")
+    po.add_argument("--grid", type=Path, help="JPG de la cuadricula (por defecto <salida>_grid.jpg)")
+    po.add_argument("--transcripcion", type=Path, help="JSON con 'words' del clip: elige cuando el gancho esta en pantalla")
+    po.set_defaults(fn=cmd_portada)
 
     h = sub.add_parser("huella", help="SHA-256 del video por bloques, sin leer configuracion")
     h.add_argument("--video", type=Path, required=True)

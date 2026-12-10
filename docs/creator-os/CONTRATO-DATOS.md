@@ -225,3 +225,20 @@ Métricas usa `totales`, `serie` y `publicaciones`. Ganadores muestra solo las p
 **`clientes/{cid}/vivo/resumen`**: `{at, rondas_total, rondas_hoy, rondas_dia, primera_ronda}`. `at` es la hora real tomada de un comando; cada ronda suma 1 a `rondas_total` y a `rondas_hoy` (que se reinicia cuando cambia `rondas_dia`, la fecha local AAAA-MM-DD). La plataforma muestra **Activa** (la última ronda cabe en el intervalo más un margen), **Falta ronda** (pasó el intervalo pero menos de 3 h), **Inactiva** (más de 3 h sin ronda), **Preparándose** (cliente nuevo sin ronda todavía) o **En pausa** (`ronda.activa == false`).
 
 **`clientes/{cid}.ronda`**: `{intervalo_min, activa, creada, cambiada}`. Lo escribe `/creator-os:instalar` (paso 10) y `/creator-os:frecuencia`; `intervalo_min` es cada cuántos minutos corre la tarea programada (30 por defecto, mínimo 10). La plataforma lo usa para decidir si falta una ronda.
+
+## 0.3.34 · Contratos nuevos
+
+**Cambios manuales de un video** (Estudio de video → `pedidos/{id}` → ronda → motor). La plataforma escribe (con `M.pedirCambiosVideo(pid, cambios)`):
+`{agente: "editor", pieza: "<pid>", cambios: [...], texto, pedido, resumen, estado: "nuevo", destino: "oficina", cadena: ["director"], creado}` y deja la pieza en `aprobacion: "cambios"`. Cada cambio, con tiempos en segundos **del clip entregado**:
+- `{tipo: "recortar", desde, hasta}`: dejar solo ese tramo.
+- `{tipo: "quitar", desde, hasta}`: sacar ese tramo.
+- `{tipo: "nota", en, texto}`: indicación libre; la interpreta el Editor.
+- `{tipo: "subtitulo", en, de, a}`: corregir una palabra.
+
+El motor aplica `recortar`, `quitar` y `subtitulo` con `cli.py editar ... --cambios <json>`, pasando los tiempos del clip a tiempos del original con los tramos de la receta, y entrega una versión nueva (`version + 1`, `aprobacion: "pendiente"`, `preview` nuevo).
+
+**Portada:** `cli.py portada --video <clip> --salida <jpg> [--grid <jpg>]` escribe una portada 1080×1920 y la vista de cuadrícula 360×480. La pieza guarda `portada: "/_blob/<id>"`; la tarjeta de Video de la Bandeja la usa como imagen mientras carga el video. Las piezas del Editor guardan también `trabajo: {video, receta, transcripcion, nombre}` (rutas relativas a la carpeta del cliente) para aplicar los cambios manuales.
+
+**Sin cupo de Claude:** la ronda, cuando no puede trabajar por el límite de uso, escribe `vivo/resumen.sin_cupo = {at (ms), hasta?: ISO}`. La plataforma (`M.cupo()`) lo muestra mientras no llegue una ronda más nueva (`resumen.at > sin_cupo.at`). El chat también lo marca si `sample` responde con límite de uso. Nivel de la oficina: `sincupo`.
+
+**Mover publicación:** `M.moverPublicacion(pieza_id, "AAAA-MM-DD", "HH:MM"?)` reescribe `vivo/calendario.items[i].fecha/hora` y agrega `movida` (ISO). No se mueve lo ya publicado, y la aprobación de la pieza no cambia.
