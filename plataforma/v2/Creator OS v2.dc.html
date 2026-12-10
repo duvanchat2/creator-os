@@ -132,6 +132,7 @@ a{color:var(--acc,#FFFFFF)}a:hover{color:#FFFFFF}
 
     <main id="co-main" tabindex="-1" style="outline:none; flex:1; min-height:0; overflow:auto; padding:{{ L.pad }}; display:flex; flex-direction:column">
 
+      <sc-if value="{{ needReload }}"><p data-testid="aviso-recargar" role="alert" style="margin:0 0 12px; padding:10px 16px; color:#FFFFFF; background:#14304A; border-radius:12px; font-size:13px; line-height:1.5; display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px"><span style="flex:1; min-width:0">Tu plataforma se actualizó. Recárgala para ver la versión nueva.</span><button onClick="{{ onReload }}" style="height:36px; padding:0 14px; border:0; border-radius:999px; background:#FFFFFF; color:#000000; font-weight:700; font-size:13px; cursor:pointer">Recargar</button></p></sc-if>
       <sc-if value="{{ officeStatus }}"><p data-testid="office-status" role="status" style="margin:0 0 16px; padding:10px 16px; color:#d6d6d6; background:#191919; border-radius:12px; font-size:13px; line-height:1.5; display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px"><span data-testid="office-level" style="display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; background:rgba(255,255,255,.10); color:#FFFFFF; font-size:12px; font-weight:700; white-space:nowrap"><span aria-hidden="true" style="width:8px; height:8px; border-radius:50%; background:{{ officeDot }}"></span>{{ officeLevel }}</span><span style="flex:1; min-width:0">{{ officeStatus }}</span></p></sc-if>
       <sc-if value="{{ isEdificio }}" hint-placeholder-val="{{ true }}">
         <sc-if value="{{ showFirst }}">
@@ -768,7 +769,7 @@ class Component extends DCLogic {
     this.onFocusChat = (e) => { this.setState(e && e.detail && e.detail.text ? { chatOpen: true, draft: e.detail.text } : { chatOpen: true }); setTimeout(() => this.inputRef.current && this.inputRef.current.focus(), 30); };
     window.addEventListener('co-focus-chat', this.onFocusChat);
     try { if (localStorage.getItem('co-primeros-v1')) this.setState({ firstHidden: true }); } catch (e) {}
-    this.onCli = () => this.appIcon(); window.addEventListener('co-cliente', this.onCli); this.appIcon();
+    this.onCli = () => { this.appIcon(); if (window.__coMotor && window.__coMotor.recargar && !this.state.recargarVisto) this.setState({ recargarVisto: true }); }; window.addEventListener('co-cliente', this.onCli); this.appIcon();
     let guideOn = false;
     try { const g = this.props.guia; if (g !== false && g !== 'no' && g !== 'false' && !localStorage.getItem('co-guia-v2')) { this.setState({ guide: 1, screen: 'edificio' }); guideOn = true; } } catch (e) {}
     this.onEsc = (e) => { if (e.key !== 'Escape' || e.defaultPrevented) return; const s = this.state; if (s.previewId || s.refId) return;
@@ -1072,7 +1073,7 @@ class Component extends DCLogic {
     };
     const empty = EMPTY[s.screen] || EMPTY.ayuda;
     /* PROPUESTA (A22): textos de Ayuda */
-    const FAQ = [['¿Cómo apruebo un video?', 'En Bandeja toca el video y luego «Aprobar». Sale a la hora que ves en la tarjeta.'], ['¿Cómo cambio algo que no me gusta?', 'Toca «Pedir cambios», escribe qué quieres que cambiemos y tu equipo lo hace.'], ['¿Qué es Mi cerebro?', 'Es todo lo que tu equipo sabe de ti. Lo puedes corregir o enseñarle algo nuevo cuando quieras.'], ['¿Es seguro conectar mis redes?', 'Sí. Publicamos desde tu navegador, como lo harías tú, y solo lo que tú apruebas. Si una red te pide verificar tu cuenta, te avisamos y tú lo confirmas.']]; // A23: la 4.ª pregunta está confirmada por el dueño; su respuesta sigue como PROPUESTA
+    const FAQ = [['¿Cómo apruebo un video?', 'En Bandeja toca el video y luego «Aprobar». Sale a la hora que ves en la tarjeta.'], ['¿Cómo cambio algo que no me gusta?', 'Toca «Pedir cambios», escribe qué quieres que cambiemos y tu equipo lo hace.'], ['¿Qué es Mi cerebro?', 'Es todo lo que tu equipo sabe de ti. Lo puedes corregir o enseñarle algo nuevo cuando quieras.'], ['¿Cómo actualizo Creator OS?', 'Cuando la campana diga «Hay una versión nueva», escribe /creator-os:actualizar en Claude Code, en tu carpeta de Creator OS. Tus datos no se tocan.'], ['¿La app de mi escritorio se actualiza sola?', 'Sí: abre siempre tu plataforma. Después de actualizar, ciérrala y ábrela otra vez (o pulsa Ctrl+R). Si la tienes abierta, verás un aviso con el botón «Recargar».'], ['¿Es seguro conectar mis redes?', 'Sí. Publicamos desde tu navegador, como lo harías tú, y solo lo que tú apruebas. Si una red te pide verificar tu cuenta, te avisamos y tú lo confirmas.']]; // A23: la 4.ª pregunta está confirmada por el dueño; su respuesta sigue como PROPUESTA
     const faqs = FAQ.map(([q, a], i) => ({ q, a, open: s.faq === i, rot: s.faq === i ? '180deg' : '0deg', onToggle: () => this.setState(x => ({ faq: x.faq === i ? null : i })) }));
 
     const bubble = (x) => x.me ? { align: 'flex-end', bg: accent, fg: '#000000' } : { align: 'flex-start', bg: '#1F1F1F', fg: '#FFFFFF' };
@@ -1114,7 +1115,7 @@ class Component extends DCLogic {
     }
     const NIVEL = { preparando: ['Preparándose', '#5EB8FF'], activa: ['Activa', '#3DD9A8'], falta: ['Falta ronda', '#F5A524'], inactiva: ['Inactiva', '#F2545B'], sinsenal: ['Sin señal', '#F5A524'], pausada: ['En pausa', '#8a8a8a'] };
     const RONDA = realC && window.__coMotor.estadoRonda ? window.__coMotor.estadoRonda() : null, NV = RONDA ? (NIVEL[RONDA.nivel] || ['', '#8a8a8a']) : ['', '#8a8a8a'];
-    return { officeStatus: RONDA ? RONDA.texto : '', officeLevel: NV[0], officeDot: NV[1], firstSteps, showFirst,
+    return { needReload: !!(realC && window.__coMotor.recargar), onReload: () => window.__coMotor && window.__coMotor.recargarAhora(), officeStatus: RONDA ? RONDA.texto : '', officeLevel: NV[0], officeDot: NV[1], firstSteps, showFirst,
       hideFirst: () => { try { localStorage.setItem('co-primeros-v1', '1'); } catch (e) {} this.setState({ firstHidden: true }); }, marca, marcaIni: (String(marca).replace(/^(dra?\.?|doctora?|doctor)\s+/i, '').trim().charAt(0) || 'K').toUpperCase(),
       accent, m, d, L, bgFx, mHead: m && !(s.full && s.screen === 'estudio'), showDock: !(m && s.full && s.screen === 'estudio'), title: SCREENS[s.screen],
       skipToMain: () => { const el = document.getElementById('co-main'); if (el) el.focus(); },

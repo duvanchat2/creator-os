@@ -60,9 +60,9 @@
       window.open(c.meta_conectar, '_blank', 'noopener');
     } else if (red === 'instagram' || red === 'facebook') {
       // Sin enlace de Meta todavía: se conecta por el navegador (solo lectura de métricas) mientras Meta aprueba
-      try { window.dispatchEvent(new CustomEvent('co-aviso', { detail: { texto: 'Mientras Meta aprueba la conexión oficial, tu oficina leerá tus números desde tu navegador. Deja tu cuenta abierta en tu navegador (Chrome o Brave, con la extensión de Claude); en la próxima ronda queda conectada.' } })); } catch (e) {}
+      try { window.dispatchEvent(new CustomEvent('co-aviso', { detail: { texto: 'Mientras Meta aprueba la conexión oficial, tu oficina leerá tus números desde el navegador de Claude. Lo más rápido: escribe /creator-os:conectar en Claude Code; se abre ahí mismo y entras tú a tu cuenta. Si no, tu oficina la revisa en la próxima ronda.' } })); } catch (e) {}
     } else {
-      try { window.dispatchEvent(new CustomEvent('co-aviso', { detail: { texto: 'Deja tu cuenta abierta en tu navegador (Chrome o Brave, con la extensión de Claude). En la próxima ronda tu oficina la revisa y queda conectada.' } })); } catch (e) {}
+      try { window.dispatchEvent(new CustomEvent('co-aviso', { detail: { texto: 'Lo más rápido: escribe /creator-os:conectar en Claude Code; ' + ({ tiktok: 'TikTok', youtube: 'YouTube' }[red] || 'tu red') + ' se abre en el navegador de Claude y entras tú a tu cuenta. Si no, tu oficina la revisa en la próxima ronda.' } })); } catch (e) {}
     }
     var fuente = (red === 'instagram' || red === 'facebook') && !(c.meta_conectar && enlaceMeta(c.meta_conectar)) ? 'navegador' : FUENTE[red];
     // solo los campos de esta red: update() mezcla objetos anidados y no pisa lo que la ronda escribió en otras redes
@@ -500,6 +500,25 @@
     });
   };
 
+  // Versión: la ronda deja en vivo/resumen.actualizacion la versión nueva que encontró; /creator-os:actualizar
+  // sube clientes/{cid}.plantilla_version. Distintas → aviso en la campana. Si plantilla_version cambia con la
+  // plataforma abierta, esta página es la versión anterior: se pide recargar.
+  function revisarVersion() {
+    if (!M.c) return;
+    var inst = M.c.plantilla_version != null ? String(M.c.plantilla_version) : '';
+    if (M.versionInicial === undefined) M.versionInicial = inst;
+    else if (inst && inst !== M.versionInicial && !M.recargar) { M.recargar = true; try { window.dispatchEvent(new CustomEvent('co-recargar')); } catch (e) {} }
+    var nueva = (((M.vivo || {}).resumen || {}).actualizacion || {}).version, A = window.__coAvisos;
+    if (!nueva) return;
+    // los datos pueden llegar antes que la campana (avisos-store.js): se revisa otra vez cuando esté lista
+    if (!A) { if (!M.esperaAvisos) { M.esperaAvisos = true; window.addEventListener('co-avisos', function una() { window.removeEventListener('co-avisos', una); M.esperaAvisos = false; revisarVersion(); }); } return; }
+    var id = 'upd-' + nueva;
+    if (inst && String(nueva) !== inst) {
+      if (!(A.items || []).some(function (x) { return x.id === id; })) A.add({ id: id, type: 'info', icon: 'system_update', color: '#5EB8FF', title: 'Hay una versión nueva de Creator OS (' + nueva + ')', who: 'Tu oficina', detail: 'Para ponerla, escribe /creator-os:actualizar en Claude Code, en tu carpeta de Creator OS. Tus datos no se tocan. Después cierra y abre tu plataforma (o Ctrl+R).' });
+    } else if ((A.items || []).some(function (x) { return x.id === id; })) A.drop(id);
+  }
+  M.recargarAhora = function () { try { location.reload(); } catch (e) {} };
+
   async function init() {
     if (!CID || !window.claude || !window.claude.use) return;
     var db = null;
@@ -513,6 +532,7 @@
       M.c = Object.assign({ id: CID }, d.data());
       M.marca = M.c.nombre || null; M.ok = true;
       syncNets(M.c);
+      revisarVersion();
       M.comps.forEach(pintar);
       try { window.dispatchEvent(new CustomEvent('co-cliente')); } catch (e) {}
     }, function () {});
@@ -544,14 +564,17 @@
       pintarPisos();
       try { window.dispatchEvent(new CustomEvent('co-vivo')); } catch (e) {}
       try { window.dispatchEvent(new CustomEvent('co-nets', { detail: window.__coNets })); window.dispatchEvent(new CustomEvent('co-metricas', { detail: met })); } catch (e) {}
+      revisarVersion();
       var act = (V.actividad && Array.isArray(V.actividad.items)) ? V.actividad.items : [];
-      if (window.__coAvisos) {
+      function cargarActividad() {
+        if (!window.__coAvisos) { if (!M.esperaAct) { M.esperaAct = true; window.addEventListener('co-avisos', function una() { window.removeEventListener('co-avisos', una); M.esperaAct = false; cargarActividad(); }); } return; }
         var vistos = {}; (window.__coAvisos.items || []).forEach(function (x) { vistos[x.id] = 1; });
         act.slice(-15).reverse().forEach(function (it, i) {
           var id = 'act-' + (it.id || it.at || i);
           if (!vistos[id]) window.__coAvisos.add({ id: id, type: 'info', icon: 'info', color: '#5EB8FF', title: String(it.texto || '').slice(0, 140), who: it.agente || 'Tu oficina', time: it.at ? new Date(it.at).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '' });
         });
       }
+      cargarActividad();
     }, function () {});
   }
   init();
