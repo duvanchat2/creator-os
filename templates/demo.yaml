@@ -86,3 +86,11 @@ revision:                   # 0.3.34: revisiones del corte (si se quita este blo
   fin_palabra_min_s: 0.02   # cada tramo termina al menos 20 ms despues de la ultima palabra
   saltos_imagen: true       # mide la imagen a cada lado de cada union y avisa si el salto es brusco
   salto_umbral: 3.0         # brusco = 3 veces o mas el movimiento normal entre cuadros
+
+gancho:                     # 0.3.35: texto grande en los primeros segundos (apagado: el render no cambia)
+  activo: false             # true = lo dibuja; la receta puede traer gancho: {texto, resaltar}
+  palabras_max: 4           # 3 a 5; sin texto en la receta, se toman las primeras palabras dichas
+  duracion_s: 3             # mientras dura, los subtitulos no se muestran
+  color_acento: "#FFD400"   # la palabra resaltada
+  tamano: 110               # px del lienzo de 1080x1920
+  posicion: centro          # arriba, centro o abajo

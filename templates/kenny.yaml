@@ -85,3 +85,11 @@ revision:                   # 0.3.34: revisiones del corte (si se quita este blo
   fin_palabra_min_s: 0.02   # cada tramo termina al menos 20 ms despues de la ultima palabra
   saltos_imagen: true       # mide la imagen a cada lado de cada union y avisa si el salto es brusco
   salto_umbral: 3.0         # brusco = 3 veces o mas el movimiento normal entre cuadros
+
+gancho:                     # 0.3.35: texto grande en los primeros segundos (apagado: el render no cambia)
+  activo: false
+  palabras_max: 4
+  duracion_s: 3
+  color_acento: "#FFD400"
+  tamano: 80                # px del lienzo de 1440x1080
+  posicion: centro

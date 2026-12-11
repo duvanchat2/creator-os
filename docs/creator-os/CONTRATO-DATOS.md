@@ -242,3 +242,25 @@ El motor aplica `recortar`, `quitar` y `subtitulo` con `cli.py editar ... --camb
 **Sin cupo de Claude:** la ronda, cuando no puede trabajar por el límite de uso, escribe `vivo/resumen.sin_cupo = {at (ms), hasta?: ISO}`. La plataforma (`M.cupo()`) lo muestra mientras no llegue una ronda más nueva (`resumen.at > sin_cupo.at`). El chat también lo marca si `sample` responde con límite de uso. Nivel de la oficina: `sincupo`.
 
 **Mover publicación:** `M.moverPublicacion(pieza_id, "AAAA-MM-DD", "HH:MM"?)` reescribe `vivo/calendario.items[i].fecha/hora` y agrega `movida` (ISO). No se mueve lo ya publicado, y la aprobación de la pieza no cambia.
+
+## 0.3.35 · Estilo propio por cliente y carrusel validado
+
+**Estilo de edición del cliente:**
+- **Origen:** el cliente deja un video de referencia en `<carpeta>/CONTENIDO/Referencias` y pide «copia este estilo». La receta del Director va al agente `editor`.
+- **Motor:**
+  - `cli.py analizar-estilo --video <ref> --salida <dir>` escribe `<dir>/informe.json`: formato, fps, ritmo de cortes, volumen y música, y la lista de fotogramas de muestra (`<dir>/frames/*.jpg`).
+  - `cli.py plantilla-desde-estilo --informe <dir>/informe.json --observaciones <obs.json> --base demo --salida <yaml>` crea una plantilla válida.
+  - `observaciones` es lo que el Editor lee en los fotogramas: subtítulos (posición, tamaño, color, mayúsculas, palabras por bloque, resaltado), zooms y gancho.
+  - `editar` acepta `--plantilla-archivo <ruta.yaml>` en lugar de `--plantilla <nombre>`.
+- **Plantilla del cliente:** vive en `<carpeta>/estilo/plantilla.yaml`, nunca dentro del repo.
+- **Propuesta:** una pieza `{tipo: "estilo", formato: "reel", titulo: "Tu estilo nuevo: …", preview, portada?, plantilla_propuesta: "estilo/propuesta-<n>.yaml", aprobacion: "pendiente", origen: "oficina"}`. Se ve como tarjeta de Video en la Bandeja.
+- **Al aprobarla:** la ronda copia la propuesta a `estilo/plantilla.yaml` y escribe `clientes/{cid}.estilo = {plantilla: "estilo/plantilla.yaml", version, aprobado_at, origen}`.
+- **Uso:** desde ahí, el Editor usa `--plantilla-archivo <carpeta>/estilo/plantilla.yaml`. Si no hay estilo aprobado, usa `--plantilla demo`.
+- **Gancho:** sección opcional `gancho` en la plantilla (texto grande de 3 a 5 palabras en los primeros 3 s, una palabra en color de acento). Lo dibuja el motor; reemplaza los subtítulos mientras dura.
+
+**Carrusel validado:**
+- La receta es `referentes → carruseles → disenador → calidad`.
+- `referentes` devuelve 1 carrusel del nicho con muchos guardados o compartidos: estructura (láminas, gancho de portada, progresión, cierre), `url` y métricas.
+- La pieza carrusel resultante guarda `referencia: {url, cuenta, guardados, compartidos, me_gusta}`. Solo se aceptan enlaces https de Instagram, TikTok, Facebook o YouTube (`M.refValida`).
+- La tarjeta muestra «Inspirado en un carrusel validado».
+- Nunca se copia el texto ni las imágenes del original: solo la estructura.
