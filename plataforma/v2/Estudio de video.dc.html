@@ -499,7 +499,7 @@ class Component extends DCLogic {
   async editarCrudo() {
     if (this.crudoBusy) return; this.crudoBusy = true;
     this.setState({ crudoState: 'Enviando el pedido al Editor…', crudoError: '' });
-    try { await window.__coMotor.editarCrudo(); if (!this.realGone) this.setState({ crudoState: 'Pedido enviado. El Editor toma tu video más reciente de CONTENIDO/Crudos en la próxima ronda (para no esperar, escribe /creator-os:ronda en Claude Code). Abajo verás cómo va.', grande: null }); }
+    try { await window.__coMotor.editarCrudo(); if (!this.realGone) this.setState({ crudoState: 'Pedido enviado. El Editor toma tu video más nuevo de Crudos que todavía no esté editado, en la próxima ronda (para no esperar, escribe /creator-os:ronda en Claude Code). Abajo verás cómo va.', grande: null }); }
     catch (e) { if (!this.realGone) this.setState({ crudoState: '', crudoError: e.message }); }
     finally { this.crudoBusy = false; }
   }
@@ -702,6 +702,12 @@ class Component extends DCLogic {
     catch (e) { if (!this.realGone) this.setState({ estiloMsg: '', estiloErr: (e && e.message) || 'No se pudo enviar.' }); }
     finally { this.estiloBusy = false; }
   }
+  async copiarRuta(ref, k) {
+    const r = await (window.__coMotor && window.__coMotor.copiarRuta ? window.__coMotor.copiarRuta(ref) : Promise.resolve({ ok: false, ruta: ref ? 'CONTENIDO/Referencias' : 'CONTENIDO/Crudos' }));
+    if (this.realGone) return;
+    this.setState({ rutaMsg: { k: k || 'top', txt: r.ok ? 'Ruta copiada. Pégala en la barra del Explorador de archivos.' : 'Copia esta ruta: ' + r.ruta } });
+    clearTimeout(this.rutaT); this.rutaT = setTimeout(() => { if (!this.realGone) this.setState({ rutaMsg: null }); }, 6000);
+  }
   etaTxt() { const d = new Date(Date.now() + 30 * 60000); try { return d.toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit' }); } catch (_) { return 'en unos 30 minutos'; } }
   // «Abrir editor» (video nuevo): video, estilo e indicaciones → un solo envío
   async enviarNuevo() {
@@ -710,11 +716,7 @@ class Component extends DCLogic {
     try {
       const M = window.__coMotor, opts = { nota: n.nota || '' };
       if (n.estilo === 'copiar') await M.copiarEstilo();
-      if (n.src === 'crudos') await M.editarCrudo(opts);
-      else {
-        const file = this.nuevoFile; if (!file) throw new Error('Elige otra vez el video.');
-        await M.subirVideo(file, null, opts);
-      }
+      await M.editarCrudo({ ...opts, archivo: n.archivo || '' });
       if (!this.realGone) this.setState(st => ({ nuevo: { ...st.nuevo, enviando: false, enviado: true } }));
     } catch (e) {
       if (!this.realGone) this.setState(st => ({ nuevo: { ...st.nuevo, enviando: false, err: 'No se pudo enviar. ' + ((e && e.message) || 'Revisa la conexión.') + ' Tus elecciones siguen aquí.' } }));
@@ -740,6 +742,7 @@ class Component extends DCLogic {
     const hasProgress = E.activo && Number.isFinite(editor.hecho) && Number.isFinite(editor.total) && editor.total > 0;
     const crudoEnCurso = E.grupos.find(g => g.enCurso && g.pedido.origen_video === 'crudos');
     const crudoHecho = E.grupos.find(g => !g.enCurso && g.pedido.origen_video === 'crudos');
+    const CRU = M.crudos ? M.crudos() : { at: 0, items: [] }, crNuevos = CRU.items.filter(c => c.estado === 'nuevo').length;
     const estiloCli = (M.c && M.c.estilo) || null;
     const estiloNombre = estiloCli && (estiloCli.nombre || estiloCli.plantilla) ? 'Tu estilo propio' : 'Estilo base Creator OS';
     const muestra = piezas.find(p => p.tipo === 'estilo' && (p.aprobacion || 'pendiente') === 'pendiente');
@@ -773,7 +776,7 @@ class Component extends DCLogic {
     const tarjeta = ({ g, e }) => {
       const x = g.pedido, nombre = nombreVideo(x.texto), cuando = haceTxt(Date.parse(x.creado), ahora);
       const ult = g.piezas.slice().sort((a, b) => (b.version || 1) - (a.version || 1))[0];
-      const origen = x.origen_video === 'crudos' ? 'Crudos · tu video más reciente' : x.origen_video === 'referencia' ? 'Referencia · CONTENIDO/Referencias' : 'Subido' + (nombre ? ' · ' + nombre : '');
+      const origen = x.origen_video === 'crudos' ? 'Crudos · ' + (x.archivo || nombre || 'tu video más reciente') : x.origen_video === 'referencia' ? 'Referencia · CONTENIDO/Referencias' : 'Subido' + (nombre ? ' · ' + nombre : '');
       const titulo = (ult && ult.titulo) || nombre || (x.origen_video === 'crudos' ? 'Video de Crudos' : x.origen_video === 'referencia' ? 'Copiar mi estilo' : 'Video subido');
       const thumb = ult && ult.portada && /^\/_blob\/[A-Za-z0-9_-]+$/.test(ult.portada) ? ult.portada : null;
       const prev = ult && /^\/_blob\/[A-Za-z0-9_-]+$/.test(ult.preview || '') ? ult.preview : null;
@@ -826,30 +829,31 @@ class Component extends DCLogic {
       : null;
     return h('section', { 'data-co36': '1', style: { padding: 24, color: '#fff', background: '#000', minHeight: '100%', boxSizing: 'border-box', fontFamily: U.F, display: 'flex', flexDirection: 'column', gap: 18 } },
       h('style', null, css),
-      h('input', { ref: this.realFileRef, type: 'file', accept: 'video/*', 'aria-label': 'Elegir video', disabled: !!s.uploading, style: { display: 'none' }, onChange: e => { const file = e.target.files[0]; e.target.value = ''; if (s.nuevo && s.edAbierto === 'nuevo') { this.nuevoFile = file || null; if (file) { const max = (window.__coMotor && window.__coMotor.videoMaxBytes) || 20 * 1024 * 1024; this.setState(st => ({ nuevo: { ...st.nuevo, src: file.size > max ? null : 'subido', archivo: String(file.name || 'video').slice(0, 80), grande: file.size > max } })); } return; } this.uploadReal(file); } }),
       h('div', null, h('h2', { style: { ...U.h3, fontSize: 28 } }, 'Estudio de video'),
         h('p', { style: { ...U.muted, marginTop: 6, maxWidth: '70ch' } }, 'Dos formas de editar: rápido, con tu último video de Crudos y tu estilo, o con más control en «Abrir editor». Abajo, en «Tus videos», abres cada video para revisarlo, hacer cambios y aprobarlo.')),
       // Las 2 cajas
       h('div', { className: 'co36-top' },
         h('div', { style: { ...U.card } }, cardHead('folder_open', false),
           h('h3', { style: U.h3 }, 'Editar mi último video de Crudos'),
-          h('p', { style: { ...U.muted, flex: 1 } }, 'Grabas, lo pones en CONTENIDO/Crudos de tu PC y el Editor lo hace solo con tu estilo. Sirve para videos largos o pesados: no se sube.'),
+          h('p', { style: { ...U.muted, flex: 1 } }, 'Grabas, lo pones en tu carpeta Crudos y el Editor toma el más nuevo que no haya editado, con tu estilo. Cualquier tamaño: no se sube.'),
           rapidoMsg || h('button', { type: 'button', 'data-crudos': '1', 'aria-label': 'Editar mi último video de Crudos', style: { ...U.btn2(!!this.crudoBusy), width: '100%' }, disabled: !!this.crudoBusy, onClick: () => {
-            if (crudoHecho && !s.crudoConfirm) { this.setState({ crudoConfirm: true, crudoState: '' }); return; }
+            if ((CRU.at ? !crNuevos : !!crudoHecho) && !s.crudoConfirm) { this.setState({ crudoConfirm: true, crudoState: '' }); return; }
             this.setState({ crudoConfirm: false }); this.editarCrudo();
           } }, U.ic('bolt', 18), 'Editar mi último video'),
-          s.crudoConfirm ? h('p', { role: 'status', 'aria-label': 'Aviso de Crudos', style: { ...U.muted, color: '#9fd3ff' } }, 'Tu último video de Crudos ya se editó. Si pusiste uno nuevo en la carpeta, toca el botón otra vez. Si no, ábrelo abajo en «Tus videos».') : null,
+          s.crudoConfirm ? h('p', { role: 'status', 'aria-label': 'Aviso de Crudos', style: { ...U.muted, color: '#9fd3ff' } }, CRU.at ? 'Todos tus videos de Crudos ya están editados. Si acabas de poner uno nuevo, toca el botón otra vez: el Editor lo busca en la ronda.' : 'Tu último video de Crudos ya se editó. Si pusiste uno nuevo en la carpeta, toca el botón otra vez. Si no, ábrelo abajo en «Tus videos».') : null,
           s.crudoState ? h('p', { role: 'status', 'aria-label': 'Pedido de Crudos', style: U.muted }, s.crudoState) : null,
           s.crudoError ? h('p', { role: 'alert', style: { ...U.muted, color: '#FF8A90' } }, s.crudoError) : null),
         h('div', { style: { ...U.card, background: '#fff', color: '#000' } }, cardHead('movie_edit', true),
           h('h3', { style: U.h3 }, 'Abrir editor'),
-          h('p', { style: { ...U.muted, color: '#333', flex: 1 } }, 'Eliges el video (de Crudos o subiendo uno corto), el estilo (el tuyo o copiar el de otro video) y le dices al Editor qué quieres.'),
+          h('p', { style: { ...U.muted, color: '#333', flex: 1 } }, 'Eliges cuál de tus videos de Crudos, el estilo (el tuyo o copiar el de otro video) y le dices al Editor qué quieres.'),
           h('button', { type: 'button', 'data-abrir-nuevo': '1', style: { ...U.btn(false), background: '#000', color: '#fff', width: '100%' }, onClick: ev => { this.focoVolver = ev.currentTarget; this.nuevoFile = null; this.setState({ edAbierto: 'nuevo', nuevo: { src: null, estilo: 'mio', nota: '' } }); } }, U.ic('movie_edit', 18), 'Abrir editor'))),
-      // Estados de subida (subida directa o desde «Abrir editor»)
-      s.grande ? h('div', { role: 'status', 'aria-label': 'Video grande', 'data-grande': '1', style: { display: 'flex', flexDirection: 'column', gap: 6, padding: 14, borderRadius: 14, background: 'rgba(94,184,255,.10)', boxShadow: 'inset 0 0 0 1px rgba(94,184,255,.3)', fontSize: 14, lineHeight: 1.5 } },
-        h('strong', null, '«' + s.grande.nombre + '» pesa ' + s.grande.peso + ': no cabe aquí (máximo 20 MB), pero tu Editor puede con él.'),
-        h('span', null, '1. Cópialo a la carpeta CONTENIDO/Crudos de tu marca, en tu PC.'),
-        h('span', null, '2. Cuando termine de copiarse, toca «Editar mi último video de Crudos».')) : null,
+      // 0.3.39 · Tu carpeta Crudos: lo que vio la oficina, copiar la ruta y ver la lista
+      h('div', { role: 'group', 'aria-label': 'Tu carpeta Crudos', 'data-carpeta': '1', style: { display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', background: '#141414', borderRadius: 14, padding: '8px 10px 8px 14px', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.10)', fontSize: 13.5, color: '#a6a6a6', minHeight: 52 } },
+        U.ic('folder', 19),
+        h('span', { style: { flex: 1, minWidth: 0 } }, h('b', { style: { color: '#fff' } }, 'Tu carpeta Crudos'), CRU.at ? ' · ' + (CRU.items.length ? CRU.items.length + (CRU.items.length === 1 ? ' video' : ' videos') + (crNuevos ? ', ' + crNuevos + (crNuevos === 1 ? ' nuevo' : ' nuevos') : '') : 'vacía') + ' · revisada ' + haceTxt(CRU.at, ahora) + '.' : ' · la oficina la revisa en la próxima ronda.', ' En tu Escritorio está el acceso directo «Crudos de Creator OS».'),
+        h('button', { type: 'button', 'data-copiar-ruta': '1', style: { ...U.btn2(false), minHeight: 40, background: 'transparent', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.25)' }, onClick: () => this.copiarRuta(false, 'top') }, U.ic('content_copy', 18), 'Copiar la ruta'),
+        h('button', { type: 'button', 'data-ver-crudos': '1', style: { ...U.btn2(false), minHeight: 40, background: 'transparent', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.25)' }, onClick: ev => { this.focoVolver = ev.currentTarget; this.setState({ edAbierto: 'nuevo', nuevo: { src: null, estilo: 'mio', nota: '' } }); } }, U.ic('list', 18), 'Ver mis videos'),
+        s.rutaMsg && s.rutaMsg.k === 'top' ? h('p', { role: 'status', 'aria-label': 'Ruta copiada', style: { ...U.muted, width: '100%', overflowWrap: 'anywhere' } }, s.rutaMsg.txt) : null),
       s.uploadState ? h('p', { role: 'status', 'aria-label': 'Estado de subida', style: U.muted }, s.uploadState) : null,
       s.uploading ? h('progress', { 'aria-label': 'Subida en curso', style: { width: '100%' } }) : null,
       s.uploadError ? h('p', { role: 'alert', 'aria-label': 'Error de subida', style: { ...U.muted, color: '#FF8A90' } }, s.uploadError) : null,
@@ -966,11 +970,29 @@ class Component extends DCLogic {
       h('h3', { style: { ...U.h3, fontSize: 15.5, display: 'flex', alignItems: 'center', gap: 8 } }, h('span', { style: { width: 24, height: 24, borderRadius: '50%', background: off ? '#262626' : '#fff', color: off ? '#aaa' : '#000', display: 'grid', placeItems: 'center', fontSize: 13 } }, num), t), body);
     const crudoEnCurso = E.grupos.find(g => g.enCurso && g.pedido.origen_video === 'crudos');
     const listo = n.soloEstilo ? true : !!n.src;
-    const p1 = n.soloEstilo ? null : paso('1', 'Tu video', h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 8 } },
-      crudoEnCurso ? h('div', { role: 'status', style: { ...U.muted, color: '#9fd3ff', padding: 12 } }, 'Ya pediste tu último video de Crudos. Llega en la próxima ronda.')
-        : opt(n.src === 'crudos', 'folder', 'Mi último video de Crudos', 'Para videos largos o pesados. No se sube: el Editor lo toma de CONTENIDO/Crudos de tu PC.', () => { this.nuevoFile = null; set({ src: 'crudos', archivo: '', grande: false }); }),
-      opt(n.src === 'subido', 'upload', 'Subir video corto', n.archivo ? (n.grande ? '«' + n.archivo + '» pesa más de 20 MB' : '«' + n.archivo + '» listo para enviar') : 'Hasta 20 MB, desde este equipo o el celular.', () => this.realFileRef.current && this.realFileRef.current.click()),
-      n.grande ? h('p', { role: 'alert', style: { ...U.muted, color: '#FF8A90', gridColumn: '1/-1' } }, 'Ese video pesa más de 20 MB. Ponlo en CONTENIDO/Crudos de tu PC y elige «Mi último video de Crudos».') : null));
+    const CRU = M.crudos ? M.crudos() : { at: 0, items: [], ruta: '' };
+    const ESTC = { nuevo: ['Nuevo', '#3DD9A8', 'fiber_new'], edicion: ['En edición', '#5EB8FF', 'autorenew'], editado: ['Editado', '#a6a6a6', 'check_circle'] };
+    const filaCr = (c, i) => { const t = ESTC[c.estado] || ESTC.nuevo, on = n.src === 'crudos' && n.archivo === c.nombre, dis = c.estado === 'edicion';
+      return h('button', { key: c.nombre + i, type: 'button', 'data-crudo': c.nombre, 'aria-pressed': on, disabled: dis, onClick: () => set({ src: 'crudos', archivo: c.nombre }),
+        style: { display: 'flex', gap: 10, alignItems: 'center', textAlign: 'left', width: '100%', minHeight: 60, padding: '8px 12px', borderRadius: 14, border: 0, cursor: dis ? 'default' : 'pointer', opacity: dis ? .55 : 1, background: on ? '#262626' : '#000', color: '#fff', boxShadow: on ? 'inset 0 0 0 2px #fff' : 'inset 0 0 0 1px rgba(255,255,255,.2)', fontFamily: U.F } },
+        h('span', { 'aria-hidden': true, style: { width: 34, height: 46, borderRadius: 6, flex: 'none', background: 'linear-gradient(160deg,#3D4C6E,#141414 75%)', display: 'grid', placeItems: 'center' } }, U.ic('movie', 16, 'rgba(255,255,255,.7)')),
+        h('span', { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } }, h('b', { style: { fontSize: 13.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, c.nombre),
+          h('span', { style: { fontSize: 12, color: '#9a9a9a' } }, [c.fecha ? haceTxt(Date.parse(c.fecha), Date.now()) || '' : '', c.duracion_s ? mmss(c.duracion_s) : '', c.peso_mb ? (c.peso_mb >= 1024 ? (c.peso_mb / 1024).toFixed(1).replace('.', ',') + ' GB' : Math.round(c.peso_mb) + ' MB') : ''].filter(Boolean).join(' · '))),
+        h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 700, color: t[1], flex: 'none' } }, U.ic(t[2], 15, t[1]), t[0])); };
+    const editadoSel = n.src === 'crudos' && n.archivo && CRU.items.find(c => c.nombre === n.archivo && c.estado === 'editado');
+    const p1 = n.soloEstilo ? null : paso('1', '¿Cuál video de Crudos?', h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
+      h('span', { style: { fontSize: 12.5, color: '#8a8a8a' } }, CRU.at ? 'Lo que hay en tu carpeta, el más nuevo primero · revisada ' + haceTxt(CRU.at, Date.now()) : 'La oficina todavía no ha revisado tu carpeta. Elige «Uno que acabo de poner».'),
+      CRU.at && !CRU.items.length ? h('p', { role: 'status', style: { ...U.muted, color: '#9fd3ff' } }, 'Tu carpeta Crudos está vacía. Copia ahí tu video (de cualquier tamaño) y elige la opción de abajo.') : null,
+      CRU.items.length ? h('div', { role: 'group', 'aria-label': 'Videos de tu carpeta Crudos', style: { display: 'flex', flexDirection: 'column', gap: 6 } }, ...CRU.items.map(filaCr)) : null,
+      opt(n.src === 'crudos' && !n.archivo, 'add', 'Uno que acabo de poner', 'Todavía no aparece en la lista: el Editor toma el más nuevo que no esté editado.', () => set({ src: 'crudos', archivo: '' }), { 'data-recien': '1' }),
+      editadoSel ? h('p', { role: 'status', style: { ...U.muted, color: '#9fd3ff' } }, '«' + n.archivo + '» ya está editado. Si lo envías, el Editor hace una versión nueva desde cero. Si solo quieres verlo, ábrelo en «Tus videos».') : null,
+      crudoEnCurso && n.src === 'crudos' && !n.archivo ? h('p', { role: 'status', style: { ...U.muted, color: '#9fd3ff' } }, 'Ya hay un video de Crudos en camino. Si pusiste otro, envíalo igual: el Editor toma el siguiente.') : null,
+      h('span', { style: { fontSize: 12, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', color: '#8a8a8a', marginTop: 4 } }, '¿No encuentras tu carpeta?'),
+      h('div', { style: { display: 'flex', gap: 8, alignItems: 'center', background: '#000', borderRadius: 10, padding: '8px 10px', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.2)', minWidth: 0 } },
+        h('span', { style: { flex: 1, minWidth: 0, fontFamily: 'ui-monospace,Consolas,monospace', fontSize: 12, color: '#ddd', overflowWrap: 'anywhere' } }, CRU.ruta || 'CONTENIDO/Crudos, dentro de la carpeta de tu marca'),
+        h('button', { type: 'button', 'data-copiar-ruta-ed': '1', style: { ...U.btn2(false), minHeight: 36 }, onClick: () => this.copiarRuta(false, 'ed') }, U.ic('content_copy', 16), 'Copiar')),
+      s.rutaMsg && s.rutaMsg.k === 'ed' ? h('p', { role: 'status', style: { ...U.muted, fontSize: 12.5 } }, s.rutaMsg.txt) : null,
+      h('span', { style: { fontSize: 12.5, color: '#9a9a9a' } }, 'Pégala en la barra del Explorador de archivos o abre el acceso directo «Crudos de Creator OS» de tu Escritorio. Desde el celular: súbelo con la app de OneDrive a esa misma carpeta.')));
     const p2 = paso(n.soloEstilo ? '1' : '2', 'Estilo de edición', h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
       n.soloEstilo ? null : opt(n.estilo !== 'copiar', 'palette', 'Mi estilo', 'Tu video sale con el estilo que ya usas.', () => set({ estilo: 'mio' })),
       opt(n.estilo === 'copiar', 'auto_awesome', 'Copiar el estilo de otro video', 'Pon el video que te gusta en CONTENIDO/Referencias de tu PC. Se copia cómo está editado (ritmo, subtítulos, formato), nunca el contenido.', () => set({ estilo: 'copiar' }))), !n.soloEstilo && !n.src);
@@ -984,7 +1006,7 @@ class Component extends DCLogic {
     const resumen = h('div', { style: { ...U.card } },
       h('h3', { style: { ...U.h3, fontSize: 15.5 } }, 'Resumen'),
       h('ul', { style: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13.5 } },
-        n.soloEstilo ? null : h('li', { style: { display: 'flex', gap: 8 } }, U.ic(n.src ? 'check_circle' : 'radio_button_unchecked', 18, n.src ? '#3DD9A8' : '#8a8a8a'), n.src === 'crudos' ? 'Mi último video de Crudos' : n.src === 'subido' ? '«' + n.archivo + '» (se sube al enviar)' : 'Falta elegir el video'),
+        n.soloEstilo ? null : h('li', { style: { display: 'flex', gap: 8 } }, U.ic(n.src ? 'check_circle' : 'radio_button_unchecked', 18, n.src ? '#3DD9A8' : '#8a8a8a'), n.src === 'crudos' ? (n.archivo ? 'Crudos · «' + n.archivo + '»' : 'El más nuevo de Crudos (uno que acabo de poner)') : 'Falta elegir el video'),
         h('li', { style: { display: 'flex', gap: 8 } }, U.ic('check_circle', 18, '#3DD9A8'), n.estilo === 'copiar' ? 'Copiar el estilo de mi video de Referencias' : 'Mi estilo'),
         n.nota ? h('li', { style: { display: 'flex', gap: 8 } }, U.ic('check_circle', 18, '#3DD9A8'), '«' + n.nota + '»') : null),
       n.err ? h('p', { role: 'alert', style: { ...U.muted, color: '#FF8A90' } }, n.err) : null,
