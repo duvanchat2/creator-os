@@ -31,6 +31,13 @@ Para cada caso: **qué ve el cliente → qué revisar → cómo se arregla.**
 ## Otra persona no puede abrir la plataforma
 - La plataforma es privada. El dueño la comparte desde **Compartir** en la plataforma.
 
+## «No pude editar tu video» / el video no se sube
+- Desde la 0.3.39 los videos van por la carpeta `CONTENIDO/Crudos` del cliente (acceso directo «Crudos de Creator OS» en el
+  Escritorio; en el Estudio, «Copiar la ruta»). Por la plataforma solo pasan archivos chicos (hasta 5 MB por ahora).
+- Que copie el video a Crudos y lo elija en el Estudio («Abrir editor») o le diga al Director «edita <nombre>».
+- Si el Estudio no muestra el video: la lista se actualiza en cada ronda (máx. 30 min). Puede elegir «Uno que acabo de poner».
+- Desde el celular: subirlo con la app de OneDrive o Google Drive a esa misma carpeta.
+
 ## El video tarda mucho en transcribir
 - Con transcripción local tarda más o menos lo que dura el video. Para que sea más rápido: AssemblyAI (de pago). El
   cliente pone su clave **en la ventana del instalador** (`instalador/`), nunca en el chat.

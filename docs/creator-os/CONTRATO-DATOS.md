@@ -29,7 +29,7 @@ clientes/{cid}                      ← documento del cliente (marca, cerebro, a
   ├─ pedidos/{id}                   ← BUZÓN: la plataforma le pide algo a la oficina
   ├─ respuestas/{ofId}              ← el cliente responde a algo que la oficina le preguntó
   ├─ actividad/{id}                 ← historial de lo que pasó
-  └─ vivo/{calendario|bandeja|actividad|pedidos|estado|resumen}
+  └─ vivo/{calendario|bandeja|actividad|pedidos|estado|resumen|crudos}
                                     ← lo que publica la OFICINA (cada uno con una lista items)
 ```
 
@@ -129,6 +129,7 @@ El color de acento de la plataforma sale de `cerebro.c3` si no hay `tema`.
 | `vivo/pedidos` | `items[]`: `{id, agente, texto, resultado, estado, creado}` |
 | `vivo/estado` | `items{}`: `{ <agenteId>: {estado, tarea, hecho, total, at, pedido, pasos: [{t, at, ok, pedido}]} }`. De aquí sale el edificio 3D (agente ocupado o libre) |
 | `vivo/resumen` | `{programados, …}`, cifras para el inicio |
+| `vivo/crudos` **(0.3.39)** | `{at, ruta, ruta_referencias, items[]}`; cada item `{nombre, fecha (ISO local), duracion_s, peso_mb, estado: "nuevo" \| "edicion" \| "editado", pieza?}`, máx. 30, el más nuevo primero. Lo escribe la ronda en cada vuelta con `cli.py crudos`; el Estudio lo usa para elegir el video y el Director para reconocer «edita <nombre>». Un pedido al Editor puede traer `archivo` (nombre exacto en Crudos) |
 
 **Cómo los muestra la plataforma:**
 - `bandeja` tipo "bloqueado" aparece como **tarea del cliente**;

@@ -23,6 +23,7 @@ import json
 import logging
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -283,6 +284,52 @@ def cmd_huella(a, s: Settings | None = None) -> int:
     return 0
 
 
+VIDEO_EXT = {".mp4", ".mov", ".m4v", ".mkv", ".avi", ".webm"}
+A_MEDIAS = (".part", ".crdownload", ".tmp", ".partial")
+
+
+def _duracion_s(video: Path) -> float:
+    """Segundos del video con ffprobe; 0 si no se puede leer (archivo a medio copiar, sin ffprobe)."""
+    try:
+        r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "json", str(video)],
+                           capture_output=True, text=True, timeout=20)
+        return round(float(json.loads(r.stdout or "{}").get("format", {}).get("duration") or 0), 1)
+    except Exception:
+        return 0.0
+
+
+def listar_crudos(carpeta: Path, limite: int = 30, con_duracion: bool = True) -> list[dict]:
+    """Videos de CONTENIDO/Crudos, el mas nuevo primero. Ignora los que se estan copiando y los que no son video."""
+    if not carpeta.is_dir():
+        return []
+    vids = []
+    for f in carpeta.iterdir():
+        n = f.name.lower()
+        if not f.is_file() or n.startswith(".") or n.endswith(A_MEDIAS) or f.suffix.lower() not in VIDEO_EXT:
+            continue
+        st = f.stat()
+        vids.append((st.st_mtime, f, st.st_size))
+    vids.sort(key=lambda x: x[0], reverse=True)
+    out = []
+    for mtime, f, size in vids[:limite]:
+        out.append({
+            "nombre": f.name,
+            "fecha": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(mtime)),
+            "duracion_s": _duracion_s(f) if con_duracion else 0,
+            "peso_mb": round(size / 1048576, 1),
+        })
+    return out
+
+
+def cmd_crudos(a, s: Settings | None = None) -> int:
+    """Lista JSON de los videos de la carpeta (para vivo/crudos). Sin configuracion del cliente."""
+    carpeta = Path(a.carpeta)
+    if not carpeta.is_dir():
+        raise Falla(f"No existe la carpeta {carpeta}")
+    print(json.dumps({"ruta": str(carpeta.resolve()), "items": listar_crudos(carpeta, a.limite, not a.sin_duracion)}, ensure_ascii=False))
+    return 0
+
+
 def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m app.cli", description="Motor de edicion sin servidor.")
     p.add_argument("--trabajo", type=Path, help="carpeta de temporales (en lugar de la variable WORK_DIR); va antes del comando")
@@ -339,13 +386,19 @@ def _parser() -> argparse.ArgumentParser:
     h = sub.add_parser("huella", help="SHA-256 del video por bloques, sin leer configuracion")
     h.add_argument("--video", type=Path, required=True)
     h.set_defaults(fn=cmd_huella)
+
+    c = sub.add_parser("crudos", help="lista JSON de los videos de una carpeta (CONTENIDO/Crudos), el mas nuevo primero")
+    c.add_argument("--carpeta", type=Path, required=True)
+    c.add_argument("--limite", type=int, default=30)
+    c.add_argument("--sin-duracion", action="store_true", help="no llama a ffprobe")
+    c.set_defaults(fn=cmd_crudos)
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     a = _parser().parse_args(argv)
-    if a.comando == "huella":
+    if a.comando in ("huella", "crudos"):
         try:
             return a.fn(a, None)
         except Falla as e:
