@@ -220,6 +220,7 @@ Esta sección manda si algo de arriba la contradice. Escriben la ronda y sus age
       metricas: { vistas, alcance, likes, comentarios, guardados, compartidos, seguidores_ganados },
       evaluacion: { estado: "ganador" | "no_ganador" | "pendiente", motivo, replica } }] } }
 ```
+**0.3.38:** Instagram y Facebook por navegador se leen en Meta Business Suite; la red lleva `origen: "business_suite"` (o nada si se usó el perfil de respaldo). `clientes/{cid}.redes.<red>.insights_url` guarda la página de estadísticas de Business Suite (solo `https://business.facebook.com/...`).
 Métricas usa `totales`, `serie` y `publicaciones`. Ganadores muestra solo las publicaciones con `evaluacion.estado` igual a `ganador` o `no_ganador`.
 
 **`clientes/{cid}/vivo/estado`**: `{items: {<agente>: {estado: "trabajando" | "libre", tarea, hecho, total, at, pedido, pasos: [{t, at, ok, pedido}]}}}`. Un estado de hace más de 45 min se toma como libre (la plataforma no muestra pasos de un agente libre ni de un «trabajando» sin `at` reciente). `pedido` es el id del pedido que atiende y liga cada paso con su video.

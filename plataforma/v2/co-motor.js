@@ -533,11 +533,11 @@
     var leido = typeof at === 'number' && isFinite(at) && at > 0 && at <= Date.now();
     var age = leido ? Math.max(0, Date.now() - at) : 0;
     var ago = age < 60000 ? 'ahora' : age < 3600000 ? 'hace ' + Math.floor(age / 60000) + ' min' : 'hace ' + Math.floor(age / 3600000) + ' h';
-    var source = r.fuente === 'navegador' ? 'Leído desde tu navegador' : r.fuente === 'api' ? 'Desde la API de Meta' : 'Fuente no informada';
+    var source = r.fuente === 'navegador' ? ((red === 'instagram' || red === 'facebook') && r.origen === 'business_suite' ? 'Leído desde Meta Business Suite' : 'Leído desde tu navegador') : r.fuente === 'api' ? 'Desde la API de Meta' : 'Fuente no informada';
     var pubs = Array.isArray(r.publicaciones) ? r.publicaciones : [];
     var summary = leido ? source + ' · ' + ago : 'Leyendo tus números…';
     var stale = leido && age > 24 * 3600000 ? 'Esta lectura tiene más de 24 h. Esperando la próxima lectura del equipo.' : '';
-    var empty = !leido ? 'Leyendo tus números…' : red === 'instagram' && r.fuente === 'navegador' ? 'Instagram por navegador solo deja ver tus seguidores; los números de cada publicación llegan cuando se active la conexión oficial con Meta.' : 'No hay publicaciones medidas todavía. Tu equipo las añadirá cuando pueda leer sus números.';
+    var empty = !leido ? 'Leyendo tus números…' : (red === 'instagram' || red === 'facebook') && r.fuente === 'navegador' ? 'Todavía no hay publicaciones medidas en esta lectura. La oficina las lee desde Meta Business Suite en la próxima lectura (o escribe /creator-os:conectar ' + red + ' en Claude Code para leerlas ahora).' : 'No hay publicaciones medidas todavía. Tu equipo las añadirá cuando pueda leer sus números.';
     return { summary: summary, stale: stale, empty: pubs.length ? '' : empty, hasPosts: pubs.length > 0 };
   };
   // The existing assets.upload(File) API has no verified byte-progress callback.
