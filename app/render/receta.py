@@ -11,6 +11,14 @@ MAX_PAUSA_S = 10.0
 TOLERANCIA_PAUSA_S = 0.5  # `fin` de una pausa puede quedar hasta esto despues del final de un tramo
 
 
+class GanchoReceta(BaseModel):
+    """Texto del gancho de este clip (0.3.35). Solo se dibuja si la plantilla trae `gancho.activo: true`."""
+    model_config = ConfigDict(extra="forbid")
+
+    texto: str = Field(min_length=1, max_length=120)
+    resaltar: str | None = Field(default=None, max_length=60)  # la palabra que va en el color de acento
+
+
 class Receta(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -36,6 +44,7 @@ class Receta(BaseModel):
     voz_I: float | None = None
     limitar_voz: bool = False
     slog: bool = True                    # False = material que no viene en log: solo el ultimo LUT
+    gancho: GanchoReceta | None = None   # texto grande de los primeros segundos (plantilla: gancho)
 
     @model_validator(mode="after")
     def _hay_tramos(self):

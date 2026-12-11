@@ -68,6 +68,7 @@ class Subtitulos(_Estricto):
     # Opcionales (0.3.34): si no estan, el resultado es el de siempre. Unica excepcion a "sin valor por defecto".
     palabras_por_bloque: int | None = Field(default=None, ge=1, le=MAX_PALABRAS_BLOQUE)  # manda sobre max_caracteres
     zona_segura: ZonaSegura | None = None
+    mayusculas: bool | None = None  # 0.3.35: todo el subtitulo en MAYUSCULAS (vacio = como se transcribio)
 
     @field_validator("color_texto", "color_borde", "color_sombra")
     @classmethod
@@ -141,6 +142,24 @@ class Revision(_Estricto):
     salto_umbral: float = Field(gt=1)                  # veces sobre el movimiento normal que cuenta como brusco
 
 
+class Gancho(_Estricto):
+    """Texto grande de 3 a 5 palabras en los primeros segundos (0.3.35). Mientras dura, reemplaza los subtitulos.
+    Usa la fuente, el color y el borde de `subtitulos`; una palabra va en `color_acento`."""
+    activo: bool
+    palabras_max: int = Field(ge=3, le=5)
+    duracion_s: float = Field(ge=1, le=6)
+    color_acento: str
+    tamano: int = Field(gt=0)
+    posicion: Literal["arriba", "centro", "abajo"]
+
+    @field_validator("color_acento")
+    @classmethod
+    def _hex(cls, v):
+        if not HEX.match(v):
+            raise ValueError(f"color invalido, usa #RRGGBB: {v}")
+        return v
+
+
 class Salida(_Estricto):
     codec_video: str
     preset: str
@@ -160,6 +179,16 @@ class Template(_Estricto):
     cortes: Cortes
     salida: Salida
     revision: Revision | None = None  # 0.3.34, opcional
+    gancho: Gancho | None = None      # 0.3.35, opcional (sin la seccion o con activo: false, el render no cambia)
+
+    @model_validator(mode="after")
+    def _gancho_cabe(self):
+        g = self.gancho
+        # solo si se dibuja: un gancho apagado no cambia nada (y un lienzo chico de prueba debe seguir valiendo)
+        if g is not None and g.activo and g.tamano * ALTO_LINEA * 2 > self.formato.alto / 2:
+            raise ValueError(f"gancho.tamano ({g.tamano}) es demasiado grande para un lienzo de {self.formato.alto} px "
+                             "de alto (dos lineas no pueden pasar de la mitad)")
+        return self
 
     @model_validator(mode="after")
     def _zona_segura(self):

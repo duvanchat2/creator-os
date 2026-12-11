@@ -137,7 +137,7 @@
   var OFICINA_ID = { referentes: 1, redes: 1, gerente: 1 };
   function oficina(a) { return !a || a.modo === 'cola' || a.modo === 'oficina' || !!OFICINA_ID[a.id]; }
 
-  var RECETAS = '- Ideas o «quiero subir más contenido»: analista → estratega → guion\n- Temas para grabar: ideas\n- ¿Esta idea va con mi marca? / validar un concepto: creativo\n- Referentes del nicho: referentes\n- Formatos virales: viralidad\n- Editar un video: editor\n- Carrusel o pieza gráfica: carruseles → calidad\n- Portada o diseño: disenador → calidad\n- Revisar un texto: calidad\n- Guion: guion → calidad\n- Historias: historias\n- ¿En qué va todo? / pendientes: pm\n- Programar o publicar: redes\n- Comentarios o mensajes: comunidad\n- Novedades de Instagram o TikTok: actualizaciones\n- Métricas / cómo me fue: analista → estratega\n- Repetir un ganador: estratega → carruseles → calidad';
+  var RECETAS = '- Ideas o «quiero subir más contenido»: analista → estratega → guion\n- Temas para grabar: ideas\n- ¿Esta idea va con mi marca? / validar un concepto: creativo\n- Referentes del nicho: referentes\n- Formatos virales: viralidad\n- Editar un video: editor\n- Carrusel o pieza gráfica: carruseles → calidad\n- Portada o diseño: disenador → calidad\n- Revisar un texto: calidad\n- Guion: guion → calidad\n- Historias: historias\n- ¿En qué va todo? / pendientes: pm\n- Programar o publicar: redes\n- Comentarios o mensajes: comunidad\n- Novedades de Instagram o TikTok: actualizaciones\n- Métricas / cómo me fue: analista → estratega\n- Repetir un ganador: estratega → carruseles → calidad\n- Carrusel con una idea validada / carrusel que ya funcionó en mi nicho: referentes → carruseles → disenador → calidad (instrucción de referentes: «busca 1 carrusel validado del nicho y devuelve su estructura, enlace y métricas»)\n- Copiar el estilo de edición de un video de referencia (CONTENIDO/Referencias): editor (instrucción: «copia el estilo del video de referencia»)';
 
   // ---------- estilo de respuesta (preferencia de quien usa la plataforma: se guarda en este navegador) ----------
   var ESTILO_DEF = { largo: 'breve', tono: 'cercano', formato: 'parrafos' };
@@ -301,7 +301,7 @@
     var L = (Array.isArray(P.sugerencias) ? P.sugerencias : []).map(function (s) {
       var t = String((s && (s.t || s.label)) || '').replace(/[*#_`<>]/g, '').trim(), p = String((s && (s.p || s.prompt)) || t).trim();
       return t && t.length <= 40 ? sug(t, p.slice(0, 400)) : null; }).filter(Boolean).slice(0, 3);
-    return L.length >= 2 ? L : [sug('Dame 3 ideas de reels', 'Dame 3 ideas de reels para esta semana.'), sug('¿Qué publico esta semana?', '¿Qué me recomiendas publicar esta semana?')];
+    return L.length >= 2 ? L : [sug('Dame 3 ideas de reels', 'Dame 3 ideas de reels para esta semana.'), sug('¿Qué publico esta semana?', '¿Qué me recomiendas publicar esta semana?'), sug('Carrusel con idea validada', 'Hazme un carrusel con una idea validada de mi nicho: busca uno que ya funcionó y adáptalo a mi marca.')];
   }
   M.sugerenciasCadena = sugerenciasCadena; M.sugerenciasRespuesta = sugerenciasRespuesta;
   // ¿La respuesta directa del Director trae contenido usable (guion, ideas, carrusel)? Respaldo si el plan no dice «tipo»
@@ -481,16 +481,23 @@
     var n = numId(pid); while (numerosReservados[n]) n++;
     numerosReservados[n] = true; numerosPieza[pid] = n; return n;
   }
+  // 0.3.35 · carrusel validado: la pieza guarda de dónde salió la idea (solo enlaces https y números)
+  function refValida(r) {
+    if (!r || typeof r !== 'object' || !/^https:\/\/(www\.)?(instagram|tiktok|facebook|youtube)\.com\//.test(String(r.url || ''))) return null;
+    var n = function (v) { v = Number(v); return isFinite(v) && v >= 0 ? Math.round(v) : null; };
+    return { url: String(r.url).slice(0, 300), cuenta: String(r.cuenta || '').replace(/[<>]/g, '').slice(0, 60), guardados: n(r.guardados), compartidos: n(r.compartidos), me_gusta: n(r.me_gusta) };
+  }
+  M.refValida = refValida;
   var KINDP = { reel: 'reel', historia: 'reel', carrusel: 'carrusel', estatica: 'carrusel' };
   function lineas(t) { return String(t || '').split(/\n/).map(function (x) { return x.replace(/^[\s\d.)\-•*#]+/, '').replace(/^idea\s*\d+\s*[.):\-–]\s*/i, '').trim(); }).filter(Boolean); }
   function pintarPiezas(comp) {
     var P = M.piezas || []; if (!comp.setState) return;
-    var card = function (x) { return { id: x.n, pid: x.pid, title: x.titulo || 'Pieza nueva', kind: KINDP[x.formato] || 'reel', len: x.formato === 'reel' ? 'Guion' : '', texto: x.texto || '', nota: x.nota || '', preview: /^\/_blob\/[A-Za-z0-9_-]+$/.test(x.preview || '') ? x.preview : '', formato: x.formato || 'reel', duracion_s: typeof x.duracion_s === 'number' ? x.duracion_s : null, proporcion: /^\d{1,2}:\d{1,2}$/.test(String(x.proporcion || '')) ? x.proporcion : '', portada: /^\/_blob\/[A-Za-z0-9_-]+$/.test(x.portada || '') ? x.portada : '', real: true }; };
+    var card = function (x) { return { id: x.n, pid: x.pid, title: x.titulo || 'Pieza nueva', kind: KINDP[x.formato] || 'reel', len: x.formato === 'reel' ? 'Guion' : '', texto: x.texto || '', nota: x.nota || '', preview: /^\/_blob\/[A-Za-z0-9_-]+$/.test(x.preview || '') ? x.preview : '', formato: x.formato || 'reel', duracion_s: typeof x.duracion_s === 'number' ? x.duracion_s : null, proporcion: /^\d{1,2}:\d{1,2}$/.test(String(x.proporcion || '')) ? x.proporcion : '', portada: /^\/_blob\/[A-Za-z0-9_-]+$/.test(x.portada || '') ? x.portada : '', tipo: x.tipo === 'estilo' ? 'estilo' : '', referencia: refValida(x.referencia), real: true }; };
     comp.setState({
       aprobar: P.filter(function (x) { return x.aprobacion === 'pendiente'; }).map(card),
       proceso: P.filter(function (x) { return x.aprobacion === 'cambios'; }).map(function (x) { var c = card(x); c.status = 'Haciendo tus cambios'; c.p = 15; c.note = x.nota || ''; return c; }),
-      listo: P.filter(function (x) { return x.aprobacion === 'aprobado'; }).map(function (x) { var c = card(x); c.estado = x.estado || 'aprobada'; c.url = x.permalink || null; return c; }),
-      ideas: P.filter(function (x) { return x.aprobacion === 'aprobado' && (x.formato === 'reel' || x.formato === 'historia'); }).map(function (x) {
+      listo: P.filter(function (x) { return x.aprobacion === 'aprobado' && x.tipo !== 'estilo'; }).map(function (x) { var c = card(x); c.estado = x.estado || 'aprobada'; c.url = x.permalink || null; return c; }),
+      ideas: P.filter(function (x) { return x.aprobacion === 'aprobado' && x.tipo !== 'estilo' && (x.formato === 'reel' || x.formato === 'historia'); }).map(function (x) {
         var c = card(x); return Object.assign(c, { col: x.grabado ? 'listo' : 'ideas', shares: '', acct: '', guion: lineas(x.texto), notes: Array.isArray(x.notas) ? x.notas : [] }); })
     });
   }

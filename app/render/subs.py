@@ -3,7 +3,7 @@ import math
 import re
 
 from app.render.receta import Receta
-from app.templates.schema import ALTO_LINEA, Subtitulos
+from app.templates.schema import ALTO_LINEA, Gancho, Subtitulos
 
 # Palabras que no pueden cerrar una linea: pasan a la linea siguiente.
 COLGANTES = {"el", "la", "los", "las", "un", "una", "unos", "unas", "a", "al", "de", "del", "en", "con",
@@ -181,7 +181,8 @@ def literal_ass(texto: str) -> str:
 
 
 def generar_ass(items: list[tuple[str, float, float]], sub: Subtitulos, ancho: int, alto: int,
-                margen_v: int | None = None) -> str:
+                margen_v: int | None = None, gancho: "tuple[Gancho, str, float] | None" = None) -> str:
+    """`gancho`: (seccion de la plantilla, texto ASS de texto_ass_gancho, segundo en que termina). Sin el, igual que antes."""
     alfa_sombra = round((1 - sub.opacidad_sombra) * 255)
     m_izq, m_der, m_v = margenes(sub, alto, margen_v)
     estilo = (
@@ -190,8 +191,18 @@ def generar_ass(items: list[tuple[str, float, float]], sub: Subtitulos, ancho: i
         f"{sub.grosor_borde},{sub.sombra},{sub.alineacion},{m_izq},{m_der},{m_v},1"
     )
     eventos = "\n".join(
-        f"Dialogue: 0,{_ts(t0)},{_ts(t1)},Sub,,0,0,0,,{literal_ass(texto)}" for texto, t0, t1 in items
+        f"Dialogue: 0,{_ts(t0)},{_ts(t1)},Sub,,0,0,0,,{literal_ass(texto.upper() if sub.mayusculas else texto)}"
+        for texto, t0, t1 in items
     )
+    if gancho is not None:
+        g, texto_g, fin = gancho
+        alin = {"arriba": 8, "centro": 5, "abajo": 2}[g.posicion]
+        estilo += (
+            f"\nStyle: Gancho,{sub.fuente},{g.tamano},{_color(sub.color_texto)},{_color(sub.color_texto)},"
+            f"{_color(sub.color_borde)},{_color(sub.color_sombra, alfa_sombra)},0,0,0,0,100,100,0,0,1,"
+            f"{sub.grosor_borde},{sub.sombra},{alin},{m_izq},{m_der},{m_v},1"
+        )
+        eventos = f"Dialogue: 1,{_ts(0)},{_ts(fin)},Gancho,,0,0,0,,{texto_g}" + ("\n" + eventos if eventos else "")
     return (
         "[Script Info]\nScriptType: v4.00+\n"
         f"PlayResX: {ancho}\nPlayResY: {alto}\nWrapStyle: 2\n\n"
@@ -203,3 +214,87 @@ def generar_ass(items: list[tuple[str, float, float]], sub: Subtitulos, ancho: i
         "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
         f"{eventos}\n"
     )
+
+
+# ---------- gancho (0.3.35) ----------
+def _clave(w: str) -> str:
+    return re.sub(r"[^\w]", "", w.lower())
+
+
+def texto_gancho(receta: Receta, words, pieces, palabras_max: int) -> tuple[list[str], int | None, list[str]]:
+    """(palabras del gancho, indice de la que va en el color de acento o None, avisos).
+    Con `receta.gancho` se usa su texto; si no, las primeras palabras dichas en el clip (hasta `palabras_max`,
+    o hasta el fin de la primera frase si ya hay 3) y se resalta la mas larga que no sea articulo o preposicion."""
+    avisos: list[str] = []
+    rg = receta.gancho
+    if rg is not None:
+        palabras = [x for x in rg.texto.split() if x]
+        if len(palabras) > palabras_max:
+            avisos.append(f"el gancho de la receta tiene {len(palabras)} palabras: se usan las primeras "
+                          f"{palabras_max} (gancho.palabras_max).")
+            palabras = palabras[:palabras_max]
+        if not rg.resaltar:
+            return palabras, None, avisos
+        claves = [_clave(x) for x in palabras]
+        objetivo = _clave(rg.resaltar)
+        if objetivo and objetivo in claves:
+            return palabras, claves.index(objetivo), avisos
+        avisos.append(f"la palabra a resaltar «{rg.resaltar}» no esta en el gancho: va sin resaltar.")
+        return palabras, None, avisos
+    ws = sorted((w for w in words if any(p - 0.05 <= w[1] <= q for p, q in pieces)), key=lambda w: w[1])
+    palabras = []
+    for wd, _, _ in ws:
+        if re.match(r"^[%.,?!:;]", wd) and palabras:  # signos sueltos se pegan a la palabra anterior
+            palabras[-1] += wd
+            continue
+        if len(palabras) >= palabras_max:
+            break
+        palabras.append(wd)
+        if len(palabras) >= 3 and FIN_FRASE.search(wd):
+            break
+    if not palabras:
+        return [], None, ["no hay palabras al comienzo del clip para el gancho: no se dibuja."]
+    candidatas = [(len(_clave(w)), -i) for i, w in enumerate(palabras) if _clave(w) not in COLGANTES and _clave(w)]
+    idx = -max(candidatas)[1] if candidatas else None
+    return palabras, idx, avisos
+
+
+def _color_tag(hex_: str) -> str:
+    return f"&H{hex_[5:7]}{hex_[3:5]}{hex_[1:3]}&".upper()
+
+
+def texto_ass_gancho(palabras: list[str], idx: int | None, g: Gancho, sub: Subtitulos,
+                     ancho: int) -> tuple[str, list[str]]:
+    """El texto del gancho en ASS: cada palabra pasa por literal_ass (es dato, nunca formato); el unico formato
+    es el color de acento de la palabra `idx` y, si no cabe a lo ancho (estimado), un salto en dos lineas."""
+    avisos: list[str] = []
+    vis = [w.upper() if sub.mayusculas else w for w in palabras]
+    izq, der, _ = margenes(sub, 0)
+    libre = ancho - izq - der
+
+    def largo(ws):
+        return len(" ".join(ws)) * g.tamano * ANCHO_LETRA
+
+    lineas = [list(range(len(vis)))]
+    if largo(vis) > libre and len(vis) > 1:
+        corte = min(range(1, len(vis)), key=lambda k: max(largo(vis[:k]), largo(vis[k:])))
+        lineas = [list(range(corte)), list(range(corte, len(vis)))]
+    if max(largo([vis[i] for i in ln]) for ln in lineas) > libre:
+        avisos.append(f"el gancho «{' '.join(palabras)}» puede no caber a lo ancho: baja gancho.tamano.")
+
+    def pieza(i):
+        t = literal_ass(vis[i])
+        return r"{\c" + _color_tag(g.color_acento) + "}" + t + r"{\r}" if i == idx else t
+
+    return r"\N".join(" ".join(pieza(i) for i in ln) for ln in lineas), avisos
+
+
+def despues_del_gancho(items: list[tuple[str, float, float]], fin: float) -> list[tuple[str, float, float]]:
+    """Mientras dura el gancho no hay subtitulos: los bloques que terminan antes se quitan y los que lo cruzan
+    empiezan cuando el gancho termina (si les queda menos de MIN_BLOQUE_S, se quitan)."""
+    out = []
+    for texto, t0, t1 in items:
+        t0 = max(t0, fin)
+        if t1 - t0 >= MIN_BLOQUE_S:
+            out.append((texto, t0, t1))
+    return out

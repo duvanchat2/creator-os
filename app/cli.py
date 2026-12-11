@@ -2,10 +2,14 @@
 
     python -m app.cli huella       --video V
     python -m app.cli transcribir  --video V --salida T.json [--texto T.txt]
-    python -m app.cli editar       --video V --receta R.json --plantilla demo --salida OUT.mp4 [--transcripcion T.json]
+    python -m app.cli editar       --video V --receta R.json (--plantilla demo | --plantilla-archivo P.yaml)
+                                   --salida OUT.mp4 [--transcripcion T.json]
                                    [--cambios C.json [--guardar-receta R2.json]]
     python -m app.cli vista-previa --video OUT.mp4 --salida PREV.mp4
     python -m app.cli portada      --video OUT.mp4 --salida PORTADA.jpg [--grid GRID.jpg] [--transcripcion T.json]
+    python -m app.cli analizar-estilo --video REF.mp4 --salida DIR   (DIR/informe.json y DIR/frames/*.jpg)
+    python -m app.cli plantilla-desde-estilo --informe DIR/informe.json [--observaciones OBS.json] [--base demo]
+                                   --salida PLANTILLA.yaml
 
 Reutiliza app/render/* y app/transcribe/*: aqui solo se leen argumentos, se arman rutas y se informa.
 Las rutas son locales (es el PC del cliente): no se limita a MEDIA_DIR como la API.
@@ -31,17 +35,18 @@ if __package__ in (None, ""):
 
 from app.config import Settings, get_settings  # noqa: E402
 from app.render import cambios as cambios_mod  # noqa: E402
-from app.render import portada, vista_previa  # noqa: E402
+from app.render import estilo, portada, vista_previa  # noqa: E402
 from app.render.service import Renderer, RenderError  # noqa: E402
 from app.render.validar import lineas_reporte, resumen, validar_recetas  # noqa: E402
-from app.templates.loader import TemplateError  # noqa: E402
+from app.templates import estilo as plantilla_estilo  # noqa: E402
+from app.templates.loader import TemplateError, load_template_file  # noqa: E402
 from app.transcribe.assemblyai import TranscriberConfigError, TranscriberUpstreamError  # noqa: E402
 from app.transcribe.service import AudioExtractionError, crear_transcriber  # noqa: E402
 from app.transcribe.texto import formatear  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 FALLAS = (TemplateError, RenderError, AudioExtractionError, TranscriberConfigError, TranscriberUpstreamError,
-          vista_previa.VistaPreviaError, portada.PortadaError)
+          vista_previa.VistaPreviaError, portada.PortadaError, estilo.EstiloError)
 
 
 class Falla(Exception):
@@ -134,7 +139,19 @@ def _elegir(resultados, clave: str | None, salida: Path) -> list[tuple[str, obje
     return [(k, r, salida / f"{k}.mp4") for k, r in por_clave.items()]
 
 
+def _plantilla(a) -> "str | Path":
+    """Nombre en templates/ (--plantilla) o ruta a un YAML (--plantilla-archivo), ya validada."""
+    if a.plantilla_archivo is None:
+        return a.plantilla
+    ruta = a.plantilla_archivo
+    if not ruta.is_file():
+        raise Falla(f"No encontre el archivo de plantilla: {ruta}")
+    load_template_file(ruta)  # error claro antes de leer el video o la receta
+    return ruta.resolve()
+
+
 def cmd_editar(a, s: Settings) -> int:
+    plantilla = _plantilla(a)
     video = _archivo(a.video, "Video")
     datos = _leer_json(a.receta, "Receta")
     palabras = None
@@ -152,7 +169,7 @@ def cmd_editar(a, s: Settings) -> int:
         raise Falla("--guardar-receta solo se usa con --cambios")
     renderer = Renderer(s, lambda v: _transcriber(s).transcribe(v))
     try:
-        resultados = validar_recetas(datos, lambda r: renderer.validar(r, a.plantilla))
+        resultados = validar_recetas(datos, lambda r: renderer.validar(r, plantilla))
     except ValueError as e:
         raise Falla(f"Receta invalida: {e}") from e
     out = resumen(resultados)
@@ -175,7 +192,7 @@ def cmd_editar(a, s: Settings) -> int:
     for clave, receta, destino in elegidos:
         job = Path(tempfile.mkdtemp(prefix="cli-", dir=s.work_dir))
         try:
-            res = renderer.render(video, receta, a.plantilla, palabras, job=job, cambios=cambios)
+            res = renderer.render(video, receta, plantilla, palabras, job=job, cambios=cambios)
             destino.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(res.mp4), destino)
         finally:
@@ -222,6 +239,37 @@ def cmd_portada(a, s: Settings) -> int:
     return 0
 
 
+def cmd_analizar_estilo(a, s: Settings) -> int:
+    inf = estilo.analizar(_archivo(a.video, "Video"), a.salida)
+    d = inf.datos
+    r, au, m = d["ritmo"], d["audio"], d["musica"]
+    vol = f"{au['lufs_integrado']:g} LUFS" if au["lufs_integrado"] is not None else "volumen sin medir"
+    print(f"Estilo: {d['ancho']}x{d['alto']} ({d['proporcion']}), {d['fps']:g} fps, {d['duracion_s']:g} s; "
+          f"{r['cortes']} cortes ({r['cortes_por_minuto']:g} por minuto, plano medio {r['plano_medio_s']:g} s); "
+          f"{vol}; musica de fondo: {'probable' if m['probable'] else 'no'} (confianza {m['confianza']}).")
+    for w in inf.avisos:
+        print(f"      aviso: {w}")
+    print(f"Guardado en {a.salida / 'informe.json'} y {len(d['frames'])} fotogramas en {a.salida / 'frames'}")
+    return 0
+
+
+def cmd_plantilla_desde_estilo(a, s: Settings) -> int:
+    informe = _leer_json(a.informe, "Informe")
+    obs = _leer_json(a.observaciones, "Observaciones") if a.observaciones else {}
+    datos, cambios, avisos = plantilla_estilo.generar(informe, obs, a.base, s.templates_dir)
+    plantilla_estilo.escribir(datos, a.salida, a.base, cambios)
+    load_template_file(a.salida)  # la que queda en disco tambien pasa el esquema
+    f = datos["formato"]
+    print(f"Plantilla '{datos['nombre']}' desde '{a.base}': {f['ancho']}x{f['alto']}, {f['fps']:g} fps, "
+          f"{datos['audio']['objetivo_lufs']:g} LUFS, {len(cambios)} cambio(s).")
+    for c in cambios:
+        print(f"      cambio: {c}")
+    for w in avisos:
+        print(f"      aviso: {w}")
+    print(f"Guardado en {a.salida}")
+    return 0
+
+
 def cmd_huella(a, s: Settings | None = None) -> int:
     """SHA-256 del contenido, con memoria acotada y sin configuracion del cliente."""
     huella = hashlib.sha256()
@@ -251,7 +299,10 @@ def _parser() -> argparse.ArgumentParser:
     e = sub.add_parser("editar", help="video + receta + plantilla -> MP4 cortado y subtitulado")
     e.add_argument("--video", type=Path, required=True)
     e.add_argument("--receta", type=Path, required=True, help="JSON con una receta o varias por clave")
-    e.add_argument("--plantilla", required=True, help="nombre en templates/ (por ejemplo demo)")
+    pl = e.add_mutually_exclusive_group(required=True)
+    pl.add_argument("--plantilla", help="nombre en templates/ (por ejemplo demo)")
+    pl.add_argument("--plantilla-archivo", type=Path,
+                    help="ruta a un YAML de plantilla (la del cliente: <carpeta>/estilo/plantilla.yaml)")
     e.add_argument("--salida", type=Path, required=True, help="MP4; con varias recetas y sin --clave, una carpeta")
     e.add_argument("--clave", help="con varias recetas: cual editar")
     e.add_argument("--transcripcion", type=Path, help="JSON de 'transcribir' (evita transcribir otra vez)")
@@ -272,6 +323,18 @@ def _parser() -> argparse.ArgumentParser:
     po.add_argument("--grid", type=Path, help="JPG de la cuadricula (por defecto <salida>_grid.jpg)")
     po.add_argument("--transcripcion", type=Path, help="JSON con 'words' del clip: elige cuando el gancho esta en pantalla")
     po.set_defaults(fn=cmd_portada)
+
+    ae = sub.add_parser("analizar-estilo", help="video de referencia -> informe.json (formato, ritmo, audio) y 8 fotogramas")
+    ae.add_argument("--video", type=Path, required=True)
+    ae.add_argument("--salida", type=Path, required=True, help="carpeta: informe.json y frames/")
+    ae.set_defaults(fn=cmd_analizar_estilo)
+
+    pe = sub.add_parser("plantilla-desde-estilo", help="informe + observaciones del Editor -> plantilla YAML valida")
+    pe.add_argument("--informe", type=Path, required=True, help="informe.json de analizar-estilo")
+    pe.add_argument("--observaciones", type=Path, help="JSON del Editor (subtitulos, zoom, gancho); ver MOTOR-0.3.35.md")
+    pe.add_argument("--base", default="demo", help="plantilla de templates/ de la que se parte (por defecto demo)")
+    pe.add_argument("--salida", type=Path, required=True, help="YAML de la plantilla nueva")
+    pe.set_defaults(fn=cmd_plantilla_desde_estilo)
 
     h = sub.add_parser("huella", help="SHA-256 del video por bloques, sin leer configuracion")
     h.add_argument("--video", type=Path, required=True)
