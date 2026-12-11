@@ -527,22 +527,6 @@ class Component extends DCLogic {
     } catch (_) { if (!this.realGone) this.setState({ pieceError: 'No se pudo guardar. Tu decisión no está confirmada; inténtalo de nuevo.' }); }
     finally { this.busyPiece = false; if (!this.realGone) this.setState({ busyPiece: null }); }
   }
-  renderPiezaReal(p, s, U) {
-    const nota = (s.realNotes || {})[p.pid] || '';
-    const ocupado = !!s.busyPiece;
-    return h('article', { key: p.pid, style: { ...U.card, background: '#0e0e0e' } },
-      h('h4', { style: { ...U.h3, fontSize: 16 } }, p.titulo || 'Video'),
-      h('video', { src: p.preview, controls: true, playsInline: true, preload: 'metadata',
-        ref: el => { this.edVids = this.edVids || {}; if (el) this.edVids[p.pid] = el; else delete this.edVids[p.pid]; },
-        onLoadedMetadata: ev => { const d = ev.currentTarget.duration; if (Number.isFinite(d) && d > 0) this.edSet(p.pid, { dur: Math.round(d * 100) / 100 }); },
-        onTimeUpdate: ev => { const v = ev.currentTarget.currentTime; if (Number.isFinite(v) && Math.abs(v - (this.edGet(p.pid).t || 0)) >= .2) this.edSet(p.pid, { t: Math.round(v * 10) / 10 }); },
-        style: { width: '100%', maxHeight: 420, borderRadius: 12, background: '#000' } }),
-      U.pill(p.aprobacion === 'aprobado' ? '#3DD9A8' : p.aprobacion === 'cambios' ? '#F5A524' : '#FFFFFF', p.aprobacion === 'aprobado' ? 'Aprobado' : p.aprobacion === 'cambios' ? 'Cambios pedidos al Editor' : 'Por aprobar'),
-      h('button', { type: 'button', style: U.btn(ocupado || p.aprobacion === 'aprobado'), disabled: ocupado || p.aprobacion === 'aprobado', onClick: () => this.pieceAction(p, false) }, 'Aprobar'),
-      h('textarea', { 'aria-label': 'Cambios para ' + (p.titulo || 'Video'), placeholder: '¿Qué cambiamos aquí?', rows: 3, value: nota, style: U.area, onChange: e => { const text = e.target.value; this.setState(st => ({ realNotes: { ...st.realNotes, [p.pid]: text } })); } }),
-      h('button', { type: 'button', style: U.btn2(ocupado || !nota.trim()), disabled: ocupado || !nota.trim(), onClick: () => this.pieceAction(p, true) }, 'Pedir cambios'),
-      this.renderEditorManual(p, s, U));
-  }
   // ---------- 0.3.34 · editor manual (solo clientes reales) ----------
   // Cada pieza guarda su borrador en state.ed[pid]: { t, dur, cambios, qDesde, nota, de, a, aviso, envio, error }
   edGet(pid) { return ((this.state.ed || {})[pid]) || {}; }
@@ -682,63 +666,383 @@ class Component extends DCLogic {
       e.envio === 'enviado' ? h('p', { role: 'status', 'aria-label': 'Cambios enviados', style: { ...U.muted, color: '#3DD9A8' } }, 'Listo. El Editor hará una versión nueva; te avisamos en la Bandeja.') : null,
       e.error ? h('p', { role: 'alert', 'aria-label': 'Error al enviar cambios', style: { ...U.muted, color: '#FF8A90' } }, e.error) : null);
   }
+  // ---------- 0.3.36 · Estudio rediseñado (galería por video, editor a pantalla completa, ejemplo guiado) ----------
+  U36() {
+    const F = "'Inter',system-ui,sans-serif";
+    return {
+      F,
+      card: { background: '#141414', borderRadius: 20, padding: 18, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.12)', display: 'flex', flexDirection: 'column', gap: 12, boxSizing: 'border-box', minWidth: 0 },
+      h3: { margin: 0, fontFamily: F, fontWeight: 700, letterSpacing: '-.02em', fontSize: 18 },
+      muted: { margin: 0, color: '#a6a6a6', fontSize: 14, lineHeight: 1.45 },
+      area: { display: 'block', width: '100%', boxSizing: 'border-box', padding: 12, border: 0, borderRadius: 12, background: '#000', color: '#fff', font: '16px ' + F, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.16)', resize: 'vertical' },
+      btn: (off) => ({ minHeight: 44, padding: '0 20px', border: 0, borderRadius: 22, background: '#FFFFFF', color: '#000', fontWeight: 700, fontSize: 14, fontFamily: F, cursor: off ? 'not-allowed' : 'pointer', opacity: off ? .5 : 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }),
+      btn2: (off) => ({ minHeight: 44, padding: '0 20px', border: 0, borderRadius: 22, background: 'rgba(255,255,255,.10)', color: '#fff', fontWeight: 700, fontSize: 14, fontFamily: F, cursor: off ? 'not-allowed' : 'pointer', opacity: off ? .5 : 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }),
+      btnOk: (off) => ({ minHeight: 44, padding: '0 20px', border: 0, borderRadius: 22, background: '#3DD9A8', color: '#002a1d', fontWeight: 700, fontSize: 14, fontFamily: F, cursor: off ? 'not-allowed' : 'pointer', opacity: off ? .5 : 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }),
+      pill: (color, text) => h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: 'rgba(255,255,255,.10)', fontSize: 12, fontWeight: 700, width: 'fit-content' } }, h('span', { 'aria-hidden': true, style: { width: 7, height: 7, borderRadius: '50%', background: color } }), text),
+      ic: (name, size, color) => h('span', { 'aria-hidden': true, style: { fontFamily: "'Material Symbols Rounded'", fontSize: size || 20, lineHeight: 1, width: '1em', overflow: 'hidden', display: 'inline-block', flex: 'none', color: color || 'inherit' } }, name),
+      steps: (arr) => arr.length ? h('ul', { style: { margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13.5, color: '#D6D9DF' } }, ...arr.map((p, i) => h('li', { key: i }, p.t))) : null
+    };
+  }
+  // Estado de una tarjeta de la galería (un pedido del Editor y sus vistas previas)
+  estadoGrupo(g) {
+    const x = g.pedido, ult = g.piezas.slice().sort((a, b) => (b.version || 1) - (a.version || 1))[0];
+    if (x && x.estado === 'error') return { f: 'proc', color: '#F2545B', txt: 'No se pudo editar', icon: 'error', paso: 2 };
+    if (g.enCurso) return { f: 'proc', color: '#5EB8FF', txt: (ESTADO_PEDIDO[x.estado] || ['', 'Esperando al Editor'])[1], icon: x.estado === 'curso' ? 'autorenew' : 'schedule', paso: x.estado === 'curso' ? 2 : 1 };
+    if (!ult) return { f: 'proc', color: '#a6a6a6', txt: (ESTADO_PEDIDO[x.estado] || ['', 'Listo'])[1], icon: 'info', paso: 3 };
+    if (ult.aprobacion === 'aprobado') return { f: 'ok', color: '#3DD9A8', txt: 'Aprobado', icon: 'check_circle', paso: 4 };
+    if (ult.aprobacion === 'cambios') return { f: 'proc', color: '#5EB8FF', txt: 'Haciendo la versión ' + ((ult.version || 1) + 1), icon: 'autorenew', paso: 2 };
+    return { f: 'rev', color: '#F5A524', txt: 'Por aprobar', icon: 'visibility', paso: 3 };
+  }
+  async copiarEstiloReal() {
+    if (this.estiloBusy) return; this.estiloBusy = true;
+    this.setState({ estiloMsg: 'Enviando el pedido…', estiloErr: '' });
+    try { await window.__coMotor.copiarEstilo(); if (!this.realGone) this.setState({ estiloMsg: 'Pedido enviado. El Editor copia el estilo de tu video de CONTENIDO/Referencias en la próxima ronda y te deja una muestra para aprobar.' }); }
+    catch (e) { if (!this.realGone) this.setState({ estiloMsg: '', estiloErr: (e && e.message) || 'No se pudo enviar.' }); }
+    finally { this.estiloBusy = false; }
+  }
+  etaTxt() { const d = new Date(Date.now() + 30 * 60000); try { return d.toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit' }); } catch (_) { return 'en unos 30 minutos'; } }
+  // «Abrir editor» (video nuevo): video, estilo e indicaciones → un solo envío
+  async enviarNuevo() {
+    const n = this.state.nuevo || {}; if (!n.src || this.nuevoBusy) return;
+    this.nuevoBusy = true; this.setState(st => ({ nuevo: { ...st.nuevo, enviando: true, err: '' } }));
+    try {
+      const M = window.__coMotor, opts = { nota: n.nota || '' };
+      if (n.estilo === 'copiar') await M.copiarEstilo();
+      if (n.src === 'crudos') await M.editarCrudo(opts);
+      else {
+        const file = this.nuevoFile; if (!file) throw new Error('Elige otra vez el video.');
+        await M.subirVideo(file, null, opts);
+      }
+      if (!this.realGone) this.setState(st => ({ nuevo: { ...st.nuevo, enviando: false, enviado: true } }));
+    } catch (e) {
+      if (!this.realGone) this.setState(st => ({ nuevo: { ...st.nuevo, enviando: false, err: 'No se pudo enviar. ' + ((e && e.message) || 'Revisa la conexión.') + ' Tus elecciones siguen aquí.' } }));
+    } finally { this.nuevoBusy = false; }
+  }
+  cerrarEditor(forzar) {
+    const s = this.state, p = s.edPieza;
+    if (!forzar && p && (this.edGet(p).cambios || []).length) { this.setState({ edPreguntar: true }); return; }
+    this.focoPuesto = false; this.setState({ edAbierto: null, edPieza: null, edPreguntar: false, nuevo: null, ejemplo: null, edVer: false });
+  }
   renderReal() {
-    const M = window.__coMotor || {}, s = this.state, ahora = Date.now();
+    const M = window.__coMotor || {}, s = this.state, ahora = Date.now(), U = this.U36();
     const piezas = (M.piezas || []).filter(p => p.formato === 'reel' && /^\/_blob\/[A-Za-z0-9_-]+$/.test(p.preview || '') && p.aprobacion !== 'descartada');
     const editor = (((M.vivo || {}).estado || {}).items || {}).editor || {};
     const E = armarEstudio(M.pedidos || [], piezas, editor, ahora);
     const hasProgress = E.activo && Number.isFinite(editor.hecho) && Number.isFinite(editor.total) && editor.total > 0;
-    const F = "'Inter',system-ui,sans-serif";
-    const U = {
-      card: { background: '#141414', borderRadius: 24, padding: 20, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.12)', display: 'flex', flexDirection: 'column', gap: 12, boxSizing: 'border-box', minWidth: 0 },
-      h3: { margin: 0, fontFamily: F, fontWeight: 700, letterSpacing: '-.02em', fontSize: 20 },
-      muted: { margin: 0, color: '#a6a6a6', fontSize: 14, lineHeight: 1.4 },
-      area: { display: 'block', width: '100%', boxSizing: 'border-box', padding: 12, border: 0, borderRadius: 12, background: '#000', color: '#fff', font: '16px ' + F, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.16)', resize: 'vertical' },
-      btn: (off) => ({ height: 44, padding: '0 20px', border: 0, borderRadius: 20, background: '#FFFFFF', color: '#000', fontWeight: 700, fontSize: 14, fontFamily: F, cursor: off ? 'not-allowed' : 'pointer', opacity: off ? .5 : 1, width: 'fit-content' }),
-      btn2: (off) => ({ height: 44, padding: '0 20px', border: 0, borderRadius: 20, background: 'rgba(255,255,255,.10)', color: '#fff', fontWeight: 700, fontSize: 14, fontFamily: F, cursor: off ? 'not-allowed' : 'pointer', opacity: off ? .5 : 1, width: 'fit-content' }),
-      pill: (color, text) => h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: 'rgba(255,255,255,.10)', fontSize: 12, fontWeight: 600, width: 'fit-content' } }, h('span', { 'aria-hidden': true, style: { width: 6, height: 6, borderRadius: '50%', background: color } }), text),
-      steps: (arr) => arr.length ? h('ul', { style: { margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 14, color: '#D6D9DF' } }, ...arr.map((p, i) => h('li', { key: i }, p.t))) : null
+    const crudoEnCurso = E.grupos.find(g => g.enCurso && g.pedido.origen_video === 'crudos');
+    const crudoHecho = E.grupos.find(g => !g.enCurso && g.pedido.origen_video === 'crudos');
+    const estiloCli = (M.c && M.c.estilo) || null;
+    const estiloNombre = estiloCli && (estiloCli.nombre || estiloCli.plantilla) ? 'Tu estilo propio' : 'Estilo base Creator OS';
+    const muestra = piezas.find(p => p.tipo === 'estilo' && (p.aprobacion || 'pendiente') === 'pendiente');
+    const filtro = s.filtro36 || 'todos';
+    const css = '[data-co36] button:focus-visible,[data-co36] input:focus-visible,[data-co36] textarea:focus-visible,[data-co36] [role=slider]:focus-visible{outline:2px solid #fff;outline-offset:2px}' +
+      '[data-co36] button:active:not([disabled]){transform:scale(.97)}' +
+      '.co36-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}' +
+      '.co36-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}' +
+      '.co36-guide{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}' +
+      '.co36-ed{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:18px;align-items:start}' +
+      '@media (max-width:900px){.co36-guide{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
+      '@media (max-width:760px){.co36-top,.co36-ed{grid-template-columns:1fr}.co36-guide{grid-template-columns:1fr}.co36-vid{max-width:260px;margin:0 auto;width:100%}}' +
+      '@media (prefers-reduced-motion:no-preference){.co36-spin{animation:ev-spin 1.2s linear infinite}}';
+    const tabs = [['todos', 'Todos'], ['proc', 'En proceso'], ['rev', 'Por aprobar'], ['ok', 'Aprobados']];
+    const est = E.grupos.map(g => ({ g, e: this.estadoGrupo(g) }));
+    const cuenta = k => k === 'todos' ? est.length + (E.sueltas.length ? 1 : 0) : est.filter(x => x.e.f === k).length;
+    const visibles = est.filter(x => filtro === 'todos' || x.e.f === filtro);
+    const cardHead = (icon, tipo) => h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 } },
+      h('span', { style: { width: 44, height: 44, borderRadius: 12, background: tipo ? '#000' : '#1f1f1f', color: '#fff', display: 'grid', placeItems: 'center' } }, U.ic(icon, 24)),
+      h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11.5, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: tipo ? '#555' : '#8a8a8a' } }, U.ic(tipo ? 'tune' : 'bolt', 15), tipo ? 'Con más control' : 'Rápido'));
+    const filaPieza = (p) => {
+      const e = p.tipo === 'estilo' ? 'Estilo · ' : '';
+      return h('article', { key: p.pid, style: { display: 'flex', alignItems: 'center', gap: 10, padding: '8px 8px 8px 12px', borderRadius: 14, background: '#0b0b0b', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.08)', minWidth: 0 } },
+        h('span', { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } },
+          h('span', { style: { fontSize: 14, fontWeight: 700, overflowWrap: 'anywhere' } }, e + (p.titulo || 'Video')),
+          h('span', { style: { fontSize: 12, color: '#8a8a8a' } }, 'Versión ' + (p.version || 1) + (Number(p.duracion_s) > 0 ? ' · ' + mmss(p.duracion_s) : '') + ' · ' + (p.aprobacion === 'aprobado' ? 'Aprobado' : p.aprobacion === 'cambios' ? 'Cambios pedidos' : 'Por aprobar'))),
+        h('button', { type: 'button', 'data-abrir-editor': p.pid, style: { ...(p.aprobacion === 'pendiente' || !p.aprobacion ? U.btn(false) : U.btn2(false)), padding: '0 14px' }, onClick: ev => { this.focoVolver = ev.currentTarget; this.setState({ edAbierto: 'pieza', edPieza: p.pid, edPreguntar: false }); } }, U.ic('movie_edit', 18), 'Abrir editor'));
     };
-    const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 16 };
-    const vacio = !E.grupos.length && !E.sueltas.length;
-    return h('section', { style: { padding: 24, color: '#fff', background: '#000', minHeight: '100%', boxSizing: 'border-box', fontFamily: F, display: 'flex', flexDirection: 'column', gap: 20 } },
+    const tarjeta = ({ g, e }) => {
+      const x = g.pedido, nombre = nombreVideo(x.texto), cuando = haceTxt(Date.parse(x.creado), ahora);
+      const ult = g.piezas.slice().sort((a, b) => (b.version || 1) - (a.version || 1))[0];
+      const origen = x.origen_video === 'crudos' ? 'Crudos · tu video más reciente' : x.origen_video === 'referencia' ? 'Referencia · CONTENIDO/Referencias' : 'Subido' + (nombre ? ' · ' + nombre : '');
+      const titulo = (ult && ult.titulo) || nombre || (x.origen_video === 'crudos' ? 'Video de Crudos' : x.origen_video === 'referencia' ? 'Copiar mi estilo' : 'Video subido');
+      const thumb = ult && ult.portada && /^\/_blob\/[A-Za-z0-9_-]+$/.test(ult.portada) ? ult.portada : null;
+      const pasos = [1, 2, 3, 4].map(i => h('i', { key: i, style: { flex: 1, height: 4, borderRadius: 2, background: i <= e.paso ? e.color : '#262626' } }));
+      return h('section', { key: x.id, 'aria-label': 'Video ' + (nombre || x.id), style: { ...U.card, padding: 0, overflow: 'hidden', gap: 0 } },
+        h('div', { 'aria-hidden': true, style: { aspectRatio: '16/9', maxWidth: '100%', position: 'relative', display: 'grid', placeItems: 'center', background: thumb ? '#000 center/cover no-repeat url(' + thumb + ')' : 'linear-gradient(160deg,#3D4C6E,#141414 70%)' } },
+          g.enCurso ? h('span', { className: 'co36-spin', style: { width: 40, height: 40, borderRadius: '50%', border: '3px solid rgba(255,255,255,.15)', borderTopColor: '#5EB8FF' } }) : U.ic(e.icon, 38, e.color),
+          ult && Number(ult.duracion_s) > 0 ? h('span', { style: { position: 'absolute', right: 10, bottom: 10, background: 'rgba(0,0,0,.72)', fontSize: 12, fontWeight: 700, padding: '3px 7px', borderRadius: 6 } }, mmss(ult.duracion_s)) : null,
+          ult && (ult.version || 1) > 1 ? h('span', { style: { position: 'absolute', left: 10, top: 10, background: 'rgba(0,0,0,.72)', fontSize: 11.5, fontWeight: 700, padding: '3px 7px', borderRadius: 6 } }, 'Versión ' + ult.version) : null),
+        h('div', { style: { padding: 14, display: 'flex', flexDirection: 'column', gap: 8 } },
+          h('span', { style: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#8a8a8a', minWidth: 0 } }, U.ic(x.origen_video === 'crudos' ? 'folder' : x.origen_video === 'referencia' ? 'palette' : 'upload', 16), h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, origen)),
+          h('h3', { style: { ...U.h3, fontSize: 16 } }, titulo),
+          h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' } }, U.pill(e.color, (ESTADO_PEDIDO[x.estado] || [])[1] && g.enCurso ? ESTADO_PEDIDO[x.estado][1] : e.txt), cuando ? h('span', { style: { fontSize: 12, color: '#8a8a8a' } }, 'Pedido ' + cuando) : null),
+          h('div', { 'aria-hidden': true, style: { display: 'flex', gap: 4 } }, ...pasos),
+          g.enCurso ? h('p', { style: { ...U.muted, fontSize: 13 } }, 'Llega en la próxima ronda (máx. 30 min). No tienes que hacer nada: te avisamos.') : null,
+          (x.estado === 'hecho' || x.estado === 'error') && x.respuesta ? h('p', { style: { margin: 0, fontSize: 13.5, lineHeight: 1.45, color: x.estado === 'error' ? '#FF8A90' : '#D6D9DF' } }, String(x.respuesta).slice(0, 400)) : null,
+          g.enCurso || g.pasos.length ? U.steps(g.pasos) : null,
+          g.piezas.length ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6 } }, ...g.piezas.map(filaPieza)) : (x.estado === 'hecho' ? h('p', { style: { ...U.muted, fontSize: 13 } }, 'Este pedido no dejó una vista previa para revisar.') : null)));
+    };
+    // Guía paso a paso con ejemplos
+    const GUIA = [
+      ['videocam', '1 · Graba y guárdalo', 'Pasa tu video a la carpeta CONTENIDO/Crudos de tu PC. Ejemplo: «grabacion-11-dic.mp4», de 1 a 3 minutos.'],
+      ['bolt', '2 · Pide la edición', 'Toca «Editar mi último video». Si quieres elegir estilo o dar indicaciones (ej.: «clip de 30 s con la mejor parte»), usa «Abrir editor».'],
+      ['schedule', '3 · Espera la ronda', 'La tarjeta pasa de «Esperando al Editor» a «Editando» y a «Por aprobar». Máximo 30 min; para no esperar, escribe /creator-os:ronda en Claude Code.'],
+      ['movie_edit', '4 · Ábrelo en el editor', 'Toca «Abrir editor» en la tarjeta: ves tu video editado, la línea de tiempo y lo que hizo el Editor.'],
+      ['content_cut', '5 · Marca tus cambios', 'Ejemplos: nota «corta antes aquí» en 0:04, quitar de 0:31 a 0:38, subtítulo «Cloud» → «Claude». Toca «Enviar cambios» y llega la versión 2.'],
+      ['check_circle', '6 · Aprueba', 'Cuando te guste, toca «Aprobar». Pasa al Calendario y la oficina lo publica en su fecha.']];
+    const guia = h('section', { 'aria-label': 'Cómo funciona el Estudio', 'data-guia': '1', style: U.card },
+      h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' } },
+        h('h3', { style: U.h3 }, 'Cómo funciona, paso a paso'),
+        h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
+          h('button', { type: 'button', 'data-probar-ejemplo': '1', style: U.btn(false), onClick: ev => { this.focoVolver = ev.currentTarget; this.setState({ edAbierto: 'ejemplo', ejemplo: { t: 4, paso: 0, cambios: [], tool: 'comentar', sub: {}, enviado: false, aprobado: false } }); } }, U.ic('play_circle', 18), 'Probar el editor con un ejemplo'),
+          h('button', { type: 'button', 'aria-expanded': !s.guiaCerrada, style: U.btn2(false), onClick: () => this.setState({ guiaCerrada: !s.guiaCerrada }) }, s.guiaCerrada ? 'Ver los pasos' : 'Ocultar los pasos'))),
+      s.guiaCerrada ? null : h('ol', { className: 'co36-guide', style: { listStyle: 'none', margin: 0, padding: 0 } },
+        ...GUIA.map((g, i) => h('li', { key: i, style: { background: '#0b0b0b', borderRadius: 14, padding: 14, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.08)', display: 'flex', flexDirection: 'column', gap: 6 } },
+          h('span', { style: { display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 14.5 } }, U.ic(g[0], 20, '#3DD9A8'), g[1]),
+          h('span', { style: { fontSize: 13.5, lineHeight: 1.45, color: '#c9c9c9' } }, g[2])))));
+    const tarjetaEjemplo = h('section', { 'aria-label': 'Ejemplo: así se ve un video listo', style: { ...U.card, padding: 0, overflow: 'hidden', gap: 0, boxShadow: 'inset 0 0 0 1px rgba(245,165,36,.45)' } },
+      h('div', { 'aria-hidden': true, style: { aspectRatio: '16/9', display: 'grid', placeItems: 'center', position: 'relative', background: 'linear-gradient(160deg,#2a5a4c,#0d0d0d 70%)' } },
+        h('span', { style: { background: '#fff', color: '#000', fontWeight: 800, fontSize: 14, padding: '6px 10px', borderRadius: 8 } }, 'Automatiza tus reels'),
+        h('span', { style: { position: 'absolute', left: 10, top: 10, background: '#F5A524', color: '#2a1a00', fontSize: 11.5, fontWeight: 800, padding: '3px 8px', borderRadius: 6 } }, 'EJEMPLO')),
+      h('div', { style: { padding: 14, display: 'flex', flexDirection: 'column', gap: 8 } },
+        h('span', { style: { fontSize: 12, color: '#8a8a8a' } }, 'Crudos · grabacion-ejemplo.mp4'),
+        h('h3', { style: { ...U.h3, fontSize: 16 } }, 'Cómo automatizo mis reels con IA'),
+        U.pill('#F5A524', 'Por aprobar · ejemplo'),
+        h('p', { style: { ...U.muted, fontSize: 13 } }, 'Un video de muestra para practicar. Nada de lo que hagas aquí se envía.'),
+        h('button', { type: 'button', style: U.btn(false), onClick: ev => { this.focoVolver = ev.currentTarget; this.setState({ edAbierto: 'ejemplo', ejemplo: { t: 4, paso: 0, cambios: [], tool: 'comentar', sub: {}, enviado: false, aprobado: false } }); } }, U.ic('movie_edit', 18), 'Abrir editor')));
+    const rapidoMsg = crudoEnCurso
+      ? h('div', { role: 'status', style: { display: 'flex', gap: 8, alignItems: 'center', fontSize: 13.5, color: '#9fd3ff', background: 'rgba(94,184,255,.1)', borderRadius: 12, padding: '10px 12px' } }, U.ic('schedule', 18), 'Ya lo pediste. Llega en la próxima ronda.')
+      : null;
+    return h('section', { 'data-co36': '1', style: { padding: 24, color: '#fff', background: '#000', minHeight: '100%', boxSizing: 'border-box', fontFamily: U.F, display: 'flex', flexDirection: 'column', gap: 18 } },
+      h('style', null, css),
+      h('input', { ref: this.realFileRef, type: 'file', accept: 'video/*', 'aria-label': 'Elegir video', disabled: !!s.uploading, style: { display: 'none' }, onChange: e => { const file = e.target.files[0]; e.target.value = ''; if (s.nuevo && s.edAbierto === 'nuevo') { this.nuevoFile = file || null; if (file) { const max = (window.__coMotor && window.__coMotor.videoMaxBytes) || 20 * 1024 * 1024; this.setState(st => ({ nuevo: { ...st.nuevo, src: file.size > max ? null : 'subido', archivo: String(file.name || 'video').slice(0, 80), grande: file.size > max } })); } return; } this.uploadReal(file); } }),
       h('div', null, h('h2', { style: { ...U.h3, fontSize: 28 } }, 'Estudio de video'),
-        h('p', { style: { ...U.muted, marginTop: 6 } }, 'Videos largos, de cualquier peso o duración: déjalos en la carpeta CONTENIDO/Crudos de tu PC y toca «Editar mi último video de Crudos». Videos cortos (hasta 20 MB): también puedes subirlos aquí. El Editor te deja una vista previa para revisar.')),
-      h('div', { style: U.card },
-        h('input', { ref: this.realFileRef, type: 'file', accept: 'video/*', 'aria-label': 'Elegir video', disabled: !!s.uploading, style: { display: 'none' }, onChange: e => { const file = e.target.files[0]; e.target.value = ''; this.uploadReal(file); } }),
-        h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8 } },
-          h('button', { type: 'button', 'data-crudos': '1', style: U.btn(!!this.crudoBusy), disabled: !!this.crudoBusy, onClick: () => this.editarCrudo() }, 'Editar mi último video de Crudos'),
-          h('button', { type: 'button', style: U.btn2(!!s.uploading), disabled: !!s.uploading, onClick: () => this.realFileRef.current && this.realFileRef.current.click() }, s.uploading ? 'Subiendo…' : 'Subir video corto')),
-        s.grande ? h('div', { role: 'status', 'aria-label': 'Video grande', 'data-grande': '1', style: { display: 'flex', flexDirection: 'column', gap: 6, padding: 14, borderRadius: 14, background: 'rgba(94,184,255,.10)', boxShadow: 'inset 0 0 0 1px rgba(94,184,255,.3)', fontSize: 14, lineHeight: 1.5 } },
-          h('strong', null, '«' + s.grande.nombre + '» pesa ' + s.grande.peso + ': no cabe aquí (máximo 20 MB), pero tu Editor puede con él.'),
-          h('span', null, '1. Cópialo a la carpeta CONTENIDO/Crudos de tu marca, en tu PC.'),
-          h('span', null, '2. Cuando termine de copiarse, toca «Editar mi último video de Crudos».')) : null,
-        s.crudoState ? h('p', { role: 'status', 'aria-label': 'Pedido de Crudos', style: U.muted }, s.crudoState) : null,
-        s.crudoError ? h('p', { role: 'alert', style: { ...U.muted, color: '#FF8A90' } }, s.crudoError) : null,
-        s.uploadState ? h('p', { role: 'status', 'aria-label': 'Estado de subida', style: U.muted }, s.uploadState) : null,
-        s.uploading ? h('progress', { 'aria-label': 'Subida en curso', style: { width: '100%' } }) : null,
-        s.uploadError ? h('p', { role: 'alert', 'aria-label': 'Error de subida', style: { ...U.muted, color: '#FF8A90' } }, s.uploadError) : null),
-      h('section', { 'aria-label': 'Progreso del Editor', style: U.card },
-        h('h3', { style: U.h3 }, 'Editor'),
-        E.activo
-          ? h('p', { style: { margin: 0, fontWeight: 600 } }, editor.tarea || 'El Editor está trabajando')
+        h('p', { style: { ...U.muted, marginTop: 6, maxWidth: '70ch' } }, 'Dos formas de editar: rápido, con tu último video de Crudos y tu estilo, o con más control en «Abrir editor». Abajo, en «Tus videos», abres cada video para revisarlo, hacer cambios y aprobarlo.')),
+      // Las 2 cajas
+      h('div', { className: 'co36-top' },
+        h('div', { style: { ...U.card } }, cardHead('folder_open', false),
+          h('h3', { style: U.h3 }, 'Editar mi último video de Crudos'),
+          h('p', { style: { ...U.muted, flex: 1 } }, 'Grabas, lo pones en CONTENIDO/Crudos de tu PC y el Editor lo hace solo con tu estilo. Sirve para videos largos o pesados: no se sube.'),
+          rapidoMsg || h('button', { type: 'button', 'data-crudos': '1', 'aria-label': 'Editar mi último video de Crudos', style: { ...U.btn2(!!this.crudoBusy), width: '100%' }, disabled: !!this.crudoBusy, onClick: () => {
+            if (crudoHecho && !s.crudoConfirm) { this.setState({ crudoConfirm: true, crudoState: '' }); return; }
+            this.setState({ crudoConfirm: false }); this.editarCrudo();
+          } }, U.ic('bolt', 18), 'Editar mi último video'),
+          s.crudoConfirm ? h('p', { role: 'status', 'aria-label': 'Aviso de Crudos', style: { ...U.muted, color: '#9fd3ff' } }, 'Tu último video de Crudos ya se editó. Si pusiste uno nuevo en la carpeta, toca el botón otra vez. Si no, ábrelo abajo en «Tus videos».') : null,
+          s.crudoState ? h('p', { role: 'status', 'aria-label': 'Pedido de Crudos', style: U.muted }, s.crudoState) : null,
+          s.crudoError ? h('p', { role: 'alert', style: { ...U.muted, color: '#FF8A90' } }, s.crudoError) : null),
+        h('div', { style: { ...U.card, background: '#fff', color: '#000' } }, cardHead('movie_edit', true),
+          h('h3', { style: U.h3 }, 'Abrir editor'),
+          h('p', { style: { ...U.muted, color: '#333', flex: 1 } }, 'Eliges el video (de Crudos o subiendo uno corto), el estilo (el tuyo o copiar el de otro video) y le dices al Editor qué quieres.'),
+          h('button', { type: 'button', 'data-abrir-nuevo': '1', style: { ...U.btn(false), background: '#000', color: '#fff', width: '100%' }, onClick: ev => { this.focoVolver = ev.currentTarget; this.nuevoFile = null; this.setState({ edAbierto: 'nuevo', nuevo: { src: null, estilo: 'mio', nota: '' } }); } }, U.ic('movie_edit', 18), 'Abrir editor'))),
+      // Estados de subida (subida directa o desde «Abrir editor»)
+      s.grande ? h('div', { role: 'status', 'aria-label': 'Video grande', 'data-grande': '1', style: { display: 'flex', flexDirection: 'column', gap: 6, padding: 14, borderRadius: 14, background: 'rgba(94,184,255,.10)', boxShadow: 'inset 0 0 0 1px rgba(94,184,255,.3)', fontSize: 14, lineHeight: 1.5 } },
+        h('strong', null, '«' + s.grande.nombre + '» pesa ' + s.grande.peso + ': no cabe aquí (máximo 20 MB), pero tu Editor puede con él.'),
+        h('span', null, '1. Cópialo a la carpeta CONTENIDO/Crudos de tu marca, en tu PC.'),
+        h('span', null, '2. Cuando termine de copiarse, toca «Editar mi último video de Crudos».')) : null,
+      s.uploadState ? h('p', { role: 'status', 'aria-label': 'Estado de subida', style: U.muted }, s.uploadState) : null,
+      s.uploading ? h('progress', { 'aria-label': 'Subida en curso', style: { width: '100%' } }) : null,
+      s.uploadError ? h('p', { role: 'alert', 'aria-label': 'Error de subida', style: { ...U.muted, color: '#FF8A90' } }, s.uploadError) : null,
+      // Línea del estilo
+      h('div', { 'aria-label': 'Tu estilo de edición', role: 'group', style: { display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', background: '#141414', borderRadius: 14, padding: '8px 10px 8px 14px', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.10)', fontSize: 13.5, color: '#a6a6a6', minHeight: 52 } },
+        muestra
+          ? [U.ic('visibility', 19, '#F5A524'), h('span', { key: 't', style: { flex: 1, minWidth: 0 } }, 'Tienes una muestra de estilo por aprobar: «' + (muestra.titulo || 'Tu estilo nuevo') + '».'),
+             h('button', { key: 'b', type: 'button', style: { ...U.btn(false), minHeight: 40 }, onClick: ev => { this.focoVolver = ev.currentTarget; this.setState({ edAbierto: 'pieza', edPieza: muestra.pid }); } }, 'Ver la muestra')]
+          : [U.ic('palette', 19), h('span', { key: 't', style: { flex: 1, minWidth: 0 } }, h('span', null, 'Tu estilo: '), h('b', { style: { color: '#fff' } }, estiloNombre), '. Todos tus videos salen así.'),
+             h('button', { key: 'b', type: 'button', 'data-cambiar-estilo': '1', style: { ...U.btn2(false), minHeight: 40, background: 'transparent', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.25)' }, onClick: ev => { this.focoVolver = ev.currentTarget; this.nuevoFile = null; this.setState({ edAbierto: 'nuevo', nuevo: { src: null, estilo: 'copiar', nota: '', soloEstilo: true } }); } }, 'Cambiar')],
+        s.estiloMsg ? h('p', { role: 'status', style: { ...U.muted, width: '100%' } }, s.estiloMsg) : null,
+        s.estiloErr ? h('p', { role: 'alert', style: { ...U.muted, width: '100%', color: '#FF8A90' } }, s.estiloErr) : null),
+      // Oficina / Editor
+      h('section', { 'aria-label': 'Progreso del Editor', style: { ...U.card, padding: 14, gap: 6 } },
+        h('h3', { style: { ...U.h3, fontSize: 15 } }, 'Editor'),
+        E.activo ? h('p', { style: { margin: 0, fontWeight: 600 } }, editor.tarea || 'El Editor está trabajando')
           : h('p', { style: U.muted }, editor.at ? 'El Editor está libre. Último trabajo ' + haceTxt(Number(editor.at), ahora) + '.' : 'El Editor aún no ha trabajado para ti.'),
         hasProgress ? h('p', { style: U.muted }, editor.hecho + ' de ' + editor.total + ' pasos') : null,
         U.steps(E.pasosGenerales)),
-      s.pieceError ? h('p', { role: 'alert', 'aria-label': 'Error al guardar decisión', style: { ...U.muted, color: '#FF8A90' } }, s.pieceError) : null,
-      vacio ? h('p', { style: U.muted }, 'Aquí aparecerán tus videos y sus vistas previas. Los guiones sin video siguen en Por hacer.') : null,
-      ...E.grupos.map(g => {
-        const x = g.pedido, est = ESTADO_PEDIDO[x.estado] || ['#a6a6a6', String(x.estado || 'Pedido')];
-        const cuando = haceTxt(Date.parse(x.creado), ahora), nombre = nombreVideo(x.texto);
-        return h('section', { key: x.id, 'aria-label': 'Video ' + (nombre || x.id), style: U.card },
-          h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, justifyContent: 'space-between' } },
-            h('h3', { style: U.h3 }, nombre || 'Video subido'), U.pill(est[0], est[1])),
-          cuando ? h('p', { style: U.muted }, 'Pedido ' + cuando) : null,
-          (x.estado === 'hecho' || x.estado === 'error') && x.respuesta ? h('p', { style: { margin: 0, fontSize: 14, color: x.estado === 'error' ? '#FF8A90' : '#D6D9DF' } }, String(x.respuesta).slice(0, 400)) : null,
-          g.enCurso || g.pasos.length ? U.steps(g.pasos) : null,
-          g.piezas.length ? h('div', { style: grid }, ...g.piezas.map(p => this.renderPiezaReal(p, s, U))) : (x.estado === 'hecho' ? h('p', { style: U.muted }, 'Este pedido no dejó una vista previa para revisar.') : null));
-      }),
-      E.sueltas.length ? h('section', { 'aria-label': 'Otros videos', style: U.card }, h('h3', { style: U.h3 }, 'Otros videos'), h('div', { style: grid }, ...E.sueltas.map(p => this.renderPiezaReal(p, s, U)))) : null);
+      s.pieceError && !s.edAbierto ? h('p', { role: 'alert', 'aria-label': 'Error al guardar decisión', style: { ...U.muted, color: '#FF8A90' } }, s.pieceError) : null,
+      // Tus videos
+      h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' } },
+        h('h3', { style: { ...U.h3, fontSize: 22 } }, 'Tus videos'),
+        h('div', { role: 'tablist', 'aria-label': 'Filtrar videos', style: { display: 'flex', gap: 4, background: '#141414', borderRadius: 999, padding: 4, overflowX: 'auto', maxWidth: '100%' } },
+          ...tabs.map(([k, l]) => h('button', { key: k, type: 'button', role: 'tab', 'aria-selected': filtro === k, onClick: () => this.setState({ filtro36: k }), style: { border: 0, borderRadius: 999, padding: '0 14px', minHeight: 38, fontWeight: 700, fontSize: 13.5, fontFamily: U.F, whiteSpace: 'nowrap', cursor: 'pointer', background: filtro === k ? '#fff' : 'transparent', color: filtro === k ? '#000' : '#a6a6a6' } }, l, h('span', { style: { opacity: .7, marginLeft: 6 } }, cuenta(k)))))),
+      h('div', { className: 'co36-grid' },
+        ...visibles.map(tarjeta),
+        filtro === 'todos' && E.sueltas.length ? h('section', { key: 'otros', 'aria-label': 'Otros videos', style: U.card }, h('h3', { style: { ...U.h3, fontSize: 16 } }, 'Otros videos'), h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6 } }, ...E.sueltas.map(filaPieza))) : null,
+        filtro === 'todos' || filtro === 'rev' ? tarjetaEjemplo : null),
+      !est.length && !E.sueltas.length ? h('p', { style: U.muted }, 'Todavía no tienes videos. Graba uno, ponlo en CONTENIDO/Crudos y toca «Editar mi último video». Mientras, prueba el ejemplo para ver cómo se edita.') : null,
+      visibles.length === 0 && est.length ? h('p', { style: U.muted }, 'No hay videos en este filtro.') : null,
+      guia,
+      s.edAbierto ? this.renderOverlay36(U, piezas, E) : null);
+  }
+  renderOverlay36(U, piezas, E) {
+    const s = this.state;
+    let titulo = 'Editor', cuerpo = null, sub = null;
+    if (s.edAbierto === 'pieza') {
+      const p = piezas.find(x => x.pid === s.edPieza);
+      if (!p) { titulo = 'Video'; cuerpo = h('p', { style: U.muted }, 'Este video ya no está disponible.'); }
+      else { titulo = p.titulo || 'Video'; sub = 'Versión ' + (p.version || 1) + ' · ' + (p.aprobacion === 'aprobado' ? 'Aprobado' : p.aprobacion === 'cambios' ? 'Cambios pedidos al Editor' : 'Por aprobar'); cuerpo = this.renderEditorPieza(p, s, U); }
+    } else if (s.edAbierto === 'nuevo') { titulo = s.nuevo && s.nuevo.soloEstilo ? 'Cambiar tu estilo' : 'Editor · video nuevo'; sub = 'Elige y envíalo al Editor'; cuerpo = this.renderNuevo(U, E); }
+    else if (s.edAbierto === 'ejemplo') { titulo = 'Ejemplo · Cómo automatizo mis reels con IA'; sub = 'Para practicar: nada se envía'; cuerpo = this.renderEjemplo(U); }
+    const volver = () => { this.cerrarEditor(false); const f = this.focoVolver; setTimeout(() => { if (f && f.isConnected) f.focus(); }, 0); };
+    const capa = h('div', { role: 'dialog', 'aria-modal': true, 'aria-label': titulo, 'data-co-overlay': '1', 'data-co36': '1', onKeyDown: ev => { if (ev.key === 'Escape') { ev.stopPropagation(); if (s.edPreguntar) this.setState({ edPreguntar: false }); else volver(); } },
+      style: { position: 'fixed', inset: 0, zIndex: 9000, background: '#0a0a0a', display: 'flex', flexDirection: 'column', fontFamily: U.F, color: '#fff' } },
+      h('div', { style: { display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderBottom: '1px solid #262626', flexWrap: 'wrap' } },
+        h('button', { type: 'button', 'aria-label': 'Volver a tus videos', 'data-volver': '1', ref: el => { if (el && !this.focoPuesto) { this.focoPuesto = true; setTimeout(() => el.isConnected && el.focus(), 0); } }, style: { width: 44, height: 44, borderRadius: '50%', border: 0, background: '#1f1f1f', color: '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer' }, onClick: volver }, U.ic('arrow_back', 22)),
+        h('div', { style: { flex: 1, minWidth: 0 } }, h('h2', { style: { ...U.h3, fontSize: 18 } }, titulo), sub ? h('p', { style: { ...U.muted, fontSize: 12.5 } }, sub) : null)),
+      h('div', { style: { flex: 1, overflow: 'auto', padding: 16, position: 'relative' } }, cuerpo,
+        s.edPreguntar ? h('div', { role: 'alertdialog', 'aria-label': 'Cambios sin enviar', style: { position: 'fixed', inset: 0, background: 'rgba(0,0,0,.8)', display: 'grid', placeItems: 'center', zIndex: 2, padding: 16 } },
+          h('div', { style: { ...U.card, maxWidth: 380, textAlign: 'center', alignItems: 'stretch' } },
+            h('b', { style: { fontSize: 18 } }, 'Tienes cambios sin enviar'),
+            h('p', { style: U.muted }, 'Si sales ahora, se pierden.'),
+            h('button', { type: 'button', style: U.btn(false), onClick: async () => { const p = piezas.find(x => x.pid === s.edPieza); this.setState({ edPreguntar: false }); if (p) { await this.edEnviar(p); if (!(this.edGet(p.pid).cambios || []).length) this.cerrarEditor(true); } } }, 'Enviar al Editor y salir'),
+            h('button', { type: 'button', style: { ...U.btn2(false), background: 'transparent', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.25)' }, onClick: () => { const pid = s.edPieza; this.edSet(pid, { cambios: [], qDesde: null }); this.cerrarEditor(true); } }, 'Descartar y salir'),
+            h('button', { type: 'button', style: U.btn2(false), onClick: () => this.setState({ edPreguntar: false }) }, 'Seguir editando'))) : null));
+    // El editor va a pantalla completa por encima de todo (menú y barra del chat): se monta en el body
+    return window.ReactDOM && typeof window.ReactDOM.createPortal === 'function' && document.body ? window.ReactDOM.createPortal(capa, document.body) : capa;
+  }
+  renderEditorPieza(p, s, U) {
+    const nota = (s.realNotes || {})[p.pid] || '', ocupado = !!s.busyPiece, e = this.edGet(p.pid);
+    const atajo = (texto) => this.edAdd(p, { tipo: 'nota', en: e.t || 0, texto });
+    const fila = { display: 'flex', flexWrap: 'wrap', gap: 6 };
+    const chip = (txt, onClick, key) => h('button', { key: key || txt, type: 'button', onClick, style: { minHeight: 40, padding: '0 12px', borderRadius: 999, border: 0, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.22)', background: 'transparent', color: '#ddd', fontWeight: 600, fontSize: 13, fontFamily: U.F, cursor: 'pointer' } }, txt);
+    return h('div', { className: 'co36-ed' },
+      h('div', { className: 'co36-vid', style: { display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 } },
+        h('article', { style: { display: 'flex', flexDirection: 'column', gap: 10 } },
+          h('h4', { style: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' } }, p.titulo || 'Video'),
+          h('video', { src: p.preview, controls: true, playsInline: true, preload: 'metadata', 'aria-label': 'Video: ' + (p.titulo || 'Video'),
+            ref: el => { this.edVids = this.edVids || {}; if (el) this.edVids[p.pid] = el; else delete this.edVids[p.pid]; },
+            onLoadedMetadata: ev => { const d = ev.currentTarget.duration; if (Number.isFinite(d) && d > 0) this.edSet(p.pid, { dur: Math.round(d * 100) / 100 }); },
+            onTimeUpdate: ev => { const v = ev.currentTarget.currentTime; if (Number.isFinite(v) && Math.abs(v - (this.edGet(p.pid).t || 0)) >= .2) this.edSet(p.pid, { t: Math.round(v * 10) / 10 }); },
+            style: { width: '100%', maxHeight: '62vh', borderRadius: 14, background: '#000' } }),
+          h('div', { style: { ...U.card, padding: 14 } },
+            h('h3', { style: { ...U.h3, fontSize: 16 } }, p.tipo === 'estilo' ? '¿Te gusta este estilo?' : '¿Te gusta cómo quedó?'),
+            h('p', { style: { ...U.muted, fontSize: 13 } }, p.tipo === 'estilo' ? 'Si lo apruebas, tus videos nuevos salen con este estilo.' : 'Si lo apruebas, pasa al Calendario para publicarse.'),
+            h('button', { type: 'button', style: { ...U.btnOk(ocupado || p.aprobacion === 'aprobado' || (e.cambios || []).length > 0), width: '100%' }, disabled: ocupado || p.aprobacion === 'aprobado' || (e.cambios || []).length > 0, onClick: () => this.pieceAction(p, false) }, U.ic('check', 18), p.aprobacion === 'aprobado' ? 'Aprobado' : 'Aprobar'),
+            (e.cambios || []).length ? h('p', { style: { ...U.muted, fontSize: 12.5 } }, 'Tienes cambios sin enviar. Envíalos o bórralos para poder aprobar.') : null,
+            h('textarea', { 'aria-label': 'Cambios para ' + (p.titulo || 'Video'), placeholder: 'O escribe los cambios: ej. que el cierre invite a comentar la palabra IA', rows: 3, value: nota, style: U.area, onChange: ev => { const text = ev.target.value; this.setState(st => ({ realNotes: { ...st.realNotes, [p.pid]: text } })); } }),
+            h('button', { type: 'button', style: { ...U.btn2(ocupado || !nota.trim()), width: '100%' }, disabled: ocupado || !nota.trim(), onClick: () => this.pieceAction(p, true) }, 'Pedir cambios'),
+            s.pieceError ? h('p', { role: 'alert', 'aria-label': 'Error al guardar decisión', style: { ...U.muted, color: '#FF8A90', fontSize: 13 } }, s.pieceError) : null,
+            p.aprobacion === 'cambios' ? h('p', { role: 'status', style: { ...U.muted, color: '#9fd3ff', fontSize: 13 } }, 'Pediste cambios. El Editor hace la versión ' + ((p.version || 1) + 1) + ' en la próxima ronda y te avisamos.') : null))),
+      h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 } },
+        h('div', { style: { ...U.card, padding: 14 } },
+          h('h3', { style: { ...U.h3, fontSize: 15 } }, 'Atajos'),
+          h('p', { style: { ...U.muted, fontSize: 13 } }, 'Se agregan como nota en el segundo ' + mmss(e.t || 0) + ' de la línea de tiempo.'),
+          h('div', { style: fila }, ...['Corta antes aquí', 'Corta después aquí', 'Más rápido', 'Quita esta parte'].map(q => chip(q, () => atajo(q)))),
+          h('p', { style: { margin: '4px 0 0', fontSize: 12.5, fontWeight: 700, color: '#D6D9DF' } }, 'Música'),
+          h('div', { style: fila }, ...['Música tranquila', 'Música con energía', 'Sin música, solo mi voz'].map(q => chip(q, () => this.edAdd(p, { tipo: 'nota', en: 0, texto: q })))),
+          h('p', { style: { margin: '4px 0 0', fontSize: 12.5, fontWeight: 700, color: '#D6D9DF' } }, 'Duración'),
+          h('div', { style: fila }, ...['Que dure 15 s', 'Que dure 30 s', 'Que dure 60 s'].map(q => chip(q, () => this.edAdd(p, { tipo: 'nota', en: 0, texto: q + ': deja el gancho, la idea principal y el cierre' }))))),
+        h('div', { style: { ...U.card, padding: 14 } }, this.renderEditorManual(p, s, { ...U, h3: { ...U.h3, fontSize: 16 } }))));
+  }
+  renderNuevo(U, E) {
+    const s = this.state, n = s.nuevo || {}, M = window.__coMotor || {};
+    const set = patch => this.setState(st => ({ nuevo: { ...st.nuevo, ...patch, err: '' } }));
+    if (n.enviado) {
+      const ver = () => { this.cerrarEditor(true); };
+      return h('div', { style: { ...U.card, maxWidth: 520, margin: '20px auto', textAlign: 'center', alignItems: 'center', padding: 28 } },
+        U.ic('check_circle', 48, '#3DD9A8'),
+        h('h3', { role: 'status', style: { ...U.h3, fontSize: 20 } }, 'Listo, lo enviaste'),
+        h('p', { style: U.muted }, (n.soloEstilo ? 'El Editor copia el estilo de tu video de Referencias' : 'Tu video llega') + ' en la próxima ronda, hacia las ' + this.etaTxt() + '. Puedes seguir con otra cosa: aparece en «Tus videos» y te avisamos con la campana.'),
+        n.estilo === 'copiar' && !n.soloEstilo ? h('p', { style: { ...U.muted, fontSize: 13 } }, 'También te dejamos la muestra del estilo nuevo para aprobar.') : null,
+        h('button', { type: 'button', style: { ...U.btn(false), width: '100%' }, onClick: ver }, 'Ver en Tus videos'));
+    }
+    const opt = (on, icon, t, d, onClick, extra) => h('button', { type: 'button', 'aria-pressed': !!on, onClick, ...(extra || {}), style: { display: 'flex', gap: 12, alignItems: 'center', textAlign: 'left', width: '100%', minHeight: 64, padding: '10px 14px', borderRadius: 14, border: 0, cursor: 'pointer', background: on ? '#262626' : '#000', color: '#fff', boxShadow: on ? 'inset 0 0 0 2px #fff' : 'inset 0 0 0 1px rgba(255,255,255,.2)', fontFamily: U.F } },
+      U.ic(icon, 24), h('span', { style: { display: 'flex', flexDirection: 'column', minWidth: 0 } }, h('b', { style: { fontSize: 14 } }, t), h('span', { style: { fontSize: 12.5, color: '#9a9a9a' } }, d)));
+    const paso = (num, t, body, off) => h('div', { style: { ...U.card, opacity: off ? .55 : 1 } },
+      h('h3', { style: { ...U.h3, fontSize: 15.5, display: 'flex', alignItems: 'center', gap: 8 } }, h('span', { style: { width: 24, height: 24, borderRadius: '50%', background: off ? '#262626' : '#fff', color: off ? '#aaa' : '#000', display: 'grid', placeItems: 'center', fontSize: 13 } }, num), t), body);
+    const crudoEnCurso = E.grupos.find(g => g.enCurso && g.pedido.origen_video === 'crudos');
+    const listo = n.soloEstilo ? true : !!n.src;
+    const p1 = n.soloEstilo ? null : paso('1', 'Tu video', h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 8 } },
+      crudoEnCurso ? h('div', { role: 'status', style: { ...U.muted, color: '#9fd3ff', padding: 12 } }, 'Ya pediste tu último video de Crudos. Llega en la próxima ronda.')
+        : opt(n.src === 'crudos', 'folder', 'Mi último video de Crudos', 'Para videos largos o pesados. No se sube: el Editor lo toma de CONTENIDO/Crudos de tu PC.', () => { this.nuevoFile = null; set({ src: 'crudos', archivo: '', grande: false }); }),
+      opt(n.src === 'subido', 'upload', 'Subir video corto', n.archivo ? (n.grande ? '«' + n.archivo + '» pesa más de 20 MB' : '«' + n.archivo + '» listo para enviar') : 'Hasta 20 MB, desde este equipo o el celular.', () => this.realFileRef.current && this.realFileRef.current.click()),
+      n.grande ? h('p', { role: 'alert', style: { ...U.muted, color: '#FF8A90', gridColumn: '1/-1' } }, 'Ese video pesa más de 20 MB. Ponlo en CONTENIDO/Crudos de tu PC y elige «Mi último video de Crudos».') : null));
+    const p2 = paso(n.soloEstilo ? '1' : '2', 'Estilo de edición', h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
+      n.soloEstilo ? null : opt(n.estilo !== 'copiar', 'palette', 'Mi estilo', 'Tu video sale con el estilo que ya usas.', () => set({ estilo: 'mio' })),
+      opt(n.estilo === 'copiar', 'auto_awesome', 'Copiar el estilo de otro video', 'Pon el video que te gusta en CONTENIDO/Referencias de tu PC. Se copia cómo está editado (ritmo, subtítulos, formato), nunca el contenido.', () => set({ estilo: 'copiar' }))), !n.soloEstilo && !n.src);
+    const p3 = n.soloEstilo ? null : paso('3', '¿Algo especial? (opcional)', h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
+      h('textarea', { 'aria-label': 'Indicaciones para el Editor', rows: 3, maxLength: 300, placeholder: 'Ej.: clip de 30 s con la mejor parte, subtítulos y música tranquila', value: n.nota || '', style: U.area, onChange: ev => set({ nota: ev.target.value }) }),
+      h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6 } }, ...['Clip de 30 s con la mejor parte', 'Quita los silencios', 'Música tranquila'].map(q => h('button', { key: q, type: 'button', onClick: () => set({ nota: q }), style: { minHeight: 40, padding: '0 12px', borderRadius: 999, border: 0, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.22)', background: 'transparent', color: '#ddd', fontWeight: 600, fontSize: 13, fontFamily: U.F, cursor: 'pointer' } }, q)))), !n.src);
+    const enviar = async () => {
+      if (n.soloEstilo) { this.setState(st => ({ nuevo: { ...st.nuevo, enviando: true } })); try { await M.copiarEstilo(); if (!this.realGone) this.setState(st => ({ nuevo: { ...st.nuevo, enviando: false, enviado: true } })); } catch (e) { if (!this.realGone) this.setState(st => ({ nuevo: { ...st.nuevo, enviando: false, err: (e && e.message) || 'No se pudo enviar.' } })); } return; }
+      this.enviarNuevo();
+    };
+    const resumen = h('div', { style: { ...U.card } },
+      h('h3', { style: { ...U.h3, fontSize: 15.5 } }, 'Resumen'),
+      h('ul', { style: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13.5 } },
+        n.soloEstilo ? null : h('li', { style: { display: 'flex', gap: 8 } }, U.ic(n.src ? 'check_circle' : 'radio_button_unchecked', 18, n.src ? '#3DD9A8' : '#8a8a8a'), n.src === 'crudos' ? 'Mi último video de Crudos' : n.src === 'subido' ? '«' + n.archivo + '» (se sube al enviar)' : 'Falta elegir el video'),
+        h('li', { style: { display: 'flex', gap: 8 } }, U.ic('check_circle', 18, '#3DD9A8'), n.estilo === 'copiar' ? 'Copiar el estilo de mi video de Referencias' : 'Mi estilo'),
+        n.nota ? h('li', { style: { display: 'flex', gap: 8 } }, U.ic('check_circle', 18, '#3DD9A8'), '«' + n.nota + '»') : null),
+      n.err ? h('p', { role: 'alert', style: { ...U.muted, color: '#FF8A90' } }, n.err) : null,
+      h('button', { type: 'button', 'data-enviar-nuevo': '1', style: { ...U.btn(!listo || n.enviando), width: '100%' }, disabled: !listo || n.enviando, onClick: enviar }, U.ic('send', 18), n.enviando ? 'Enviando…' : 'Enviar al Editor'),
+      h('p', { style: { ...U.muted, fontSize: 12.5 } }, listo ? 'Llega en la próxima ronda (máx. 30 min).' : 'Elige tu video para poder enviarlo.'));
+    return h('div', { className: 'co36-ed', style: { gridTemplateColumns: 'minmax(0,1fr) minmax(0,320px)' } },
+      h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 } }, p1, p2, p3), resumen);
+  }
+  // Ejemplo guiado: datos de muestra, nada se envía
+  renderEjemplo(U) {
+    const s = this.state, x = s.ejemplo || {}, LEN = 45;
+    const set = patch => this.setState(st => ({ ejemplo: { ...st.ejemplo, ...patch } }));
+    const SB = [[0, 'Automatiza'], [2.4, 'tus reels'], [4.8, 'con IA'], [7.2, 'en 10 min'], [9.8, 'paso uno'], [12.2, 'abre Cloud'], [14.6, 'pega tu tema'], [17, 'y listo'], [19.6, 'paso dos'], [22, 'elige el formato'], [24.6, 'revisa el guion'], [27.2, 'graba'], [29.8, 'paso tres'], [32.2, 'súbelo'], [35, 'a Crudos'], [37.6, 'y el Editor'], [40.2, 'hace el resto'], [42.6, 'Comenta IA']];
+    const CL = [[0, 8], [8.6, 19], [19.6, 31], [31.6, 45]];
+    const pct = v => (v / LEN * 100) + '%';
+    const txt = i => x.sub[i] != null ? x.sub[i] : SB[i][1];
+    let si = 0; SB.forEach((b, i) => { if (b[0] <= x.t) si = i; });
+    const COACH = [
+      ['Este es tu video editado', 'A la izquierda ves el video con sus subtítulos. Arriba, lo que hizo el Editor. Toca «Siguiente».'],
+      ['La línea de tiempo', 'Tiene 3 pistas: Video (las tijeras son los cortes), Audio (la música) y Texto (los subtítulos). Toca en la línea para ir a un segundo.'],
+      ['Deja una nota', 'Lleva la línea a 0:04 y toca la sugerencia «Corta antes aquí». Aparece un globito en la línea.'],
+      ['Corrige un subtítulo', 'En la pista Texto, el que dice «abre Cloud» tiene un error. Tócalo, escribe «abre Claude» y toca «Guardar».'],
+      ['Envía tus cambios', 'Todo lo que marcas queda en «Cambios pedidos». Toca «Enviar cambios»: en un video real, el Editor hace la versión 2.'],
+      ['Aprueba', 'Cuando te guste, toca «Aprobar». En un video real pasa al Calendario. ¡Ya sabes usar el Estudio!']];
+    const c = COACH[Math.min(x.paso, COACH.length - 1)];
+    const chip = (t, onClick) => h('button', { key: t, type: 'button', onClick, style: { minHeight: 40, padding: '0 12px', borderRadius: 999, border: 0, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.22)', background: 'transparent', color: '#ddd', fontWeight: 600, fontSize: 13, fontFamily: U.F, cursor: 'pointer' } }, t);
+    const seek = ev => { const r = ev.currentTarget.getBoundingClientRect(); if (!r.width) return; set({ t: Math.round(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * LEN) }); };
+    const lab = (icon, t) => h('span', { style: { display: 'flex', alignItems: 'center', gap: 5, fontSize: 11.5, fontWeight: 700, color: '#8a8a8a' } }, U.ic(icon, 16), t);
+    const head = h('span', { 'aria-hidden': true, style: { position: 'absolute', top: 0, bottom: 0, left: pct(x.t), width: 2, background: '#fff' } });
+    const pins = x.cambios.map((k, i) => h('span', { key: i, 'aria-hidden': true, style: { position: 'absolute', top: -2, left: pct(k.en), transform: 'translateX(-50%)', width: 22, height: 22, borderRadius: '50%', background: k.tipo === 'nota' ? '#F5A524' : '#5EB8FF', border: '2px solid #000', display: 'grid', placeItems: 'center', color: '#000' } }, U.ic(k.tipo === 'nota' ? 'chat_bubble' : 'subtitles', 12)));
+    return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 14 } },
+      h('div', { role: 'status', 'aria-label': 'Guía del ejemplo', style: { display: 'flex', gap: 12, alignItems: 'flex-start', flexWrap: 'wrap', background: 'rgba(245,165,36,.12)', boxShadow: 'inset 0 0 0 1px rgba(245,165,36,.5)', borderRadius: 14, padding: 14 } },
+        h('span', { style: { background: '#F5A524', color: '#2a1a00', fontWeight: 800, borderRadius: 8, padding: '4px 8px', fontSize: 12.5 } }, 'Paso ' + (x.paso + 1) + ' de ' + COACH.length),
+        h('span', { style: { flex: 1, minWidth: 220 } }, h('b', null, c[0] + '. '), h('span', { style: { color: '#e6e6e6' } }, c[1])),
+        h('div', { style: { display: 'flex', gap: 6 } },
+          x.paso > 0 ? h('button', { type: 'button', style: { ...U.btn2(false), minHeight: 40 }, onClick: () => set({ paso: x.paso - 1 }) }, 'Atrás') : null,
+          x.paso < COACH.length - 1 ? h('button', { type: 'button', 'data-coach-sig': '1', style: { ...U.btn(false), minHeight: 40 }, onClick: () => set({ paso: x.paso + 1 }) }, 'Siguiente') : h('button', { type: 'button', style: { ...U.btn(false), minHeight: 40 }, onClick: () => this.cerrarEditor(true) }, 'Terminar'))),
+      h('div', { className: 'co36-ed' },
+        h('div', { className: 'co36-vid', style: { display: 'flex', flexDirection: 'column', gap: 10 } },
+          h('div', { style: { aspectRatio: '9/16', maxWidth: '100%', borderRadius: 14, position: 'relative', display: 'grid', placeItems: 'end center', paddingBottom: '22%', background: 'linear-gradient(160deg,#3D4C6E,#141414 70%)', boxShadow: 'inset 0 0 0 1px #262626' } },
+            h('span', { style: { background: '#fff', color: '#000', fontWeight: 800, fontSize: 17, padding: '5px 11px', borderRadius: 8, outline: /Cloud/.test(txt(si)) ? '2px dashed #F5A524' : 'none', outlineOffset: 3 } }, txt(si))),
+          h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#a6a6a6' } },
+            h('span', { style: { flex: 1 } }, h('b', { style: { color: '#fff' } }, mmss(x.t)), ' / ' + mmss(LEN)),
+            h('button', { type: 'button', 'aria-label': 'Atrás 1 segundo', style: { ...U.btn2(false), width: 44, padding: 0 }, onClick: () => set({ t: Math.max(0, x.t - 1) }) }, '−1s'),
+            h('button', { type: 'button', 'aria-label': 'Adelante 1 segundo', style: { ...U.btn2(false), width: 44, padding: 0 }, onClick: () => set({ t: Math.min(LEN, x.t + 1) }) }, '+1s'))),
+        h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 } },
+          h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap' } }, ...[['psychology', 'Entendió'], ['content_cut', 'Cortó 3 pausas'], ['closed_caption', 'Subtítulos'], ['music_note', 'Lo-fi suave'], ['image', 'Portada'], ['check_circle', 'Listo']].map(g => h('span', { key: g[1], style: { display: 'inline-flex', alignItems: 'center', gap: 6, background: '#141414', borderRadius: 999, padding: '6px 10px', fontSize: 12, fontWeight: 600, color: '#bbb' } }, U.ic(g[0], 16, '#3DD9A8'), g[1]))),
+          h('div', { style: { ...U.card, padding: 14 } },
+            h('div', { style: { display: 'flex', gap: 8, alignItems: 'center' } }, h('span', { style: { background: '#262626', borderRadius: 8, padding: '9px 10px', fontWeight: 800, fontSize: 13 } }, mmss(x.t)), h('span', { style: { ...U.muted, fontSize: 13 } }, 'Sugerencias para dejar una nota en este segundo:')),
+            h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6 } }, ...['Corta antes aquí', 'Más rápido', 'Quita esta parte'].map(q => chip(q, () => set({ cambios: [...x.cambios, { tipo: 'nota', en: x.t, texto: q }], paso: Math.max(x.paso, 3) }))))),
+          h('div', { style: { ...U.card, padding: 14 } },
+            h('span', { style: { fontSize: 12, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', color: '#8a8a8a' } }, 'Línea de tiempo'),
+            h('div', { style: { display: 'grid', gridTemplateColumns: '64px minmax(0,1fr)', gap: '6px 8px', alignItems: 'center' } },
+              h('span'), h('div', { style: { position: 'relative', height: 24 } }, ...pins),
+              lab('movie', 'Video'), h('div', { role: 'slider', tabIndex: 0, 'aria-label': 'Línea de tiempo del ejemplo', 'aria-valuemin': 0, 'aria-valuemax': LEN, 'aria-valuenow': x.t, 'aria-valuetext': mmss(x.t), onClick: seek, onKeyDown: ev => { if (ev.key === 'ArrowRight') set({ t: Math.min(LEN, x.t + 1) }); if (ev.key === 'ArrowLeft') set({ t: Math.max(0, x.t - 1) }); }, style: { position: 'relative', height: 38, background: '#000', borderRadius: 8, cursor: 'pointer', overflow: 'hidden' } },
+                ...CL.map((k, i) => h('span', { key: i, 'aria-hidden': true, style: { position: 'absolute', top: 4, bottom: 4, left: pct(k[0]), width: 'calc(' + pct(k[1] - k[0]) + ' - 2px)', background: '#3D4C6E', borderRadius: 6, boxShadow: 'inset 0 0 0 1px #52638a' } })), head),
+              lab('graphic_eq', 'Audio'), h('div', { 'aria-hidden': true, onClick: seek, style: { position: 'relative', height: 38, background: '#000', borderRadius: 8, overflow: 'hidden', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 1, padding: '4px' } }, ...WAVE.slice(0, 80).map((v, i) => h('i', { key: i, style: { flex: 1, height: Math.max(12, v) + '%', background: '#2E3647', borderRadius: 1 } })), h('span', { style: { position: 'absolute', right: 6, top: 3, fontSize: 11, fontWeight: 700, color: '#3DD9A8', background: 'rgba(61,217,168,.14)', borderRadius: 6, padding: '1px 7px' } }, 'Lo-fi suave'), head),
+              lab('title', 'Texto'), h('div', { style: { position: 'relative', height: 34, background: '#000', borderRadius: 8, overflow: 'hidden' } },
+                ...SB.map((b, i) => { const nx = i < SB.length - 1 ? SB[i + 1][0] : LEN, t = txt(i), err = /Cloud/.test(t); return h('button', { key: i, type: 'button', title: mmss(b[0]) + ' · ' + t, 'aria-label': 'Subtítulo ' + mmss(b[0]) + ': ' + t, onClick: () => set({ t: Math.ceil(b[0]), editSub: i, subDraft: t, paso: Math.max(x.paso, 3) }), style: { position: 'absolute', top: 4, bottom: 4, left: pct(b[0]), width: 'calc(' + pct(nx - b[0]) + ' - 2px)', border: 0, borderRadius: 5, fontSize: 10.5, fontWeight: 700, padding: '0 3px', overflow: 'hidden', whiteSpace: 'nowrap', cursor: 'pointer', background: err ? 'rgba(245,165,36,.3)' : x.sub[i] != null ? 'rgba(61,217,168,.22)' : '#262626', color: err ? '#ffd48a' : x.sub[i] != null ? '#3DD9A8' : '#ddd', fontFamily: U.F } }, t); }), head)),
+            x.editSub != null ? h('div', { style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' } },
+              h('label', { style: { fontSize: 13, color: '#a6a6a6' } }, 'Subtítulo en ' + mmss(SB[x.editSub][0]) + ':'),
+              h('input', { type: 'text', 'aria-label': 'Corregir subtítulo del ejemplo', value: x.subDraft || '', onChange: ev => set({ subDraft: ev.target.value }), style: { flex: 1, minWidth: 140, height: 44, borderRadius: 12, border: 0, padding: '0 12px', background: '#000', color: '#fff', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.2)', font: '15px ' + U.F } }),
+              h('button', { type: 'button', style: U.btn(!(x.subDraft || '').trim()), disabled: !(x.subDraft || '').trim(), onClick: () => { const i = x.editSub, v = (x.subDraft || '').trim(), old = txt(i); if (v !== old) set({ sub: { ...x.sub, [i]: v }, cambios: [...x.cambios, { tipo: 'subtitulo', en: SB[i][0], de: old, a: v }], editSub: null, paso: Math.max(x.paso, 4) }); else set({ editSub: null }); } }, 'Guardar')) : null),
+          h('div', { style: { ...U.card, padding: 14 } },
+            h('h3', { style: { ...U.h3, fontSize: 15 } }, 'Cambios pedidos (' + x.cambios.length + ')'),
+            x.cambios.length ? h('ul', { style: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 } }, ...x.cambios.map((k, i) => h('li', { key: i, style: { display: 'flex', alignItems: 'center', gap: 8, background: '#000', borderRadius: 10, padding: '6px 8px', fontSize: 13.5, boxShadow: 'inset 0 0 0 1px #262626' } },
+              h('span', { style: { background: '#262626', borderRadius: 6, padding: '3px 7px', fontSize: 12, fontWeight: 700 } }, mmss(k.en)),
+              h('span', { style: { flex: 1, minWidth: 0 } }, k.tipo === 'nota' ? '«' + k.texto + '»' : 'Subtítulo «' + k.de + '» → «' + k.a + '»'),
+              h('button', { type: 'button', 'aria-label': 'Borrar este cambio', style: { ...U.btn2(false), width: 40, minHeight: 40, padding: 0 }, onClick: () => set({ cambios: x.cambios.filter((_, j) => j !== i) }) }, '✕')))) : h('p', { style: { ...U.muted, fontSize: 13 } }, 'Usa las sugerencias o toca un subtítulo para marcar cambios.'),
+            x.enviado ? h('p', { role: 'status', style: { ...U.muted, color: '#3DD9A8' } }, 'En un video real, aquí el Editor recibe tus cambios y te deja la versión 2 en la próxima ronda.') : null,
+            x.aprobado ? h('p', { role: 'status', style: { ...U.muted, color: '#3DD9A8' } }, '¡Aprobado! En un video real pasa al Calendario y se publica en su fecha.') : null,
+            h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
+              h('button', { type: 'button', style: U.btn(!x.cambios.length), disabled: !x.cambios.length, onClick: () => set({ cambios: [], enviado: true, paso: Math.max(x.paso, 5) }) }, U.ic('send', 18), 'Enviar cambios (' + x.cambios.length + ')'),
+              h('button', { type: 'button', style: U.btnOk(x.cambios.length > 0), disabled: x.cambios.length > 0, onClick: () => set({ aprobado: true, paso: 5 }) }, U.ic('check', 18), 'Aprobar'))))));
   }
   confetti(key, n, spread) {
     const cols = ['#FFFFFF', '#3DD9A8', '#F2795B', '#5EB8FF', '#B9A7FF', '#FFFFFF'];
