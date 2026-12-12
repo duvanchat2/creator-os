@@ -72,9 +72,29 @@ class Nota(_Base):
     texto: str | None = None
 
 
-Cambio = Annotated[Union[Recortar, Quitar, SubtituloCambio, Nota], Field(discriminator="tipo")]
+class Musica(_Base):
+    """0.3.40 · Cambiar la musica: `archivo` de la carpeta de musica de la plantilla, o vacio/None = sin musica."""
+    tipo: Literal["musica"]
+    archivo: str | None = None
+
+    @model_validator(mode="after")
+    def _archivo(self):
+        a = (self.archivo or "").strip()
+        if a and ("/" in a or "\\" in a or a.startswith(".")):
+            raise ValueError("'archivo' debe ser solo el nombre del archivo de musica")
+        self.archivo = a or None
+        return self
+
+
+class Duracion(_Base):
+    """0.3.40 · Que el clip dure unos segundos. No lo aplica el motor: el Editor lo convierte en recortar/quitar."""
+    tipo: Literal["duracion"]
+    segundos: float = Field(gt=0, le=600)
+
+
+Cambio = Annotated[Union[Recortar, Quitar, SubtituloCambio, Nota, Musica, Duracion], Field(discriminator="tipo")]
 _ADAPTADOR = TypeAdapter(Cambio)
-TIPOS = ("recortar", "quitar", "subtitulo", "nota")
+TIPOS = ("recortar", "quitar", "subtitulo", "nota", "musica", "duracion")
 
 
 def leer(datos) -> list:
@@ -239,6 +259,9 @@ def aplicar(cambios: list, receta: Receta, pieces, pausas: dict[int, float], wor
     datos = receta.model_dump()
     datos.update(keep=None, piezas=[list(x) for x in pieces], pausa=pausa_receta,
                  wfix=[*receta.wfix, *wfix], tope=[], piso=[])
+    for c in cambios:  # el ultimo cambio de musica manda
+        if isinstance(c, Musica):
+            datos["musica"] = c.archivo
     return Receta.model_validate(datos), list(pieces), dict(pausas)
 
 

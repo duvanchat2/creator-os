@@ -18,7 +18,7 @@ Tú haces el trabajo local; el Director sube la vista previa y escribe en la pla
 ## Pasos (`<python>` = el Python del motor escrito exactamente como en los permisos de la ronda; sin `cd`, sin `WORK_DIR=` ni `PYTHONPATH=` delante: piden permiso)
 1. Video: el que nombre el pedido (búscalo sin importar mayúsculas, tildes ni extensión; si hay varios parecidos, no adivines: devuelve la lista para que el cliente elija) o el más reciente de `<carpeta>/CONTENIDO/Crudos` que todavía no esté editado. Nunca borres ni muevas los originales.
 2. `<python> "<motor>/app/cli.py" --trabajo "<carpeta>/trabajo/tmp" transcribir --video <video> --salida <carpeta>/trabajo/T.json --texto <carpeta>/trabajo/T.txt`
-3. Elige el clip con la ficha y el `md`: una sola idea completa de 15 a 90 s, que cabe en un pilar y termina en la frase de valor.
+3. Elige el clip con la ficha y el `md`: una sola idea completa de 15 a 90 s, que cabe en un pilar y termina en la frase de valor. Si no hay ninguna, igual entrega el mejor tramo con voz (15–60 s) y explica por qué; las indicaciones del cliente («edítalo igual», «es una prueba») mandan. Solo sin voz o con el video dañado devuelves error.
    Escribe la receta en `<carpeta>/trabajo/R.json` (formato B1 de la ficha). `cx` centra a quien habla si no está al centro del cuadro.
 
 **Plantilla:** si el Director te dice que el cliente tiene estilo aprobado (`clientes/{cid}.estilo.plantilla`) y existe `<carpeta>/estilo/plantilla.yaml`, en `editar` usa `--plantilla-archivo "<carpeta>/estilo/plantilla.yaml"` en lugar de `--plantilla demo` (también con `--cambios`). La validación sigue con `--plantilla demo`.

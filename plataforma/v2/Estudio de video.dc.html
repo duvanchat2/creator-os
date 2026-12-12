@@ -363,6 +363,8 @@ const mmss = (v) => { v = Math.max(0, Math.floor(Number(v) || 0)); return Math.f
 const textoCambio = (c) => c.tipo === 'recortar' ? 'Dejar solo de ' + mmss(c.desde) + ' a ' + mmss(c.hasta)
   : c.tipo === 'quitar' ? 'Quitar de ' + mmss(c.desde) + ' a ' + mmss(c.hasta)
   : c.tipo === 'nota' ? mmss(c.en) + ': ' + c.texto
+  : c.tipo === 'musica' ? 'Música: ' + (c.archivo || 'sin música, solo tu voz')
+  : c.tipo === 'duracion' ? 'Que dure ' + c.segundos + ' s'
   : 'Subtítulo en ' + mmss(c.en) + ': ' + (c.de ? '«' + c.de + '» → ' : '') + '«' + c.a + '»';
 const FRESCO_MS = 45 * 60 * 1000; // contrato: un estado de más de 45 min se toma como libre
 const editorTrabajando = (editor, ahora) => { const at = Number(editor && editor.at); return !!editor && editor.estado === 'trabajando' && Number.isFinite(at) && at > 0 && ahora - at <= FRESCO_MS; };
@@ -702,6 +704,13 @@ class Component extends DCLogic {
     catch (e) { if (!this.realGone) this.setState({ estiloMsg: '', estiloErr: (e && e.message) || 'No se pudo enviar.' }); }
     finally { this.estiloBusy = false; }
   }
+  // 0.3.40 · creatoros://crudos (lo registra la instalación). Si no se abre nada en 2 s, copia la ruta como respaldo.
+  abrirCarpeta(k) {
+    let fuera = false; const blur = () => { fuera = true; };
+    window.addEventListener('blur', blur, { once: true });
+    clearTimeout(this.abrirT);
+    this.abrirT = setTimeout(() => { window.removeEventListener('blur', blur); if (!fuera && !this.realGone) this.copiarRuta(false, k).then(() => { if (!this.realGone && this.state.rutaMsg) this.setState({ rutaMsg: { k: k || 'top', txt: 'Si no se abrió tu carpeta, pega la ruta en el Explorador de archivos: ya la copié. ' + this.state.rutaMsg.txt.replace(/^Ruta copiada\. Pégala en la barra del Explorador de archivos\.$/, '') } }); }); }, 2000);
+  }
   async copiarRuta(ref, k) {
     const r = await (window.__coMotor && window.__coMotor.copiarRuta ? window.__coMotor.copiarRuta(ref) : Promise.resolve({ ok: false, ruta: ref ? 'CONTENIDO/Referencias' : 'CONTENIDO/Crudos' }));
     if (this.realGone) return;
@@ -716,8 +725,8 @@ class Component extends DCLogic {
     try {
       const M = window.__coMotor, opts = { nota: n.nota || '' };
       if (n.estilo === 'copiar') await M.copiarEstilo();
-      await M.editarCrudo({ ...opts, archivo: n.archivo || '' });
-      if (!this.realGone) this.setState(st => ({ nuevo: { ...st.nuevo, enviando: false, enviado: true } }));
+      const r = await M.editarCrudo({ ...opts, archivo: n.archivo || '' });
+      if (!this.realGone) this.setState(st => ({ nuevo: { ...st.nuevo, enviando: false, enviado: true, pedidoId: r && r.id } }));
     } catch (e) {
       if (!this.realGone) this.setState(st => ({ nuevo: { ...st.nuevo, enviando: false, err: 'No se pudo enviar. ' + ((e && e.message) || 'Revisa la conexión.') + ' Tus elecciones siguen aquí.' } }));
     } finally { this.nuevoBusy = false; }
@@ -731,6 +740,7 @@ class Component extends DCLogic {
   }
   cerrarEditor(forzar) {
     const s = this.state, p = s.edPieza;
+    try { if (/^#video-/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
     if (!forzar && p && (this.edGet(p).cambios || []).length) { this.setState({ edPreguntar: true }); return; }
     this.focoPuesto = false; this.setState({ edAbierto: null, edPieza: null, edPreguntar: false, nuevo: null, ejemplo: null, edVer: false });
   }
@@ -747,6 +757,7 @@ class Component extends DCLogic {
     const estiloNombre = estiloCli && (estiloCli.nombre || estiloCli.plantilla) ? 'Tu estilo propio' : 'Estilo base Creator OS';
     const muestra = piezas.find(p => p.tipo === 'estilo' && (p.aprobacion || 'pendiente') === 'pendiente');
     const filtro = s.filtro36 || 'todos';
+    if (!this.hashVisto && piezas.length) { this.hashVisto = true; let hv = ''; try { hv = (location.hash || '').replace(/^#video-/, ''); } catch (_) {} if (hv && hv !== location.hash && piezas.some(x => x.pid === hv)) setTimeout(() => { if (!this.realGone) this.setState({ edAbierto: 'pieza', edPieza: hv }); }, 0); }
     const css = '[data-co36] button:focus-visible,[data-co36] input:focus-visible,[data-co36] textarea:focus-visible,[data-co36] [role=slider]:focus-visible{outline:2px solid #fff;outline-offset:2px}' +
       '[data-co36] button:active:not([disabled]){transform:scale(.97)}' +
       '.co36-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}' +
@@ -755,6 +766,9 @@ class Component extends DCLogic {
       '.co36-ed{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:18px;align-items:start}' +
       '@media (max-width:900px){.co36-guide{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
       '@media (max-width:760px){.co36-top,.co36-ed{grid-template-columns:1fr}.co36-guide{grid-template-columns:1fr}.co36-vid{max-width:260px;margin:0 auto;width:100%}}' +
+      '.co40-ed{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr) minmax(0,300px);grid-template-areas:"vid main side";gap:16px;align-items:start}.co40-vid{grid-area:vid}.co40-main{grid-area:main}.co40-side{grid-area:side}' +
+      '@media (max-width:1100px){.co40-ed{grid-template-columns:minmax(0,280px) minmax(0,1fr);grid-template-areas:"vid side" "main main"}}' +
+      '@media (max-width:760px){.co40-ed{grid-template-columns:1fr;grid-template-areas:"vid" "main" "side"}.co40-vid{max-width:240px;margin:0 auto;width:100%}.co40-tracks{grid-template-columns:30px minmax(0,1fr)!important}.co40-w,.co40-txt,.co40-stages{display:none!important}}' +
       '@keyframes co36-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.08);opacity:.7}}' +
       '@media (prefers-reduced-motion:no-preference){.co36-spin{animation:ev-spin 1.2s linear infinite}.co36-pulse{animation:co36-pulse 1.8s ease-in-out infinite}}';
     const OC = this.ocultos();
@@ -851,6 +865,7 @@ class Component extends DCLogic {
       h('div', { role: 'group', 'aria-label': 'Tu carpeta Crudos', 'data-carpeta': '1', style: { display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', background: '#141414', borderRadius: 14, padding: '8px 10px 8px 14px', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.10)', fontSize: 13.5, color: '#a6a6a6', minHeight: 52 } },
         U.ic('folder', 19),
         h('span', { style: { flex: 1, minWidth: 0 } }, h('b', { style: { color: '#fff' } }, 'Tu carpeta Crudos'), CRU.at ? ' · ' + (CRU.items.length ? CRU.items.length + (CRU.items.length === 1 ? ' video' : ' videos') + (crNuevos ? ', ' + crNuevos + (crNuevos === 1 ? ' nuevo' : ' nuevos') : '') : 'vacía') + ' · revisada ' + haceTxt(CRU.at, ahora) + '.' : ' · la oficina la revisa en la próxima ronda.', ' En tu Escritorio está el acceso directo «Crudos de Creator OS».'),
+        M.c && M.c.abrir_carpeta && M.c.abrir_carpeta.protocolo ? h('a', { href: 'creatoros://crudos', 'data-abrir-carpeta': '1', onClick: () => this.abrirCarpeta('top'), style: { ...U.btn(false), minHeight: 40, textDecoration: 'none' } }, U.ic('folder_open', 18), 'Abrir mi carpeta') : null,
         h('button', { type: 'button', 'data-copiar-ruta': '1', style: { ...U.btn2(false), minHeight: 40, background: 'transparent', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.25)' }, onClick: () => this.copiarRuta(false, 'top') }, U.ic('content_copy', 18), 'Copiar la ruta'),
         h('button', { type: 'button', 'data-ver-crudos': '1', style: { ...U.btn2(false), minHeight: 40, background: 'transparent', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.25)' }, onClick: ev => { this.focoVolver = ev.currentTarget; this.setState({ edAbierto: 'nuevo', nuevo: { src: null, estilo: 'mio', nota: '' } }); } }, U.ic('list', 18), 'Ver mis videos'),
         s.rutaMsg && s.rutaMsg.k === 'top' ? h('p', { role: 'status', 'aria-label': 'Ruta copiada', style: { ...U.muted, width: '100%', overflowWrap: 'anywhere' } }, s.rutaMsg.txt) : null),
@@ -897,9 +912,11 @@ class Component extends DCLogic {
     let titulo = 'Editor', cuerpo = null, sub = null;
     if (s.edAbierto === 'pieza') {
       const p = piezas.find(x => x.pid === s.edPieza);
+      try { if (p && location.hash !== '#video-' + p.pid && /^[A-Za-z0-9-]+$/.test(p.pid)) history.replaceState(null, '', '#video-' + p.pid); } catch (_) {}
       if (!p) { titulo = 'Video'; cuerpo = h('p', { style: U.muted }, 'Este video ya no está disponible.'); }
       else { titulo = p.titulo || 'Video'; sub = 'Versión ' + (p.version || 1) + ' · ' + (p.aprobacion === 'aprobado' ? 'Aprobado' : p.aprobacion === 'cambios' ? 'Cambios pedidos al Editor' : 'Por aprobar'); cuerpo = this.renderEditorPieza(p, s, U); }
     } else if (s.edAbierto === 'nuevo') { titulo = s.nuevo && s.nuevo.soloEstilo ? 'Cambiar tu estilo' : 'Editor · video nuevo'; sub = 'Elige y envíalo al Editor'; cuerpo = this.renderNuevo(U, E); }
+    else if (s.edAbierto === 'espera') { titulo = 'Tu video nuevo'; sub = 'Te avisamos aquí cuando el Editor termine'; cuerpo = this.renderEspera(U, E); }
     else if (s.edAbierto === 'ejemplo') { titulo = 'Ejemplo · Cómo automatizo mis reels con IA'; sub = 'Para practicar: nada se envía'; cuerpo = this.renderEjemplo(U); }
     const volver = () => { this.cerrarEditor(false); const f = this.focoVolver; setTimeout(() => { if (f && f.isConnected) f.focus(); }, 0); };
     const capa = h('div', { role: 'dialog', 'aria-modal': true, 'aria-label': titulo, 'data-co-overlay': '1', 'data-co36': '1', onKeyDown: ev => { if (ev.key === 'Escape') { ev.stopPropagation(); if (s.edPreguntar) this.setState({ edPreguntar: false }); else volver(); } },
@@ -918,39 +935,159 @@ class Component extends DCLogic {
     // El editor va a pantalla completa por encima de todo (menú y barra del chat): se monta en el body
     return window.ReactDOM && typeof window.ReactDOM.createPortal === 'function' && document.body ? window.ReactDOM.createPortal(capa, document.body) : capa;
   }
+  // ---------- 0.3.40 · Editor completo para videos reales (el de la maqueta aprobada) ----------
+  // Usa las pistas que deja la oficina en la pieza (tramos, subtítulos, música, etapas) y sus versiones.
   renderEditorPieza(p, s, U) {
-    const nota = (s.realNotes || {})[p.pid] || '', ocupado = !!s.busyPiece, e = this.edGet(p.pid);
-    const atajo = (texto) => this.edAdd(p, { tipo: 'nota', en: e.t || 0, texto });
-    const fila = { display: 'flex', flexWrap: 'wrap', gap: 6 };
-    const chip = (txt, onClick, key) => h('button', { key: key || txt, type: 'button', onClick, style: { minHeight: 40, padding: '0 12px', borderRadius: 999, border: 0, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.22)', background: 'transparent', color: '#ddd', fontWeight: 600, fontSize: 13, fontFamily: U.F, cursor: 'pointer' } }, txt);
-    return h('div', { className: 'co36-ed' },
-      h('div', { className: 'co36-vid', style: { display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 } },
-        h('article', { style: { display: 'flex', flexDirection: 'column', gap: 10 } },
-          h('h4', { style: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' } }, p.titulo || 'Video'),
-          h('video', { src: p.preview, controls: true, playsInline: true, preload: 'metadata', 'aria-label': 'Video: ' + (p.titulo || 'Video'),
-            ref: el => { this.edVids = this.edVids || {}; if (el) this.edVids[p.pid] = el; else delete this.edVids[p.pid]; },
-            onLoadedMetadata: ev => { const d = ev.currentTarget.duration; if (Number.isFinite(d) && d > 0) this.edSet(p.pid, { dur: Math.round(d * 100) / 100 }); },
-            onTimeUpdate: ev => { const v = ev.currentTarget.currentTime; if (Number.isFinite(v) && Math.abs(v - (this.edGet(p.pid).t || 0)) >= .2) this.edSet(p.pid, { t: Math.round(v * 10) / 10 }); },
-            style: { width: '100%', maxHeight: '62vh', borderRadius: 14, background: '#000' } }),
-          h('div', { style: { ...U.card, padding: 14 } },
-            h('h3', { style: { ...U.h3, fontSize: 16 } }, p.tipo === 'estilo' ? '¿Te gusta este estilo?' : '¿Te gusta cómo quedó?'),
-            h('p', { style: { ...U.muted, fontSize: 13 } }, p.tipo === 'estilo' ? 'Si lo apruebas, tus videos nuevos salen con este estilo.' : 'Si lo apruebas, pasa al Calendario para publicarse.'),
-            h('button', { type: 'button', style: { ...U.btnOk(ocupado || p.aprobacion === 'aprobado' || (e.cambios || []).length > 0), width: '100%' }, disabled: ocupado || p.aprobacion === 'aprobado' || (e.cambios || []).length > 0, onClick: () => this.pieceAction(p, false) }, U.ic('check', 18), p.aprobacion === 'aprobado' ? 'Aprobado' : 'Aprobar'),
-            (e.cambios || []).length ? h('p', { style: { ...U.muted, fontSize: 12.5 } }, 'Tienes cambios sin enviar. Envíalos o bórralos para poder aprobar.') : null,
-            h('textarea', { 'aria-label': 'Cambios para ' + (p.titulo || 'Video'), placeholder: 'O escribe los cambios: ej. que el cierre invite a comentar la palabra IA', rows: 3, value: nota, style: U.area, onChange: ev => { const text = ev.target.value; this.setState(st => ({ realNotes: { ...st.realNotes, [p.pid]: text } })); } }),
-            h('button', { type: 'button', style: { ...U.btn2(ocupado || !nota.trim()), width: '100%' }, disabled: ocupado || !nota.trim(), onClick: () => this.pieceAction(p, true) }, 'Pedir cambios'),
-            s.pieceError ? h('p', { role: 'alert', 'aria-label': 'Error al guardar decisión', style: { ...U.muted, color: '#FF8A90', fontSize: 13 } }, s.pieceError) : null,
-            p.aprobacion === 'cambios' ? h('p', { role: 'status', style: { ...U.muted, color: '#9fd3ff', fontSize: 13 } }, 'Pediste cambios. El Editor hace la versión ' + ((p.version || 1) + 1) + ' en la próxima ronda y te avisamos.') : null))),
-      h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 } },
-        h('div', { style: { ...U.card, padding: 14 } },
-          h('h3', { style: { ...U.h3, fontSize: 15 } }, 'Atajos'),
-          h('p', { style: { ...U.muted, fontSize: 13 } }, 'Se agregan como nota en el segundo ' + mmss(e.t || 0) + ' de la línea de tiempo.'),
-          h('div', { style: fila }, ...['Corta antes aquí', 'Corta después aquí', 'Más rápido', 'Quita esta parte'].map(q => chip(q, () => atajo(q)))),
-          h('p', { style: { margin: '4px 0 0', fontSize: 12.5, fontWeight: 700, color: '#D6D9DF' } }, 'Música'),
-          h('div', { style: fila }, ...['Música tranquila', 'Música con energía', 'Sin música, solo mi voz'].map(q => chip(q, () => this.edAdd(p, { tipo: 'nota', en: 0, texto: q })))),
-          h('p', { style: { margin: '4px 0 0', fontSize: 12.5, fontWeight: 700, color: '#D6D9DF' } }, 'Duración'),
-          h('div', { style: fila }, ...['Que dure 15 s', 'Que dure 30 s', 'Que dure 60 s'].map(q => chip(q, () => this.edAdd(p, { tipo: 'nota', en: 0, texto: q + ': deja el gancho, la idea principal y el cierre' }))))),
-        h('div', { style: { ...U.card, padding: 14 } }, this.renderEditorManual(p, s, { ...U, h3: { ...U.h3, fontSize: 16 } }))));
+    const e = this.edGet(p.pid), L = e.cambios || [], ocupado = !!s.busyPiece, nombre = p.titulo || 'Video';
+    const P = p.pistas && typeof p.pistas === 'object' ? p.pistas : null;
+    const vers = (Array.isArray(p.versiones) ? p.versiones : []).filter(v => v && Number(v.version) > 0 && /^\/_blob\/[A-Za-z0-9_-]+$/.test(v.preview || '')).sort((a, b) => a.version - b.version);
+    const actual = p.version || 1, verSel = e.ver || actual, vieja = verSel !== actual;
+    const src = vieja ? ((vers.find(v => v.version === verSel) || {}).preview || p.preview) : p.preview;
+    const dur = this.edDur(p) || (P && Number(P.duracion_s) > 0 ? Number(P.duracion_s) : 0), t = e.t || 0;
+    const pct = v => dur ? Math.max(0, Math.min(100, v / dur * 100)) + '%' : '0%';
+    const tool = e.tool || 'comentar', enviando = e.envio === 'enviando';
+    const input = { display: 'block', width: '100%', minWidth: 0, boxSizing: 'border-box', height: 44, padding: '0 12px', border: 0, borderRadius: 12, background: '#000', color: '#fff', font: "16px 'Inter',system-ui,sans-serif", boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.16)' };
+    const fila = { display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' };
+    const chip = (txt, onClick, extra) => h('button', { key: txt, type: 'button', onClick, ...(extra || {}), style: { minHeight: 44, padding: '0 12px', borderRadius: 999, border: 0, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.22)', background: 'transparent', color: '#ddd', fontWeight: 600, fontSize: 13, fontFamily: U.F, cursor: 'pointer' } }, txt);
+    const b2 = off => ({ ...U.btn2(off), padding: '0 16px', maxWidth: '100%' });
+    const panel = { ...U.card, padding: 14 };
+    const subs = P && Array.isArray(P.subtitulos) ? P.subtitulos.filter(x => Array.isArray(x) && x.length >= 3) : [];
+    const tramos = P && Array.isArray(P.tramos) && P.tramos.length ? P.tramos : (dur ? [[0, dur]] : []);
+    const reemplazar = (tipo, c) => { this.edSet(p.pid, cur => ({ cambios: (cur.cambios || []).filter(x => x.tipo !== tipo), envio: '', error: '' })); if (c) setTimeout(() => this.edAdd(p, c), 0); };
+    const seekEv = ev => { const r = ev.currentTarget.getBoundingClientRect(); if (!dur || !r.width) return; this.edSeek(p, (ev.clientX - r.left) / r.width * dur); };
+    const onKey = ev => { const m = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[ev.key]; if (m) { ev.preventDefault(); this.edSeek(p, t + m); } else if (ev.key === 'Home') { ev.preventDefault(); this.edSeek(p, 0); } else if (ev.key === 'End' && dur) { ev.preventDefault(); this.edSeek(p, dur); } };
+
+    // Columna del video
+    const colVideo = h('div', { className: 'co40-vid', style: { display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 } },
+      h('video', { key: src, src, controls: true, playsInline: true, preload: 'metadata', 'aria-label': 'Video: ' + nombre + (vieja ? ' (versión ' + verSel + ')' : ''),
+        ref: el => { this.edVids = this.edVids || {}; if (el) this.edVids[p.pid] = el; else delete this.edVids[p.pid]; },
+        onLoadedMetadata: ev => { const d = ev.currentTarget.duration; if (Number.isFinite(d) && d > 0) this.edSet(p.pid, { dur: Math.round(d * 100) / 100 }); },
+        onTimeUpdate: ev => { const v = ev.currentTarget.currentTime; if (Number.isFinite(v) && Math.abs(v - (this.edGet(p.pid).t || 0)) >= .2) this.edSet(p.pid, { t: Math.round(v * 10) / 10 }); },
+        style: { width: '100%', maxHeight: '64vh', borderRadius: 14, background: '#000', aspectRatio: '9/16', objectFit: 'contain' } }),
+      h('div', { style: { ...fila, justifyContent: 'space-between' } },
+        h('span', { 'data-cursor': '1', 'aria-live': 'off', style: { fontSize: 14, fontWeight: 700, fontVariantNumeric: 'tabular-nums' } }, mmss(t) + ' / ' + (dur ? mmss(dur) : '–:––')),
+        h('div', { style: fila },
+          h('button', { type: 'button', 'aria-label': 'Atrás 1 segundo', style: { ...b2(false), width: 44, padding: 0 }, onClick: () => this.edSeek(p, t - 1) }, '−1 s'),
+          h('button', { type: 'button', 'aria-label': 'Adelante 1 segundo', style: { ...b2(false), width: 44, padding: 0 }, onClick: () => this.edSeek(p, t + 1) }, '+1 s'))));
+
+    // Etapas que hizo el Editor
+    const etapas = (P && Array.isArray(P.etapas) ? P.etapas : []).filter(x => Array.isArray(x) && x.length >= 2).slice(0, 6);
+    const filaEtapas = h('div', { 'aria-label': 'Lo que hizo el Editor', role: 'list', className: 'co40-stages', style: { display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 } },
+      ...[['psychology', 'Entendió tu video']].concat(etapas.length ? etapas : [['movie', 'Versión ' + actual]]).concat([['check_circle', 'Listo']]).map((g, i) =>
+        h('span', { key: i, role: 'listitem', style: { flex: '1 0 auto', display: 'flex', alignItems: 'center', gap: 6, background: '#141414', borderRadius: 999, padding: '6px 10px', fontSize: 12, fontWeight: 600, color: '#a6a6a6', whiteSpace: 'nowrap', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.08)' } }, U.ic(String(g[0]), 16, '#3DD9A8'), String(g[1]))));
+
+    // Herramientas
+    const TOOLS = [['comentar', 'add_comment', 'Comentar aquí'], ['recortar', 'content_cut', 'Recortar'], ['quitar', 'remove', 'Quitar parte'], ['subtitulos', 'subtitles', 'Subtítulos'], ['musica', 'music_note', 'Música'], ['duracion', 'timer', 'Duración']];
+    const recorte = L.find(x => x.tipo === 'recortar'), musicaCh = L.find(x => x.tipo === 'musica'), duraCh = L.find(x => x.tipo === 'duracion');
+    let form = null;
+    if (tool === 'comentar') form = [
+      h('div', { key: 'n', style: { display: 'flex', gap: 8, alignItems: 'center' } },
+        h('span', { style: { fontVariantNumeric: 'tabular-nums', fontWeight: 800, background: '#262626', borderRadius: 8, padding: '9px 10px', fontSize: 13, flex: 'none' } }, mmss(t)),
+        h('input', { type: 'text', 'aria-label': 'Nota para el segundo ' + mmss(t), placeholder: '¿Qué cambiamos aquí?', maxLength: 300, value: e.nota || '', style: input, onChange: ev => this.edSet(p.pid, { nota: ev.target.value }), onKeyDown: ev => { if (ev.key === 'Enter' && (e.nota || '').trim()) { ev.preventDefault(); this.edAdd(p, { tipo: 'nota', en: t, texto: e.nota }, { nota: '' }); } } }),
+        h('button', { type: 'button', 'aria-label': 'Agregar nota en ' + mmss(t), style: { ...U.btn(!(e.nota || '').trim()), flex: 'none' }, disabled: !(e.nota || '').trim(), onClick: () => this.edAdd(p, { tipo: 'nota', en: t, texto: e.nota }, { nota: '' }) }, 'Dejar nota')),
+      h('div', { key: 'q', style: fila }, ...['Corta antes aquí', 'Corta después aquí', 'Más rápido', 'Quita esta parte'].map(q => chip(q, () => this.edAdd(p, { tipo: 'nota', en: t, texto: q }))))];
+    if (tool === 'recortar') form = [
+      h('p', { key: 'h', style: { ...U.muted, fontSize: 13 } }, 'El video empezará y terminará donde marques. Lo de afuera se va.' + (recorte ? ' Ahora: de ' + mmss(recorte.desde) + ' a ' + mmss(recorte.hasta) + '.' : '')),
+      h('div', { key: 'b', style: fila },
+        h('button', { type: 'button', 'aria-label': 'Marcar inicio aquí, en ' + mmss(t), style: b2(false), onClick: () => this.edMarcarRecorte(p, 'inicio') }, 'Empieza aquí (' + mmss(t) + ')'),
+        h('button', { type: 'button', 'aria-label': 'Marcar fin aquí, en ' + mmss(t), style: b2(false), onClick: () => this.edMarcarRecorte(p, 'fin') }, 'Termina aquí (' + mmss(t) + ')'))];
+    if (tool === 'quitar') form = [
+      h('p', { key: 'h', style: { ...U.muted, fontSize: 13 } }, e.qDesde != null ? 'Marcado desde ' + mmss(e.qDesde) + '. Lleva la línea al final de la parte que sobra.' : 'Marca el tramo que sobra y el Editor lo saca.'),
+      h('div', { key: 'b', style: fila },
+        h('button', { type: 'button', 'aria-label': 'Quitar desde aquí, en ' + mmss(t), style: b2(false), onClick: () => this.edQuitar(p, 'desde') }, e.qDesde != null ? 'Desde ' + mmss(e.qDesde) : 'Desde aquí'),
+        h('button', { type: 'button', 'aria-label': 'Quitar hasta aquí, en ' + mmss(t), style: b2(e.qDesde == null), onClick: () => this.edQuitar(p, 'hasta') }, 'Hasta aquí'),
+        e.qDesde != null ? h('button', { type: 'button', style: b2(false), onClick: () => this.edSet(p.pid, { qDesde: null }) }, 'Cancelar') : null)];
+    if (tool === 'subtitulos') form = [
+      subs.length ? h('p', { key: 'h', style: { ...U.muted, fontSize: 13 } }, 'Toca un subtítulo para corregirlo.') : h('p', { key: 'h', style: { ...U.muted, fontSize: 13 } }, 'La lista de subtítulos llega con la próxima edición de este video. Mientras, escribe qué dice y qué debe decir en el segundo ' + mmss(t) + '.'),
+      subs.length ? h('div', { key: 'l', role: 'list', 'aria-label': 'Subtítulos', style: { display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 220, overflow: 'auto' } },
+        ...subs.map((x, i) => h('button', { key: i, type: 'button', role: 'listitem', 'data-sub': i, onClick: () => { this.edSeek(p, Number(x[0]) + .05); this.edSet(p.pid, { de: String(x[2]), a: String(x[2]) }); },
+          style: { display: 'flex', gap: 10, alignItems: 'center', textAlign: 'left', background: e.de === String(x[2]) ? '#262626' : '#000', border: 0, borderRadius: 10, padding: '6px 10px', color: '#fff', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.12)', fontFamily: U.F, cursor: 'pointer', minHeight: 44 } },
+          h('span', { style: { fontVariantNumeric: 'tabular-nums', fontSize: 12, color: '#8a8a8a', minWidth: 38 } }, mmss(x[0])), h('span', { style: { flex: 1, fontWeight: 600, fontSize: 13.5 } }, String(x[2])), U.ic('edit', 16, '#8a8a8a')))) : null,
+      h('div', { key: 'f', style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(120px,1fr))', gap: 8 } },
+        h('input', { type: 'text', 'aria-label': 'Dice', placeholder: 'Dice…', maxLength: 80, value: e.de || '', style: input, onChange: ev => this.edSet(p.pid, { de: ev.target.value }) }),
+        h('input', { type: 'text', 'aria-label': 'Debe decir', placeholder: 'Debe decir…', maxLength: 80, value: e.a || '', style: input, onChange: ev => this.edSet(p.pid, { a: ev.target.value }) })),
+      h('button', { key: 'b', type: 'button', 'aria-label': 'Corregir subtítulo en ' + mmss(t), style: b2(!(e.a || '').trim() || e.a === e.de), disabled: !(e.a || '').trim() || e.a === e.de, onClick: () => this.edAdd(p, { tipo: 'subtitulo', en: t, de: e.de || '', a: e.a }, { de: '', a: '' }) }, 'Corregir subtítulo')];
+    if (tool === 'musica') {
+      const disp = P && Array.isArray(P.musica_disponibles) ? P.musica_disponibles.slice(0, 12) : [];
+      const enUso = musicaCh ? musicaCh.archivo || null : (P ? P.musica || null : undefined);
+      const op = (archivo, t1, t2) => h('div', { key: t1, style: { display: 'flex', alignItems: 'center', gap: 10, background: '#000', borderRadius: 10, padding: '8px 10px', boxShadow: enUso === archivo ? 'inset 0 0 0 2px #3DD9A8' : 'inset 0 0 0 1px rgba(255,255,255,.12)' } },
+        U.ic(archivo ? 'music_note' : 'music_off', 20, '#a6a6a6'), h('span', { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } }, h('b', { style: { fontSize: 13.5, overflowWrap: 'anywhere' } }, t1), t2 ? h('span', { style: { fontSize: 12, color: '#8a8a8a' } }, t2) : null),
+        h('button', { type: 'button', 'data-musica': archivo || 'sin', style: enUso === archivo ? { ...U.btnOk(false), padding: '0 12px' } : { ...b2(false), padding: '0 12px' }, onClick: () => { if (enUso === archivo && !musicaCh) return; reemplazar('musica', (P && (P.musica || null)) === archivo ? null : { tipo: 'musica', archivo }); } }, enUso === archivo ? 'En uso' : 'Usar esta'));
+      form = [h('div', { key: 'm', style: { display: 'flex', flexDirection: 'column', gap: 6 } }, ...disp.map(f => op(f, f, null)), op(null, 'Sin música', 'Solo tu voz')),
+        !disp.length ? h('p', { key: 'n', style: { ...U.muted, fontSize: 12.5 } }, 'Tu plantilla todavía no tiene canciones cargadas. Puedes dejarlo sin música, o pedirle a tu equipo que agregue canciones con licencia.') : null];
+    }
+    if (tool === 'duracion') form = [
+      h('p', { key: 'h', style: { ...U.muted, fontSize: 13 } }, 'Ahora dura ' + (dur ? mmss(dur) : '–:––') + '. ¿Cuánto quieres que dure? El Editor deja lo más importante (el gancho, la idea principal y el cierre) y corta el resto.'),
+      h('div', { key: 'b', style: fila }, ...[[15, '15 s'], [30, '30 s'], [60, '60 s'], [0, 'Como está']].map(([sg, tx]) =>
+        h('button', { key: tx, type: 'button', 'data-duracion': sg, style: (sg ? duraCh && duraCh.segundos === sg : !duraCh) ? U.btn(false) : b2(false), onClick: () => reemplazar('duracion', sg ? { tipo: 'duracion', segundos: sg } : null) }, tx)))];
+    const panelHerr = vieja
+      ? h('div', { style: { ...panel, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 } }, U.ic('history', 20, '#5EB8FF'), h('span', { style: { flex: 1, minWidth: 0, fontSize: 13.5, color: '#a6a6a6' } }, 'Estás viendo la versión ' + verSel + '. Los cambios se hacen sobre la versión ' + actual + '.'), h('button', { type: 'button', style: U.btn(false), onClick: () => this.edSet(p.pid, { ver: actual }) }, 'Ir a la versión ' + actual))
+      : p.aprobacion === 'cambios'
+        ? h('div', { style: { ...panel, flexDirection: 'row', alignItems: 'center', gap: 10 } }, U.ic('schedule', 20, '#5EB8FF'), h('span', { style: { fontSize: 13.5, color: '#a6a6a6' } }, 'El Editor está haciendo la versión ' + (actual + 1) + ' con tus cambios. Llega en la próxima ronda y te avisamos.'))
+        : h('div', { style: panel },
+          h('div', { role: 'tablist', 'aria-label': 'Herramientas', style: { display: 'flex', gap: 6, flexWrap: 'wrap' } }, ...TOOLS.map(([k, ic, tx]) => h('button', { key: k, type: 'button', role: 'tab', 'aria-selected': tool === k, 'data-tool': k, onClick: () => this.edSet(p.pid, { tool: k, aviso: '' }),
+            style: { display: 'inline-flex', alignItems: 'center', gap: 7, borderRadius: 999, padding: '0 13px', minHeight: 44, fontSize: 13.5, fontWeight: 700, fontFamily: U.F, cursor: 'pointer', border: 0, background: tool === k ? '#fff' : 'transparent', color: tool === k ? '#000' : '#fff', boxShadow: tool === k ? 'none' : 'inset 0 0 0 1px rgba(255,255,255,.25)' } }, U.ic(ic, 19), tx))),
+          h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10, marginTop: 4 } }, ...(form || [])),
+          e.aviso ? h('p', { role: 'status', 'aria-label': 'Aviso del editor', style: { ...U.muted, color: '#F5A524' } }, e.aviso) : null);
+
+    // Línea de tiempo con pistas
+    const paso = dur > 120 ? 30 : dur > 60 ? 10 : 5, marcasRegla = [];
+    for (let k = 0; dur && k <= dur; k += paso) marcasRegla.push(h('span', { key: k, style: { position: 'absolute', top: 0, left: pct(k), transform: 'translateX(-50%)' } }, mmss(k)));
+    const capas = [];
+    if (recorte && dur) { capas.push(h('span', { key: 'r0', style: { position: 'absolute', top: 0, bottom: 0, left: 0, width: pct(recorte.desde), background: 'repeating-linear-gradient(45deg,rgba(255,255,255,.12) 0 6px,transparent 6px 12px)' } })); capas.push(h('span', { key: 'r1', style: { position: 'absolute', top: 0, bottom: 0, left: pct(recorte.hasta), right: 0, background: 'repeating-linear-gradient(45deg,rgba(255,255,255,.12) 0 6px,transparent 6px 12px)' } })); }
+    L.forEach(c => { if (c.tipo === 'quitar' && dur) capas.push(h('span', { key: 'q' + c.k, style: { position: 'absolute', top: 0, bottom: 0, left: pct(c.desde), width: 'calc(' + pct(c.hasta) + ' - ' + pct(c.desde) + ')', background: 'rgba(242,84,91,.25)', borderLeft: '2px solid #F2545B', borderRight: '2px solid #F2545B' } })); });
+    if (e.qDesde != null && dur) capas.push(h('span', { key: 'qd', style: { position: 'absolute', top: 0, bottom: 0, left: pct(e.qDesde), borderLeft: '2px dashed #F5A524' } }));
+    const cabezal = h('span', { 'aria-hidden': true, style: { position: 'absolute', top: 0, bottom: 0, left: pct(t), width: 2, marginLeft: -1, background: '#fff', zIndex: 2, pointerEvents: 'none' } });
+    const lane = (alto, kids, extra) => h('div', { ...(extra || {}), onClick: seekEv, style: { position: 'relative', height: alto, background: '#000', borderRadius: 8, overflow: 'hidden', cursor: dur ? 'pointer' : 'default', ...((extra || {}).style || {}) } }, ...kids, ...capas, cabezal);
+    const ondas = []; for (let i = 0; i < 90; i++) ondas.push(h('i', { key: i, style: { flex: 1, background: '#2E3647', borderRadius: 1, height: (20 + Math.round(70 * Math.abs(Math.sin(i * 1.31) * Math.cos(i * .29)))) + '%' } }));
+    const pines = L.filter(c => (c.tipo === 'nota' || c.tipo === 'subtitulo') && dur).map(c => h('button', { key: 'p' + c.k, type: 'button', 'aria-label': 'Ir al cambio en ' + mmss(c.en), onClick: () => this.edSeek(p, c.en), style: { position: 'absolute', top: 0, left: pct(c.en), transform: 'translateX(-50%)', width: 44, height: 44, border: 0, background: 'transparent', display: 'grid', placeItems: 'center', padding: 0, cursor: 'pointer' } }, h('span', { style: { width: 26, height: 26, borderRadius: '50%', border: '2px solid #000', background: c.tipo === 'nota' ? '#F5A524' : '#5EB8FF', color: '#000', display: 'grid', placeItems: 'center' } }, U.ic(c.tipo === 'nota' ? 'chat_bubble' : 'subtitles', 13))));
+    const etiqueta = (ic, tx) => h('span', { style: { fontSize: 11.5, fontWeight: 700, color: '#8a8a8a', display: 'flex', alignItems: 'center', gap: 5 } }, U.ic(ic, 16), h('span', { className: 'co40-w' }, tx));
+    const musicaTxt = musicaCh ? (musicaCh.archivo || 'Sin música') : P ? (P.musica || 'Sin música') : '';
+    const lineaTiempo = h('div', { style: panel },
+      h('div', { style: { display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' } }, h('span', { style: { fontSize: 12, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', color: '#8a8a8a' } }, 'Línea de tiempo'), h('span', { style: { ...U.muted, fontSize: 12.5 } }, dur ? 'Toca una pista para ir a un segundo' : 'Dale play al video para ver su duración')),
+      h('div', { className: 'co40-tracks', style: { display: 'grid', gridTemplateColumns: '64px minmax(0,1fr)', gap: '6px 8px', alignItems: 'center' } },
+        h('span'), h('div', { 'aria-hidden': true, style: { position: 'relative', height: 18, fontSize: 12, color: '#8a8a8a', fontVariantNumeric: 'tabular-nums' } }, ...marcasRegla),
+        h('span'), h('div', { style: { position: 'relative', height: 44 } }, ...pines),
+        etiqueta('movie', 'Video'),
+        lane(38, tramos.map((x, i) => h('span', { key: i, style: { position: 'absolute', top: 4, bottom: 4, left: pct(x[0]), width: 'calc(' + pct(x[1]) + ' - ' + pct(x[0]) + ' - 2px)', background: '#3D4C6E', borderRadius: 6, boxShadow: 'inset 0 0 0 1px #52638a' } })),
+          { role: 'slider', tabIndex: 0, 'aria-label': 'Línea de tiempo de ' + nombre, 'aria-valuemin': 0, 'aria-valuemax': Math.round(dur || 0), 'aria-valuenow': Math.round(t * 10) / 10, 'aria-valuetext': mmss(t) + ' de ' + (dur ? mmss(dur) : '?'), 'data-timeline': '1', onKeyDown: onKey }),
+        etiqueta('graphic_eq', 'Audio'),
+        lane(38, [h('div', { key: 'w', style: { position: 'absolute', inset: 4, display: 'flex', alignItems: 'center', gap: 1 } }, ...ondas), musicaTxt ? h('span', { key: 'm', style: { position: 'absolute', right: 6, top: 3, fontSize: 11, fontWeight: 700, color: '#3DD9A8', background: 'rgba(61,217,168,.14)', borderRadius: 6, padding: '1px 7px', zIndex: 1 } }, musicaTxt) : null].filter(Boolean)),
+        h('span', { className: 'co40-txt' }, etiqueta('title', 'Texto')),
+        h('div', { className: 'co40-txt' }, lane(30, subs.length ? subs.map((x, i) => h('button', { key: i, type: 'button', title: mmss(x[0]) + ' · ' + x[2], onClick: ev => { ev.stopPropagation(); this.edSet(p.pid, { tool: 'subtitulos', de: String(x[2]), a: String(x[2]) }); this.edSeek(p, Number(x[0]) + .05); }, style: { position: 'absolute', top: 4, bottom: 4, left: pct(x[0]), width: 'calc(' + pct(x[1]) + ' - ' + pct(x[0]) + ' - 2px)', background: '#262626', border: 0, borderRadius: 5, fontSize: 10.5, fontWeight: 700, color: '#ddd', padding: '0 4px', overflow: 'hidden', whiteSpace: 'nowrap', textAlign: 'left', cursor: 'pointer' } }, String(x[2])))
+          : [h('span', { key: 's', style: { position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', paddingLeft: 10, fontSize: 12, color: '#8a8a8a' } }, 'Los subtítulos llegan con la próxima edición')]))));
+
+    // Columna lateral: cambios pedidos y decisión
+    const verInfo = vers.find(v => v.version === actual && v.resumen && v.version > 1);
+    const colLado = h('div', { className: 'co40-side', style: { display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 } },
+      h('div', { style: panel },
+        h('h3', { style: { ...U.h3, fontSize: 15, display: 'flex', alignItems: 'center', gap: 8 } }, 'Cambios pedidos', h('span', { style: { background: '#262626', borderRadius: 999, fontSize: 12, padding: '1px 8px', fontVariantNumeric: 'tabular-nums' } }, L.length)),
+        L.length ? h('ul', { 'aria-label': 'Cambios por enviar', style: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 } },
+          ...L.map(c => { const txt = textoCambio(c), at = c.desde != null ? c.desde : c.en;
+            return h('li', { key: c.k, style: { display: 'flex', alignItems: 'center', gap: 8, background: '#000', borderRadius: 10, padding: '6px 6px 6px 8px', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.10)', minWidth: 0 } },
+              at != null ? h('button', { type: 'button', 'aria-label': 'Ir a ' + mmss(at), onClick: () => this.edSeek(p, at), style: { border: 0, background: '#262626', color: '#fff', borderRadius: 6, fontVariantNumeric: 'tabular-nums', fontSize: 12, fontWeight: 700, padding: '4px 7px', minHeight: 44, cursor: 'pointer', flex: 'none' } }, mmss(at)) : h('span', { style: { flex: 'none', width: 32, display: 'grid', placeItems: 'center' } }, U.ic(c.tipo === 'musica' ? 'music_note' : 'timer', 16, '#a6a6a6')),
+              h('span', { style: { flex: 1, minWidth: 0, fontSize: 13.5, lineHeight: 1.35, overflowWrap: 'anywhere' } }, txt),
+              h('button', { type: 'button', 'aria-label': 'Quitar cambio: ' + txt, onClick: () => this.edQuitarCambio(p, c.k), style: { border: 0, background: 'transparent', color: '#8a8a8a', width: 44, height: 44, borderRadius: '50%', display: 'grid', placeItems: 'center', cursor: 'pointer', flex: 'none' } }, U.ic('delete', 18))); }))
+          : h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textAlign: 'center', color: '#8a8a8a', fontSize: 13, padding: '12px 6px' } }, U.ic('add_comment', 28), 'Usa las herramientas para marcar lo que quieres cambiar. Se juntan aquí.'),
+        verInfo ? h('p', { style: { margin: 0, fontSize: 12.5, color: '#a6a6a6', borderTop: '1px solid #262626', paddingTop: 10 } }, h('b', { style: { color: '#fff' } }, 'En la versión ' + actual + ' ya se aplicó: '), String(verInfo.resumen).slice(0, 300)) : null),
+      h('div', { style: { ...panel, gap: 8 } },
+        h('button', { type: 'button', 'data-enviar-cambios': '1', 'aria-label': 'Enviar cambios al Editor (' + L.length + ')', style: { ...U.btn(!L.length || enviando || vieja), width: '100%' }, disabled: !L.length || enviando || vieja, onClick: () => this.edEnviar(p) }, U.ic('send', 18), enviando ? 'Enviando…' : 'Pedir ' + (L.length || '') + (L.length === 1 ? ' cambio' : ' cambios')),
+        h('button', { type: 'button', style: { ...U.btnOk(ocupado || p.aprobacion === 'aprobado' || L.length > 0 || vieja), width: '100%' }, disabled: ocupado || p.aprobacion === 'aprobado' || L.length > 0 || vieja, onClick: () => this.pieceAction(p, false) }, U.ic('check', 18), p.aprobacion === 'aprobado' ? 'Aprobado' : p.tipo === 'estilo' ? 'Aprobar este estilo' : 'Aprobar y programar'),
+        h('p', { style: { ...U.muted, fontSize: 12.5 } }, L.length ? 'Tienes cambios sin enviar. Envíalos o bórralos para poder aprobar.' : p.tipo === 'estilo' ? 'Si lo apruebas, tus videos nuevos salen con este estilo.' : 'Si lo apruebas, pasa al Calendario para publicarse.'),
+        e.envio === 'enviado' ? h('p', { role: 'status', 'aria-label': 'Cambios enviados', style: { ...U.muted, color: '#3DD9A8' } }, 'Listo. El Editor hará la versión ' + (actual + 1) + '; te avisamos con la campana.') : null,
+        e.error ? h('p', { role: 'alert', 'aria-label': 'Error al enviar cambios', style: { ...U.muted, color: '#FF8A90' } }, e.error) : null,
+        s.pieceError ? h('p', { role: 'alert', 'aria-label': 'Error al guardar decisión', style: { ...U.muted, color: '#FF8A90', fontSize: 13 } }, s.pieceError) : null),
+      h('details', { style: { ...panel, gap: 8 } }, h('summary', { style: { cursor: 'pointer', fontWeight: 700, fontSize: 13.5 } }, 'O escríbele al Editor'),
+        h('textarea', { 'aria-label': 'Cambios para ' + nombre, placeholder: 'Ej.: que el cierre invite a comentar la palabra IA', rows: 3, value: (s.realNotes || {})[p.pid] || '', style: U.area, onChange: ev => { const text = ev.target.value; this.setState(st => ({ realNotes: { ...st.realNotes, [p.pid]: text } })); } }),
+        h('button', { type: 'button', style: { ...U.btn2(ocupado || !((s.realNotes || {})[p.pid] || '').trim()), width: '100%' }, disabled: ocupado || !((s.realNotes || {})[p.pid] || '').trim(), onClick: () => this.pieceAction(p, true) }, 'Pedir cambios con este texto')));
+
+    const selVers = vers.length > 1 ? h('div', { role: 'group', 'aria-label': 'Versiones', style: { display: 'flex', gap: 4, background: '#141414', borderRadius: 999, padding: 3, width: 'fit-content', maxWidth: '100%', overflowX: 'auto' } },
+      ...vers.map(v => h('button', { key: v.version, type: 'button', 'aria-pressed': verSel === v.version, onClick: () => this.edSet(p.pid, { ver: v.version }), style: { border: 0, borderRadius: 999, padding: '0 12px', minHeight: 40, fontSize: 12.5, fontWeight: 700, fontFamily: U.F, cursor: 'pointer', whiteSpace: 'nowrap', background: verSel === v.version ? '#fff' : 'transparent', color: verSel === v.version ? '#000' : '#a6a6a6' } }, 'Versión ' + v.version + (v.version === actual ? ' · actual' : '')))) : null;
+
+    return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12 } }, selVers,
+      h('section', { className: 'co40-ed', 'aria-label': 'Editar a mano ' + nombre, 'data-co-ed': '1' }, colVideo,
+        h('div', { className: 'co40-main', style: { display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 } }, filaEtapas, panelHerr, lineaTiempo),
+        colLado));
   }
   renderNuevo(U, E) {
     const s = this.state, n = s.nuevo || {}, M = window.__coMotor || {};
@@ -962,7 +1099,8 @@ class Component extends DCLogic {
         h('h3', { role: 'status', style: { ...U.h3, fontSize: 20 } }, 'Listo, lo enviaste'),
         h('p', { style: U.muted }, (n.soloEstilo ? 'El Editor copia el estilo de tu video de Referencias' : 'Tu video llega') + ' en la próxima ronda, hacia las ' + this.etaTxt() + '. Puedes seguir con otra cosa: aparece en «Tus videos» y te avisamos con la campana.'),
         n.estilo === 'copiar' && !n.soloEstilo ? h('p', { style: { ...U.muted, fontSize: 13 } }, 'También te dejamos la muestra del estilo nuevo para aprobar.') : null,
-        h('button', { type: 'button', style: { ...U.btn(false), width: '100%' }, onClick: ver }, 'Ver en Tus videos'));
+        h('button', { type: 'button', style: { ...U.btn(false), width: '100%' }, onClick: ver }, 'Ver en Tus videos'),
+        n.pedidoId ? h('button', { type: 'button', 'data-quedarme': '1', style: { ...U.btn2(false), width: '100%', background: 'transparent', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.25)' }, onClick: () => { this.focoPuesto = false; this.setState({ edAbierto: 'espera', espera: n.pedidoId, nuevo: null }); } }, 'Quedarme aquí') : null);
     }
     const opt = (on, icon, t, d, onClick, extra) => h('button', { type: 'button', 'aria-pressed': !!on, onClick, ...(extra || {}), style: { display: 'flex', gap: 12, alignItems: 'center', textAlign: 'left', width: '100%', minHeight: 64, padding: '10px 14px', borderRadius: 14, border: 0, cursor: 'pointer', background: on ? '#262626' : '#000', color: '#fff', boxShadow: on ? 'inset 0 0 0 2px #fff' : 'inset 0 0 0 1px rgba(255,255,255,.2)', fontFamily: U.F } },
       U.ic(icon, 24), h('span', { style: { display: 'flex', flexDirection: 'column', minWidth: 0 } }, h('b', { style: { fontSize: 14 } }, t), h('span', { style: { fontSize: 12.5, color: '#9a9a9a' } }, d)));
@@ -1014,6 +1152,25 @@ class Component extends DCLogic {
       h('p', { style: { ...U.muted, fontSize: 12.5 } }, listo ? 'Llega en la próxima ronda (máx. 30 min).' : 'Elige tu video para poder enviarlo.'));
     return h('div', { className: 'co36-ed', style: { gridTemplateColumns: 'minmax(0,1fr) minmax(0,320px)' } },
       h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 } }, p1, p2, p3), resumen);
+  }
+  // 0.3.40 · Vista de espera de un video recién enviado: nunca cambia de pantalla de golpe
+  renderEspera(U, E) {
+    const s = this.state, g = (E.grupos || []).find(x => x.pedido && x.pedido.id === s.espera), M = window.__coMotor || {};
+    const pedidoCrudo = g ? null : (M.pedidos || []).find(x => x.id === s.espera);
+    const x = g ? g.pedido : pedidoCrudo, ult = g && g.piezas.slice().sort((a, b) => (b.version || 1) - (a.version || 1))[0];
+    const volver = h('button', { type: 'button', 'data-volver-videos': '1', style: { ...U.btn2(false), background: 'transparent', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.25)' }, onClick: () => this.cerrarEditor(true) }, 'Volver a Tus videos');
+    const caja = (...kids) => h('div', { style: { ...U.card, maxWidth: 560, margin: '20px auto', textAlign: 'center', alignItems: 'center', padding: 28 } }, ...kids);
+    if (ult && ult.preview) return h('div', null,
+      h('div', { role: 'status', 'aria-label': 'Video listo', style: { display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', background: 'rgba(61,217,168,.12)', borderRadius: 14, padding: '12px 14px', boxShadow: 'inset 0 0 0 1px rgba(61,217,168,.5)', maxWidth: 560, margin: '0 auto' } },
+        U.ic('check_circle', 24, '#3DD9A8'), h('b', { style: { flex: 1, minWidth: 0 } }, '¡Listo! Tu video ya está editado.'),
+        h('button', { type: 'button', 'data-revisar-ahora': '1', style: U.btnOk(false), onClick: () => { this.focoPuesto = false; this.setState({ edAbierto: 'pieza', edPieza: ult.pid, espera: null }); } }, 'Revisarlo ahora')),
+      caja(U.ic('movie', 44, '#3DD9A8'), h('p', { style: U.muted }, 'Cuando quieras, toca «Revisarlo ahora»: se abre el editor con tu video, sus pistas y las herramientas.'), volver));
+    if (x && x.estado === 'error') return caja(U.ic('error', 44, '#F2545B'), h('h3', { style: U.h3 }, 'No se pudo editar'), x.respuesta ? h('p', { style: { ...U.muted, color: '#FF8A90' } }, String(x.respuesta).slice(0, 400)) : null, volver);
+    if (x && x.estado === 'hecho' && !ult) return caja(U.ic('info', 44, '#a6a6a6'), h('h3', { style: U.h3 }, 'El Editor terminó sin video nuevo'), x.respuesta ? h('p', { style: U.muted }, String(x.respuesta).slice(0, 400)) : null, volver);
+    const trabajando = x && x.estado === 'curso';
+    return caja(h('span', { className: 'co36-spin', 'aria-hidden': true, style: { width: 46, height: 46, borderRadius: '50%', border: '3px solid rgba(255,255,255,.15)', borderTopColor: '#5EB8FF' } }),
+      h('h3', { role: 'status', style: { ...U.h3, fontSize: 19 } }, trabajando ? 'El Editor está trabajando' : 'Esperando al Editor'),
+      h('p', { style: U.muted }, (trabajando ? 'Está cortando y poniendo subtítulos.' : 'Llega en la próxima ronda, hacia las ' + this.etaTxt() + '.') + ' Cuando esté listo te avisamos aquí arriba y con la campana; tú decides cuándo abrirlo.'), volver);
   }
   // Ejemplo guiado: datos de muestra, nada se envía
   renderEjemplo(U) {

@@ -129,6 +129,8 @@ El color de acento de la plataforma sale de `cerebro.c3` si no hay `tema`.
 | `vivo/pedidos` | `items[]`: `{id, agente, texto, resultado, estado, creado}` |
 | `vivo/estado` | `items{}`: `{ <agenteId>: {estado, tarea, hecho, total, at, pedido, pasos: [{t, at, ok, pedido}]} }`. De aquí sale el edificio 3D (agente ocupado o libre) |
 | `vivo/resumen` | `{programados, …}`, cifras para el inicio |
+| pieza (video) **(0.3.40)** | además de `preview`, `duracion_s`, `proporcion`, `trabajo`: `pistas {duracion_s, tramos[[ini,fin]], subtitulos[[ini,fin,texto]], musica, musica_disponibles[], etapas[[icono,texto]]}` (tiempos del clip, de `cli.py editar --pistas`) y `versiones[] {version, preview, at, resumen}` (las 5 últimas). Cambios del Estudio: también `musica {archivo \| null}` y `duracion {segundos}` |
+| `clientes/{cid}.abrir_carpeta` **(0.3.40)** | `{protocolo: true, at}` si la instalación registró `creatoros://crudos` (Windows). El Estudio muestra «Abrir mi carpeta» solo entonces |
 | `vivo/crudos` **(0.3.39)** | `{at, ruta, ruta_referencias, items[]}`; cada item `{nombre, fecha (ISO local), duracion_s, peso_mb, estado: "nuevo" \| "edicion" \| "editado", pieza?}`, máx. 30, el más nuevo primero. Lo escribe la ronda en cada vuelta con `cli.py crudos`; el Estudio lo usa para elegir el video y el Director para reconocer «edita <nombre>». Un pedido al Editor puede traer `archivo` (nombre exacto en Crudos) |
 
 **Cómo los muestra la plataforma:**
