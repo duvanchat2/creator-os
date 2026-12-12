@@ -42,6 +42,7 @@ class Resultado:
     segundos: dict
     advertencias: list[str]
     receta: Receta | None = None  # con --cambios: la receta aplicada (piezas fijas) para la siguiente ronda
+    pistas: dict | None = None    # 0.3.40 · para el editor de la plataforma: tramos, subtitulos y musica en tiempos del clip
 
 
 def _lufs(args: list[str]) -> float:
@@ -135,6 +136,31 @@ def _revisar(job: Path, video: Path, receta: Receta, tpl, pieces, pausas, hay_me
         except Exception as e:  # noqa: BLE001
             log.warning("revision de saltos de imagen omitida: %s", e)
     return avisos, reparado
+
+
+MUSICA_EXT = {".mp3", ".m4a", ".wav", ".aac", ".ogg", ".flac"}
+
+
+def _pistas(pieces, pausas, dur, items, receta: Receta, carpeta_musica: Path, gancho) -> dict:
+    """Lo que la plataforma dibuja en el editor: todo en segundos del clip entregado."""
+    tramos = []
+    for p, q in pieces:
+        a, b = subs.a_salida(p, pieces, pausas), subs.a_salida(q, pieces, pausas)
+        if b > a:
+            tramos.append([round(a, 2), round(b, 2)])
+    disponibles = []
+    try:
+        disponibles = sorted(f.name for f in carpeta_musica.iterdir() if f.is_file() and f.suffix.lower() in MUSICA_EXT)[:30]
+    except OSError:
+        pass
+    subt = [[round(t0, 2), round(t1, 2), str(txt)[:80]] for txt, t0, t1 in items][:300]
+    etapas = [["content_cut", f"Corto {max(0, len(pieces) - 1)} pausas" if len(pieces) > 1 else "Un solo tramo"],
+              ["closed_caption", f"{len(subt)} subtitulos" if subt else "Sin subtitulos"],
+              ["music_note", receta.musica or "Sin musica"]]
+    if gancho:
+        etapas.insert(0, ["bolt", "Gancho al inicio"])
+    return {"duracion_s": round(dur, 2), "tramos": tramos, "subtitulos": subt, "musica": receta.musica,
+            "musica_disponibles": disponibles, "etapas": etapas}
 
 
 class Renderer:
@@ -251,6 +277,7 @@ class Renderer:
 
         # subtitulos
         ass_path = None
+        items_subs: list = []
         gancho = None  # (seccion de la plantilla, texto ASS, segundo en que termina)
         g = tpl.gancho
         if g is not None and g.activo:
@@ -270,6 +297,7 @@ class Renderer:
                 if gancho:  # mientras dura el gancho no hay subtitulos
                     items = subs.despues_del_gancho(items, gancho[2])
                 advertencias += subs.avisos_zona(items, tpl.subtitulos, tpl.formato.ancho)
+                items_subs = items
             ass_path = job / "subs.ass"
             ass_path.write_text(
                 subs.generar_ass(items, tpl.subtitulos, tpl.formato.ancho, tpl.formato.alto, receta.margen_v, gancho),
@@ -353,4 +381,5 @@ class Renderer:
             advertencias += avisos
         tiempos["total_s"] = round(time.perf_counter() - t_total, 2)
         log.info("render %s: %d piezas, %.1fs de clip, %.1fs en total", nombre, len(pieces), dur, tiempos["total_s"])
-        return Resultado(out, job, nombre, round(dur, 2), len(pieces), tiempos, advertencias, aplicada)
+        pistas = _pistas(pieces, pausas, dur, items_subs, receta, s.templates_dir / tpl.audio.musica.carpeta, gancho)
+        return Resultado(out, job, nombre, round(dur, 2), len(pieces), tiempos, advertencias, aplicada, pistas)

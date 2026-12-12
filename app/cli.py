@@ -205,7 +205,7 @@ def cmd_editar(a, s: Settings) -> int:
         for w in res.advertencias:
             print(f"      aviso: {w}")
         if cambios is not None:
-            notas = sum(1 for c in cambios if c.tipo == "nota")
+            notas = sum(1 for c in cambios if c.tipo in ("nota", "duracion"))
             print(f"Cambios aplicados: {cambios_mod.resumen(cambios)}"
                   + (f" (las {notas} nota(s) no las aplica el motor: quedan para el Editor)" if notas else "") + ".")
             if a.guardar_receta and res.receta is not None:
@@ -213,6 +213,10 @@ def cmd_editar(a, s: Settings) -> int:
                 a.guardar_receta.write_text(json.dumps(res.receta.model_dump(exclude_defaults=True), ensure_ascii=False,
                                                        indent=1), encoding="utf-8")
                 print(f"Receta aplicada en {a.guardar_receta}")
+        if a.pistas and res.pistas is not None:
+            a.pistas.parent.mkdir(parents=True, exist_ok=True)
+            a.pistas.write_text(json.dumps(res.pistas, ensure_ascii=False), encoding="utf-8")
+            print(f"Pistas en {a.pistas}")
         print(f"Guardado en {destino}")
     return 0
 
@@ -355,6 +359,7 @@ def _parser() -> argparse.ArgumentParser:
     e.add_argument("--transcripcion", type=Path, help="JSON de 'transcribir' (evita transcribir otra vez)")
     e.add_argument("--cambios", type=Path, help="JSON con los cambios del Estudio de video (tiempos del clip entregado)")
     e.add_argument("--guardar-receta", type=Path, help="con --cambios: guarda la receta aplicada (para otra ronda de cambios)")
+    e.add_argument("--pistas", type=Path, help="JSON con tramos, subtitulos y musica en tiempos del clip (para el editor de la plataforma)")
     e.set_defaults(fn=cmd_editar)
 
     v = sub.add_parser("vista-previa", help="MP4 liviano para la plataforma (<= 20 MB, <= 720 px de ancho)")
