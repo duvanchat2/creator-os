@@ -181,7 +181,9 @@ def literal_ass(texto: str) -> str:
 
 
 def generar_ass(items: list[tuple[str, float, float]], sub: Subtitulos, ancho: int, alto: int,
-                margen_v: int | None = None, gancho: "tuple[Gancho, str, float] | None" = None) -> str:
+                margen_v: int | None = None, gancho: "tuple[Gancho, str, float] | None" = None,
+                rotulos: "tuple[object, list] | None" = None) -> str:
+    """0.3.41 · `rotulos`: (seccion `rotulos` de la plantilla, lista de RotuloReceta en segundos del clip)."""
     """`gancho`: (seccion de la plantilla, texto ASS de texto_ass_gancho, segundo en que termina). Sin el, igual que antes."""
     alfa_sombra = round((1 - sub.opacidad_sombra) * 255)
     m_izq, m_der, m_v = margenes(sub, alto, margen_v)
@@ -190,8 +192,9 @@ def generar_ass(items: list[tuple[str, float, float]], sub: Subtitulos, ancho: i
         f"{_color(sub.color_borde)},{_color(sub.color_sombra, alfa_sombra)},0,0,0,0,100,100,0,0,1,"
         f"{sub.grosor_borde},{sub.sombra},{sub.alineacion},{m_izq},{m_der},{m_v},1"
     )
+    fad = "{\\fad(120,80)}" if sub.animacion == "suave" else ""  # 0.3.41: entrada y salida suave
     eventos = "\n".join(
-        f"Dialogue: 0,{_ts(t0)},{_ts(t1)},Sub,,0,0,0,,{literal_ass(texto.upper() if sub.mayusculas else texto)}"
+        f"Dialogue: 0,{_ts(t0)},{_ts(t1)},Sub,,0,0,0,,{fad}{literal_ass(texto.upper() if sub.mayusculas else texto)}"
         for texto, t0, t1 in items
     )
     if gancho is not None:
@@ -203,6 +206,21 @@ def generar_ass(items: list[tuple[str, float, float]], sub: Subtitulos, ancho: i
             f"{sub.grosor_borde},{sub.sombra},{alin},{m_izq},{m_der},{m_v},1"
         )
         eventos = f"Dialogue: 1,{_ts(0)},{_ts(fin)},Gancho,,0,0,0,,{texto_g}" + ("\n" + eventos if eventos else "")
+    if rotulos is not None and rotulos[1]:
+        r, lista = rotulos
+        alin = {"arriba": 8, "centro": 5, "abajo": 2}[r.posicion]
+        estilo += (
+            f"\nStyle: Rotulo,{r.fuente or sub.fuente},{r.tamano},{_color(r.color_texto)},{_color(r.color_texto)},"
+            f"{_color(sub.color_borde)},{_color(sub.color_sombra, alfa_sombra)},0,0,0,0,100,100,0,0,1,"
+            f"{sub.grosor_borde},{max(sub.sombra, 1)},{alin},{m_izq},{m_der},{r.margen_v},1"
+        )
+        lineas = []
+        for x in lista:
+            txt = literal_ass(x.texto)
+            if x.sub:
+                txt += "\\N{\\fs" + str(r.tamano_sub) + "\\1c&H" + _color(r.color_sub)[4:] + "&}" + literal_ass(x.sub)
+            lineas.append(f"Dialogue: 2,{_ts(x.desde)},{_ts(x.hasta)},Rotulo,,0,0,0,,{{\\fad(250,200)}}{txt}")
+        eventos = "\n".join([*lineas, eventos] if eventos else lineas)
     return (
         "[Script Info]\nScriptType: v4.00+\n"
         f"PlayResX: {ancho}\nPlayResY: {alto}\nWrapStyle: 2\n\n"

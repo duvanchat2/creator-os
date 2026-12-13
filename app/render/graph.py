@@ -84,9 +84,30 @@ def construir_audio(pieces, receta: Receta, tpl: Template, dur: float, mus_vol: 
     return "\n".join(L)
 
 
+FILTRO_TIPO = {  # 0.3.41 · filtros de color por tramo (todos aceptan enable=)
+    "bn": "hue=s=0",
+    "calido": "colorbalance=rs=0.06:gs=0.02:bs=-0.06",
+    "frio": "colorbalance=rs=-0.05:gs=0.0:bs=0.06",
+}
+
+
+def filtros_tramo(receta: Receta, tpl: Template) -> str:
+    """Cadena de filtros de color con enable entre tiempos del clip. Vacio si la plantilla no los permite."""
+    if not (tpl.filtros and tpl.filtros.activo and receta.filtros):
+        return ""
+    return "".join(f"{FILTRO_TIPO[x.tipo]}:enable='between(t,{x.desde:.3f},{x.hasta:.3f})'," for x in receta.filtros)
+
+
+def graficos_usados(receta: Receta, tpl: Template) -> list:
+    if not (tpl.graficos and tpl.graficos.activo):
+        return []
+    return list(receta.graficos[: tpl.graficos.max_por_clip])
+
+
 def construir_video(pieces, receta: Receta, tpl: Template, dur: float, luts: list[str],
                     ass: str | None, fontsdir: str | None, pausas: dict[int, float] | None = None) -> str:
-    """`pausas`: {indice de pieza: segundos}; en el video, el ultimo cuadro de esa pieza se mantiene."""
+    """`pausas`: {indice de pieza: segundos}; en el video, el ultimo cuadro de esa pieza se mantiene.
+    0.3.41: filtros de color por tramo y graficos PNG (entradas 2, 3...: ver comando_video)."""
     pausas = pausas or {}
     L: list[str] = []
     F = _fps_float(receta.fps) if receta.fps else None
@@ -114,10 +135,26 @@ def construir_video(pieces, receta: Receta, tpl: Template, dur: float, luts: lis
         fd = f":fontsdir='{_esc(fontsdir)}'" if fontsdir else ""
         sub = f"subtitles='{_esc(ass)}'{fd},"
     fps_out = receta.fps if receta.fps else f.fps
-    L.append(
-        f"[vc]trim=duration={dur:.3f},{crop},scale={f.ancho}:{f.alto}:flags=lanczos,{lut}{sub}"
-        f"fps={fps_out},format={tpl.salida.formato_pixel}[v]"
-    )
+    graficos = graficos_usados(receta, tpl)
+    if not graficos:
+        L.append(
+            f"[vc]trim=duration={dur:.3f},{crop},scale={f.ancho}:{f.alto}:flags=lanczos,{lut}{filtros_tramo(receta, tpl)}{sub}"
+            f"fps={fps_out},format={tpl.salida.formato_pixel}[v]"
+        )
+        return "\n".join(L)
+    # Con graficos: base -> cada PNG encima en su tramo (con fundido) -> subtitulos encima de todo
+    L.append(f"[vc]trim=duration={dur:.3f},{crop},scale={f.ancho}:{f.alto}:flags=lanczos,{lut}{filtros_tramo(receta, tpl)}"
+             f"format=yuv420p[g0];")
+    ancho_max = tpl.graficos.ancho_max
+    for i, g in enumerate(graficos):
+        w = max(2, int(round(f.ancho * min(g.ancho, ancho_max) / 2)) * 2)
+        fi = max(0.0, g.desde)
+        fo = max(fi, g.hasta - 0.25)
+        L.append(f"[{i + 2}:v]format=rgba,scale={w}:-1,fade=t=in:st={fi:.3f}:d=0.25:alpha=1,"
+                 f"fade=t=out:st={fo:.3f}:d=0.25:alpha=1[p{i}];")
+        L.append(f"[g{i}][p{i}]overlay=x=W*{g.x:.4f}-w/2:y=H*{g.y:.4f}-h/2:shortest=1:"
+                 f"enable='between(t,{g.desde:.3f},{g.hasta:.3f})'[g{i + 1}];")
+    L.append(f"[g{len(graficos)}]{sub}fps={fps_out},format={tpl.salida.formato_pixel}[v]")
     return "\n".join(L)
 
 
@@ -130,10 +167,15 @@ def comando_audio(src: str, musica: str | None, mejorada: str | None, script: st
     return cmd + ["-filter_complex_script", script, "-map", "[a]", "-c:a", "pcm_f32le", "-ar", str(RATE), salida_wav]
 
 
-def comando_video(src: str, audio_wav: str, script: str, salida: str, tpl: Template) -> list[str]:
+def comando_video(src: str, audio_wav: str, script: str, salida: str, tpl: Template,
+                  graficos: list[str] | None = None) -> list[str]:
+    """0.3.41 · `graficos`: rutas PNG en el mismo orden que la receta (entradas 2, 3...), en bucle."""
     s = tpl.salida
+    extra: list[str] = []
+    for g in graficos or []:
+        extra += ["-loop", "1", "-i", g]
     return [
-        "ffmpeg", "-nostdin", "-v", "error", "-y", "-i", src, "-i", audio_wav,
+        "ffmpeg", "-nostdin", "-v", "error", "-y", "-i", src, "-i", audio_wav, *extra,
         "-filter_complex_script", script, "-map", "[v]", "-map", "1:a",
         "-c:v", s.codec_video, "-preset", s.preset, "-crf", str(s.crf),
         "-c:a", s.codec_audio, "-b:a", s.bitrate_audio, "-movflags", "+faststart", "-shortest", salida,

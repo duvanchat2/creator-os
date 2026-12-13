@@ -4,6 +4,8 @@ Solo se aceptan los campos que el taller sabe ejecutar. Un campo desconocido o t
 soportado (guion, seek, rt, cy, cy_kf, noautorotate, grade, subs_aparte...) falla con un
 mensaje claro en vez de ignorarse, para no entregar un clip distinto al pedido.
 """
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Tramo = tuple[float, float]
@@ -17,6 +19,34 @@ class GanchoReceta(BaseModel):
 
     texto: str = Field(min_length=1, max_length=120)
     resaltar: str | None = Field(default=None, max_length=60)  # la palabra que va en el color de acento
+
+
+class RotuloReceta(BaseModel):
+    """0.3.41 · Rotulo en un tramo, en segundos DEL CLIP entregado. `sub` = segunda linea mas pequena."""
+    model_config = ConfigDict(extra="forbid")
+    desde: float = Field(ge=0)
+    hasta: float = Field(gt=0)
+    texto: str = Field(min_length=1, max_length=60)
+    sub: str | None = Field(default=None, max_length=60)
+
+
+class GraficoReceta(BaseModel):
+    """0.3.41 · Imagen PNG del kit de la marca sobre el video, en segundos DEL CLIP. x, y = centro (0 a 1); ancho = fraccion."""
+    model_config = ConfigDict(extra="forbid")
+    archivo: str = Field(min_length=1)
+    desde: float = Field(ge=0)
+    hasta: float = Field(gt=0)
+    x: float = Field(default=0.5, ge=0, le=1)
+    y: float = Field(default=0.2, ge=0, le=1)
+    ancho: float = Field(default=0.25, gt=0, le=0.6)
+
+
+class FiltroReceta(BaseModel):
+    """0.3.41 · Filtro de color en un tramo, en segundos DEL CLIP."""
+    model_config = ConfigDict(extra="forbid")
+    desde: float = Field(ge=0)
+    hasta: float = Field(gt=0)
+    tipo: Literal["bn", "calido", "frio"]
 
 
 class Receta(BaseModel):
@@ -45,6 +75,9 @@ class Receta(BaseModel):
     limitar_voz: bool = False
     slog: bool = True                    # False = material que no viene en log: solo el ultimo LUT
     gancho: GanchoReceta | None = None   # texto grande de los primeros segundos (plantilla: gancho)
+    rotulos: list[RotuloReceta] = Field(default=[], max_length=30)   # 0.3.41 (plantilla: rotulos)
+    graficos: list[GraficoReceta] = Field(default=[], max_length=12)  # 0.3.41 (plantilla: graficos)
+    filtros: list[FiltroReceta] = Field(default=[], max_length=30)    # 0.3.41 (plantilla: filtros)
 
     @model_validator(mode="after")
     def _hay_tramos(self):
@@ -53,6 +86,9 @@ class Receta(BaseModel):
         for a, b in (self.keep or []) + (self.piezas or []):
             if b <= a:
                 raise ValueError(f"tramo invalido [{a}, {b}]: el final debe ser mayor que el inicio")
+        for x in [*self.rotulos, *self.graficos, *self.filtros]:
+            if x.hasta <= x.desde:
+                raise ValueError(f"tramo invalido [{x.desde}, {x.hasta}] en rotulos, graficos o filtros")
         for fin, seg in self.pausa:
             if fin < 0 or not 0 < seg <= MAX_PAUSA_S:
                 raise ValueError(f"pausa invalida [{fin}, {seg}]: usa [fin, segundos] con 0 < segundos <= {MAX_PAUSA_S:g}")

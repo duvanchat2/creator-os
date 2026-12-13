@@ -137,7 +137,7 @@
   var OFICINA_ID = { referentes: 1, redes: 1, gerente: 1 };
   function oficina(a) { return !a || a.modo === 'cola' || a.modo === 'oficina' || !!OFICINA_ID[a.id]; }
 
-  var RECETAS = '- Ideas o «quiero subir más contenido»: analista → estratega → guion\n- Temas para grabar: ideas\n- ¿Esta idea va con mi marca? / validar un concepto: creativo\n- Referentes del nicho: referentes\n- Formatos virales: viralidad\n- Editar un video: editor\n- Carrusel o pieza gráfica: carruseles → calidad\n- Portada o diseño: disenador → calidad\n- Revisar un texto: calidad\n- Guion: guion → calidad\n- Historias: historias\n- ¿En qué va todo? / pendientes: pm\n- Programar o publicar: redes\n- Comentarios o mensajes: comunidad\n- Novedades de Instagram o TikTok: actualizaciones\n- Métricas / cómo me fue: analista → estratega\n- Repetir un ganador: estratega → carruseles → calidad\n- Carrusel con una idea validada / carrusel que ya funcionó en mi nicho: referentes → carruseles → disenador → calidad (instrucción de referentes: «busca 1 carrusel validado del nicho y devuelve su estructura, enlace y métricas»)\n- Copiar el estilo de edición de un video de referencia (CONTENIDO/Referencias): editor (instrucción: «copia el estilo del video de referencia»)';
+  var RECETAS = '- Ideas o «quiero subir más contenido»: analista → estratega → guion\n- Temas para grabar: ideas\n- ¿Esta idea va con mi marca? / validar un concepto: creativo\n- Referentes del nicho: referentes\n- Formatos virales: viralidad\n- Editar un video: editor\n- Cambiar o mejorar el estilo de edición de los videos (cómo se ven, colores, rótulos, «que se vean como este video», volver al estilo anterior): estilo\n- Carrusel o pieza gráfica: carruseles → calidad\n- Portada o diseño: disenador → calidad\n- Revisar un texto: calidad\n- Guion: guion → calidad\n- Historias: historias\n- ¿En qué va todo? / pendientes: pm\n- Programar o publicar: redes\n- Comentarios o mensajes: comunidad\n- Novedades de Instagram o TikTok: actualizaciones\n- Métricas / cómo me fue: analista → estratega\n- Repetir un ganador: estratega → carruseles → calidad\n- Carrusel con una idea validada / carrusel que ya funcionó en mi nicho: referentes → carruseles → disenador → calidad (instrucción de referentes: «busca 1 carrusel validado del nicho y devuelve su estructura, enlace y métricas»)\n- Copiar el estilo de edición de un video de referencia (CONTENIDO/Referencias): editor (instrucción: «copia el estilo del video de referencia»)';
 
   // ---------- estilo de respuesta (preferencia de quien usa la plataforma: se guarda en este navegador) ----------
   var ESTILO_DEF = { largo: 'breve', tono: 'cercano', formato: 'parrafos' };
@@ -466,7 +466,7 @@
   }
 
   // ---------- pisos: se encienden con el trabajo real (vivo/estado de la oficina o cadenas en el navegador) ----------
-  var PISO = { director: 'direccion', analista: 'estrategia', estratega: 'estrategia', referentes: 'ideas', ideas: 'ideas', guion: 'ideas', historias: 'ideas', editor: 'produccion', carruseles: 'produccion', diseno: 'produccion', calidad: 'calidad', aprendizaje: 'calidad', redes: 'redes', gerente: 'redes', comunidad: 'redes' };
+  var PISO = { director: 'direccion', analista: 'estrategia', estratega: 'estrategia', referentes: 'ideas', ideas: 'ideas', guion: 'ideas', historias: 'ideas', editor: 'produccion', estilo: 'produccion', carruseles: 'produccion', diseno: 'produccion', calidad: 'calidad', aprendizaje: 'calidad', redes: 'redes', gerente: 'redes', comunidad: 'redes' };
   M.activos = {}; // agente → tarea, de las cadenas que corren en este navegador
   function pintarPisos() {
     var F = {}; ['direccion', 'estrategia', 'ideas', 'produccion', 'calidad', 'redes'].forEach(function (k) { F[k] = { on: false, b: '' }; });
@@ -599,6 +599,14 @@
     return { id: id };
   };
   // 0.3.36 · copiar el estilo de un video de referencia que el cliente dejó en CONTENIDO/Referencias de su PC
+  // 0.3.41 · volver a la versión anterior del estilo de edición (lo hace el Director de edición en la oficina)
+  M.volverEstilo = async function () {
+    if (!window.__coReal || !M.ok) throw new Error('Tu plataforma todavía se está conectando. Inténtalo de nuevo.');
+    var id = nid(), texto = 'Vuelve mi estilo de edición a la versión anterior.';
+    try { await setDoc(cp() + '/pedidos/' + id, { agente: 'estilo', accion: 'volver', texto: texto, pedido: texto, resumen: 'Volver al estilo anterior', estado: 'nuevo', destino: 'oficina', cadena: ['director'], creado: new Date().toISOString() }); }
+    catch (_) { throw new Error('No pude enviar el pedido. Revisa la conexión e inténtalo otra vez.'); }
+    return { id: id };
+  };
   M.copiarEstilo = async function () {
     if (!window.__coReal || !M.ok) throw new Error('Tu plataforma todavía se está conectando. Inténtalo de nuevo.');
     var id = nid(), texto = 'Copia el estilo de edición de mi video de referencia: el más reciente de la carpeta CONTENIDO/Referencias de mi PC. Copia solo el estilo, nunca el contenido. Déjame una muestra para aprobar.';
