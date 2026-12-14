@@ -10,6 +10,10 @@
     python -m app.cli analizar-estilo --video REF.mp4 --salida DIR   (DIR/informe.json y DIR/frames/*.jpg)
     python -m app.cli plantilla-desde-estilo --informe DIR/informe.json [--observaciones OBS.json] [--base demo]
                                    --salida PLANTILLA.yaml
+    python -m app.cli revisar-tramo --receta R.json --transcripcion T.json [--llamado "Comenta PALABRA"]
+    python -m app.cli fotogramas   --video CLIP.mp4 --salida DIR [--cada 1] [--segundos 12.5 14]
+    python -m app.cli describir-estilo --plantilla-archivo P.yaml [--receta R.json]
+    python -m app.cli revisar-tarea --texto "<instruccion de la tarea programada>" --carpeta <carpeta del cliente>
 
 Reutiliza app/render/* y app/transcribe/*: aqui solo se leen argumentos, se arman rutas y se informa.
 Las rutas son locales (es el PC del cliente): no se limita a MEDIA_DIR como la API.
@@ -321,8 +325,31 @@ def listar_crudos(carpeta: Path, limite: int = 30, con_duracion: bool = True) ->
             "fecha": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(mtime)),
             "duracion_s": _duracion_s(f) if con_duracion else 0,
             "peso_mb": round(size / 1048576, 1),
+            "_bytes": size,
+            "_mtime": round(mtime, 3),
         })
     return out
+
+
+def cambios_crudos(antes: list[dict], ahora: list[dict]) -> dict:
+    """0.3.42 · Que cambio en Crudos desde la vuelta anterior: nuevos, borrados y renombrados.
+    Renombrado = un video que ya no esta y otro nuevo con el mismo peso exacto y la misma fecha de modificacion."""
+    n_antes = {x["nombre"]: x for x in antes}
+    n_ahora = {x["nombre"]: x for x in ahora}
+    nuevos = [n for n in n_ahora if n not in n_antes]
+    borrados = [n for n in n_antes if n not in n_ahora]
+    renombrados = []
+    for b in list(borrados):
+        xb = n_antes[b]
+        for nv in nuevos:
+            xn = n_ahora[nv]
+            if xb.get("_bytes") is not None and xb.get("_bytes") == xn.get("_bytes") \
+                    and abs(float(xb.get("_mtime", -1)) - float(xn.get("_mtime", -2))) < 0.01:
+                renombrados.append({"de": b, "a": nv})
+                borrados.remove(b)
+                nuevos.remove(nv)
+                break
+    return {"nuevos": nuevos, "borrados": borrados, "renombrados": renombrados}
 
 
 def cmd_crudos(a, s: Settings | None = None) -> int:
@@ -330,14 +357,111 @@ def cmd_crudos(a, s: Settings | None = None) -> int:
     carpeta = Path(a.carpeta)
     if not carpeta.is_dir():
         raise Falla(f"No existe la carpeta {carpeta}")
-    print(json.dumps({"ruta": str(carpeta.resolve()), "items": listar_crudos(carpeta, a.limite, not a.sin_duracion)}, ensure_ascii=False))
+    items = listar_crudos(carpeta, a.limite, not a.sin_duracion)
+    # 0.3.42: la lista se lee de nuevo en cada vuelta y reemplaza la anterior; `at` es la hora de la revision
+    salida = {"ruta": str(carpeta.resolve()), "at": int(time.time() * 1000)}
+    if a.guardar:
+        antes = []
+        try:
+            antes = json.loads(Path(a.guardar).read_text(encoding="utf-8")).get("items", [])
+        except (OSError, ValueError, AttributeError):
+            antes = []
+        salida["cambios"] = cambios_crudos(antes if isinstance(antes, list) else [], items)
+        Path(a.guardar).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.guardar).write_text(json.dumps({"at": salida["at"], "items": items}, ensure_ascii=False), encoding="utf-8")
+    salida["items"] = [{k: v for k, v in x.items() if not k.startswith("_")} for x in items]
+    print(json.dumps(salida, ensure_ascii=False))
+    return 0
+
+
+def cmd_revisar_tramo(a, s: Settings | None = None) -> int:
+    """0.3.42 · El tramo de la receta empieza y termina en frase completa y trae el llamado. JSON; 1 si hay errores."""
+    from app import tramo
+    for ruta, nombre in ((a.receta, "La receta"), (a.transcripcion, "La transcripcion")):
+        if not Path(ruta).is_file():
+            raise Falla(f"{nombre} no existe: {ruta}")
+    try:
+        r = tramo.revisar_receta(a.receta, a.transcripcion, a.llamado)
+    except (ValueError, KeyError, TypeError) as e:
+        raise Falla(f"No pude leer la receta o la transcripcion: {e}") from e
+    print(json.dumps(r, ensure_ascii=False, indent=1))
+    return 0 if r["ok"] else 1
+
+
+def cmd_describir_estilo(a, s: Settings | None = None) -> int:
+    """0.3.42 · Que tiene de verdad una muestra de estilo (de la plantilla usada y la receta, no de lo pedido)."""
+    from app.templates import describir
+    try:
+        print(json.dumps(describir.describir(a.plantilla_archivo, a.receta), ensure_ascii=False, indent=1))
+    except (OSError, ValueError) as e:
+        raise Falla(f"No pude leer la receta: {e}") from e
+    return 0
+
+
+def cmd_revisar_tarea(a, s: Settings | None = None) -> int:
+    """0.3.42 · La tarea programada de la ronda nombra la carpeta de este cliente. 1 si no."""
+    from app import tarea
+    r = tarea.revisar(a.texto, a.carpeta)
+    print(json.dumps(r, ensure_ascii=False, indent=1))
+    return 0 if r["ok"] else 1
+
+
+FOTOS_COLUMNAS, FOTOS_FILAS, FOTOS_ANCHO = 4, 3, 270
+
+
+def cmd_fotogramas(a, s: Settings | None = None) -> int:
+    """0.3.42 · Fotogramas del clip para revisarlo antes de dejarlo en Listos (nada privado a la vista).
+    Hojas de 4x3 fotogramas (uno cada `--cada` segundos, de izquierda a derecha y de arriba abajo) y un
+    indice.json con el segundo de cada uno. Con `--segundos`, ademas, esos fotogramas en tamano completo."""
+    video = Path(a.video)
+    if not video.is_file():
+        raise Falla(f"El video no existe: {video}")
+    if a.cada <= 0:
+        raise Falla("--cada tiene que ser mayor que 0")
+    dur = _duracion_s(video)
+    if dur <= 0:
+        raise Falla("No pude leer el video (esta incompleto o danado)")
+    sal = Path(a.salida)
+    sal.mkdir(parents=True, exist_ok=True)
+    for viejo in sal.glob("hoja-*.jpg"):
+        viejo.unlink()
+    por_hoja = FOTOS_COLUMNAS * FOTOS_FILAS
+    vf = (f"fps=1/{a.cada:g},scale={FOTOS_ANCHO}:-2,"
+          f"tile={FOTOS_COLUMNAS}x{FOTOS_FILAS}:padding=6:margin=6:color=white")
+    r = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(video), "-vf", vf, "-q:v", "4",
+                        str(sal / "hoja-%02d.jpg")], capture_output=True, text=True, timeout=600)
+    if r.returncode != 0:
+        raise Falla(f"FFmpeg no pudo sacar los fotogramas: {r.stderr.strip()[-300:]}")
+    tiempos = []
+    k = 0
+    while k * a.cada < dur - 1e-6:
+        tiempos.append(round(k * a.cada, 2))
+        k += 1
+    hojas = []
+    for i, hoja in enumerate(sorted(sal.glob("hoja-*.jpg"))):
+        seg = tiempos[i * por_hoja:(i + 1) * por_hoja]
+        hojas.append({"archivo": hoja.name, "segundos": seg})
+    detalle = []
+    for t in a.segundos or []:
+        if not 0 <= t <= dur:
+            raise Falla(f"El segundo {t:g} esta fuera del clip (dura {dur:g} s)")
+        dest = sal / f"detalle-{t:06.2f}.jpg"
+        r = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", f"{t:.3f}", "-i", str(video),
+                            "-frames:v", "1", "-q:v", "3", str(dest)], capture_output=True, text=True, timeout=120)
+        if r.returncode != 0 or not dest.is_file():
+            raise Falla(f"FFmpeg no pudo sacar el fotograma del segundo {t:g}")
+        detalle.append({"archivo": dest.name, "segundo": t})
+    indice = {"video": str(video), "duracion_s": dur, "cada_s": a.cada, "columnas": FOTOS_COLUMNAS,
+              "filas": FOTOS_FILAS, "hojas": hojas, "detalle": detalle}
+    (sal / "indice.json").write_text(json.dumps(indice, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(json.dumps(indice, ensure_ascii=False, indent=1))
     return 0
 
 
 def cmd_validar_estilo(a, s: Settings) -> int:
     """0.3.41 · Revisa el estilo de un cliente antes de mostrar la muestra. JSON en la salida; 1 si no se puede usar."""
     from app.templates import validar_estilo
-    r = validar_estilo.validar(a.plantilla_archivo, s.templates_dir, a.base)
+    r = validar_estilo.validar(a.plantilla_archivo, s.templates_dir, a.base, a.receta)
     print(json.dumps(r, ensure_ascii=False, indent=1))
     return 0 if r["valida"] else 1
 
@@ -399,6 +523,7 @@ def _parser() -> argparse.ArgumentParser:
     ve = sub.add_parser("validar-estilo", help="revisa el estilo de un cliente (legibilidad, zona segura, audio, archivos)")
     ve.add_argument("--plantilla-archivo", type=Path, required=True, help="YAML del estilo del cliente (su carpeta estilo/)")
     ve.add_argument("--base", default="demo", help="plantilla de templates/ con la que se compara")
+    ve.add_argument("--receta", type=Path, help="0.3.42: receta de la muestra; revisa que los graficos (logo) no queden en la interfaz de Instagram")
     ve.set_defaults(fn=cmd_validar_estilo)
 
     h = sub.add_parser("huella", help="SHA-256 del video por bloques, sin leer configuracion")
@@ -409,14 +534,39 @@ def _parser() -> argparse.ArgumentParser:
     c.add_argument("--carpeta", type=Path, required=True)
     c.add_argument("--limite", type=int, default=30)
     c.add_argument("--sin-duracion", action="store_true", help="no llama a ffprobe")
+    c.add_argument("--guardar", type=Path,
+                   help="0.3.42: JSON de la vuelta anterior; compara (nuevos, borrados, renombrados) y lo reemplaza")
     c.set_defaults(fn=cmd_crudos)
+
+    rt = sub.add_parser("revisar-tramo", help="0.3.42: el clip empieza y termina en frase completa y trae el llamado")
+    rt.add_argument("--receta", type=Path, required=True)
+    rt.add_argument("--transcripcion", type=Path, required=True, help="JSON de 'transcribir' del video original")
+    rt.add_argument("--llamado", help="llamado del guion o del MD (por ejemplo «Comenta PROMPT»); vacio = busca «Comenta …»")
+    rt.set_defaults(fn=cmd_revisar_tramo)
+
+    de = sub.add_parser("describir-estilo", help="0.3.42: que tiene de verdad una muestra (de la plantilla usada, no de lo pedido)")
+    de.add_argument("--plantilla-archivo", type=Path, required=True)
+    de.add_argument("--receta", type=Path, help="receta de la muestra (rotulos, graficos, filtros y gancho que pide)")
+    de.set_defaults(fn=cmd_describir_estilo)
+
+    rta = sub.add_parser("revisar-tarea", help="0.3.42: la tarea programada de la ronda apunta a la carpeta de este cliente")
+    rta.add_argument("--texto", required=True, help="la instruccion de la tarea programada")
+    rta.add_argument("--carpeta", required=True, help="carpeta del cliente que se instala (clientes/<cid>)")
+    rta.set_defaults(fn=cmd_revisar_tarea)
+
+    fo = sub.add_parser("fotogramas", help="0.3.42: hojas de fotogramas del clip para revisarlo antes de entregarlo")
+    fo.add_argument("--video", type=Path, required=True)
+    fo.add_argument("--salida", type=Path, required=True, help="carpeta: hoja-NN.jpg e indice.json")
+    fo.add_argument("--cada", type=float, default=1.0, help="segundos entre fotogramas (por defecto 1)")
+    fo.add_argument("--segundos", type=float, nargs="*", help="ademas, estos segundos en tamano completo (para mirar de cerca)")
+    fo.set_defaults(fn=cmd_fotogramas)
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     a = _parser().parse_args(argv)
-    if a.comando in ("huella", "crudos"):
+    if a.comando in ("huella", "crudos", "revisar-tramo", "fotogramas", "describir-estilo", "revisar-tarea"):
         try:
             return a.fn(a, None)
         except Falla as e:

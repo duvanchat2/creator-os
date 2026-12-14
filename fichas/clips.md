@@ -25,6 +25,20 @@ Funciona igual en un Proyecto de Claude y en un GPT: solo usa texto de entrada y
 - **No se repiten momentos:** dos clips no pueden usar el mismo pedazo del video.
 - Respeta lo prohibido del MD. Si el mejor momento lo rompe, descártalo y dilo.
 
+## Nada privado en un clip (0.3.42)
+
+Un clip se publica: no puede mostrar nada que no sea para el público.
+- Antes de proponer un tramo, mira de qué hay en pantalla en ese pedazo (si tienes los fotogramas). **Un tramo donde se ve un documento, notas, un chat o mensajes, un correo, una pantalla con texto que no es de la marca o datos privados (nombres, teléfonos, claves, saldos) no entra al clip**, aunque sea lo mejor que se dijo ahí.
+- Quien edita **revisa los fotogramas del clip ya cortado antes de dejarlo en Listos**: si ve algo así, quita ese tramo; si al quitarlo el clip pierde su idea, **no lo entrega y avisa al cliente** (qué tramo y qué se veía, sin copiar el texto privado) para que lo grabe sin esa pantalla.
+- Una pantalla que sí es de la marca (su logo, su producto, su propia plataforma con datos de ejemplo) puede quedarse.
+
+## Mejor tramo (0.3.42)
+
+- **Empieza al inicio de una frase y termina al final de una**, nunca a mitad. Si la frase buena empieza con una muletilla («Entonces», «Bueno»), el clip empieza en la palabra siguiente, pero la frase sigue entera.
+- **Sin saltos de imagen visibles:** cuando unes tramos, el corte no puede caer entre dos tomas distintas (cambio de plano, de luz o de fondo). Si no se puede evitar, deja un solo tramo.
+- **Llamado a la acción:** si el guion o el MD traen uno («Comenta [PALABRA]», «Escríbeme…»), el clip lo incluye **completo**, al final. Si en el video no hay llamado, no lo inventes ni lo pegues de otro lado: dilo en el reporte («Tu video no trae llamado a la acción»).
+- Revisa el tramo con el motor antes de editar: `cli.py revisar-tramo --receta R.json --transcripcion T.json [--llamado "Comenta PALABRA"]`. Sale con error si el clip empieza o termina a mitad de frase, parte una palabra o deja fuera el llamado.
+
 ## Salida A: para la persona
 
 Una tabla con un clip por fila:
@@ -73,14 +87,15 @@ Después del bloque, recuerda: "Pásalo por el validador antes de editar".
 
 Para cada clip aprobado, pasos numerados:
 1. Abre el video original y la plantilla de marca en la app.
-2. Corta exactamente estos tramos (minutos y segundos), y nada más: …
+2. Corta exactamente estos tramos (minutos y segundos), y nada más (que cada tramo empiece y termine en frase completa): …
 3. Quita dentro de esos tramos: … (los conteos, las repeticiones o las muletillas, con su tiempo).
 4. Texto en pantalla: "…", en los primeros 3 segundos.
 5. Subtítulos y música según el formato de video del MD.
-6. Exporta en el formato del MD y revisa que no se coma ninguna palabra al inicio ni al final.
+6. Exporta en el formato del MD, revisa que no se coma ninguna palabra al inicio ni al final y mira el clip entero: que no se vea nada privado (documentos, notas, chats).
 
 ## Lo que nunca haces
 
 - Inventar frases que no están en la transcripción.
 - Cambiar el sentido de lo que dijo la persona al cortar.
 - Proponer un clip que no cabe en un pilar del MD.
+- Dejar salir un clip donde se ve un documento, notas, un chat o datos privados.
