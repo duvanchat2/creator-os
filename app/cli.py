@@ -334,6 +334,14 @@ def cmd_crudos(a, s: Settings | None = None) -> int:
     return 0
 
 
+def cmd_validar_estilo(a, s: Settings) -> int:
+    """0.3.41 · Revisa el estilo de un cliente antes de mostrar la muestra. JSON en la salida; 1 si no se puede usar."""
+    from app.templates import validar_estilo
+    r = validar_estilo.validar(a.plantilla_archivo, s.templates_dir, a.base)
+    print(json.dumps(r, ensure_ascii=False, indent=1))
+    return 0 if r["valida"] else 1
+
+
 def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m app.cli", description="Motor de edicion sin servidor.")
     p.add_argument("--trabajo", type=Path, help="carpeta de temporales (en lugar de la variable WORK_DIR); va antes del comando")
@@ -387,6 +395,11 @@ def _parser() -> argparse.ArgumentParser:
     pe.add_argument("--base", default="demo", help="plantilla de templates/ de la que se parte (por defecto demo)")
     pe.add_argument("--salida", type=Path, required=True, help="YAML de la plantilla nueva")
     pe.set_defaults(fn=cmd_plantilla_desde_estilo)
+
+    ve = sub.add_parser("validar-estilo", help="revisa el estilo de un cliente (legibilidad, zona segura, audio, archivos)")
+    ve.add_argument("--plantilla-archivo", type=Path, required=True, help="YAML del estilo del cliente (su carpeta estilo/)")
+    ve.add_argument("--base", default="demo", help="plantilla de templates/ con la que se compara")
+    ve.set_defaults(fn=cmd_validar_estilo)
 
     h = sub.add_parser("huella", help="SHA-256 del video por bloques, sin leer configuracion")
     h.add_argument("--video", type=Path, required=True)

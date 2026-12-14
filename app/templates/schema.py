@@ -64,7 +64,7 @@ class Subtitulos(_Estricto):
     margen_lateral: int = Field(ge=0)
     margen_vertical: int = Field(ge=0)
     max_caracteres_bloque: int = Field(gt=0)
-    animacion: Literal["ninguna"]
+    animacion: Literal["ninguna", "suave"]  # 0.3.41: "suave" = cada subtitulo entra y sale con un fundido corto
     # Opcionales (0.3.34): si no estan, el resultado es el de siempre. Unica excepcion a "sin valor por defecto".
     palabras_por_bloque: int | None = Field(default=None, ge=1, le=MAX_PALABRAS_BLOQUE)  # manda sobre max_caracteres
     zona_segura: ZonaSegura | None = None
@@ -160,6 +160,38 @@ class Gancho(_Estricto):
         return v
 
 
+# ---------- 0.3.41 · bloques del Editor por capas (opcionales: sin la seccion o con activo: false, el render no cambia) ----------
+class Rotulos(_Estricto):
+    """Texto pequeno fijo en un tramo (hora + paso, precio, nombre de producto). Lo pide la receta en `rotulos`."""
+    activo: bool
+    fuente: str | None = None        # vacio = la de subtitulos
+    tamano: int = Field(gt=0)
+    tamano_sub: int = Field(gt=0)    # la segunda linea (el paso debajo de la hora)
+    color_texto: str
+    color_sub: str
+    posicion: Literal["arriba", "centro", "abajo"]
+    margen_v: int = Field(ge=0)
+
+    @field_validator("color_texto", "color_sub")
+    @classmethod
+    def _hex(cls, v):
+        if not HEX.match(v):
+            raise ValueError(f"color invalido, usa #RRGGBB: {v}")
+        return v
+
+
+class Graficos(_Estricto):
+    """Imagenes PNG del kit de la marca (logo, sello, estrella) sobre el video en momentos clave. La receta dice cuales."""
+    activo: bool
+    ancho_max: float = Field(gt=0, le=0.6)   # fraccion del ancho del video
+    max_por_clip: int = Field(ge=1, le=12)
+
+
+class Filtros(_Estricto):
+    """Filtros de color por tramo (blanco y negro, calido, frio). La receta dice en que tramos."""
+    activo: bool
+
+
 class Salida(_Estricto):
     codec_video: str
     preset: str
@@ -180,6 +212,9 @@ class Template(_Estricto):
     salida: Salida
     revision: Revision | None = None  # 0.3.34, opcional
     gancho: Gancho | None = None      # 0.3.35, opcional (sin la seccion o con activo: false, el render no cambia)
+    rotulos: Rotulos | None = None    # 0.3.41, bloques opcionales
+    graficos: Graficos | None = None
+    filtros: Filtros | None = None
 
     @model_validator(mode="after")
     def _gancho_cabe(self):

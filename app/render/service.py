@@ -289,7 +289,18 @@ class Renderer:
                 gancho = (g, texto_g, round(min(g.duracion_s, dur), 2))
         elif receta.gancho is not None:
             advertencias.append("la receta trae gancho, pero la plantilla lo tiene apagado (gancho.activo): no se dibuja.")
-        if tpl.subtitulos.activo or gancho:
+        # 0.3.41 · rotulos por tramo (solo si la plantilla los activa; si no, se avisa y no se dibujan)
+        rot = None
+        if receta.rotulos:
+            if tpl.rotulos and tpl.rotulos.activo:
+                rot = (tpl.rotulos, [x for x in receta.rotulos if x.desde < dur])
+            else:
+                advertencias.append("la receta trae rotulos, pero la plantilla no los tiene activos: no se dibujan.")
+        if receta.graficos and not (tpl.graficos and tpl.graficos.activo):
+            advertencias.append("la receta trae graficos, pero la plantilla no los tiene activos: no se dibujan.")
+        if receta.filtros and not (tpl.filtros and tpl.filtros.activo):
+            advertencias.append("la receta trae filtros, pero la plantilla no los tiene activos: no se aplican.")
+        if tpl.subtitulos.activo or gancho or rot:
             items = []
             if tpl.subtitulos.activo:
                 items = subs.bloques(words, tramos, pieces, receta, tpl.subtitulos.max_caracteres_bloque, pausas,
@@ -300,7 +311,7 @@ class Renderer:
                 items_subs = items
             ass_path = job / "subs.ass"
             ass_path.write_text(
-                subs.generar_ass(items, tpl.subtitulos, tpl.formato.ancho, tpl.formato.alto, receta.margen_v, gancho),
+                subs.generar_ass(items, tpl.subtitulos, tpl.formato.ancho, tpl.formato.alto, receta.margen_v, gancho, rot),
                 encoding="utf-8",
             )
         fontsdir = None
@@ -364,7 +375,13 @@ class Renderer:
         nombre = re.sub(r"[^\w\- ]", "", receta.nombre or video.stem).strip() or "clip"
         out = job / f"{nombre}.mp4"
         t0 = time.perf_counter()
-        r = subprocess.run(graph.comando_video(str(video), str(wav_audio), str(sv), str(out), tpl),
+        pngs = []
+        for g in graph.graficos_usados(receta, tpl):
+            ruta = Path(g.archivo)
+            if not ruta.is_file() or ruta.suffix.lower() != ".png":
+                raise RenderError(f"No encontre el grafico {g.archivo} (tiene que ser un PNG del kit de la marca)")
+            pngs.append(str(ruta))
+        r = subprocess.run(graph.comando_video(str(video), str(wav_audio), str(sv), str(out), tpl, pngs),
                            capture_output=True, text=True, timeout=1800)  # que el motor nunca se quede colgado
         tiempos["ffmpeg_video_s"] = round(time.perf_counter() - t0, 2)
         if r.returncode != 0 or not out.exists():

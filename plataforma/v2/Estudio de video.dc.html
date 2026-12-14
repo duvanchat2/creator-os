@@ -754,7 +754,7 @@ class Component extends DCLogic {
     const crudoHecho = E.grupos.find(g => !g.enCurso && g.pedido.origen_video === 'crudos');
     const CRU = M.crudos ? M.crudos() : { at: 0, items: [] }, crNuevos = CRU.items.filter(c => c.estado === 'nuevo').length;
     const estiloCli = (M.c && M.c.estilo) || null;
-    const estiloNombre = estiloCli && (estiloCli.nombre || estiloCli.plantilla) ? 'Tu estilo propio' : 'Estilo base Creator OS';
+    const estiloNombre = estiloCli && estiloCli.nombre ? String(estiloCli.nombre).slice(0, 60) : estiloCli && estiloCli.plantilla ? 'Tu estilo propio' : 'Estilo base Creator OS';
     const muestra = piezas.find(p => p.tipo === 'estilo' && (p.aprobacion || 'pendiente') === 'pendiente');
     const filtro = s.filtro36 || 'todos';
     if (!this.hashVisto && piezas.length) { this.hashVisto = true; let hv = ''; try { hv = (location.hash || '').replace(/^#video-/, ''); } catch (_) {} if (hv && hv !== location.hash && piezas.some(x => x.pid === hv)) setTimeout(() => { if (!this.realGone) this.setState({ edAbierto: 'pieza', edPieza: hv }); }, 0); }
@@ -877,7 +877,8 @@ class Component extends DCLogic {
         muestra
           ? [U.ic('visibility', 19, '#F5A524'), h('span', { key: 't', style: { flex: 1, minWidth: 0 } }, 'Tienes una muestra de estilo por aprobar: «' + (muestra.titulo || 'Tu estilo nuevo') + '».'),
              h('button', { key: 'b', type: 'button', style: { ...U.btn(false), minHeight: 40 }, onClick: ev => { this.focoVolver = ev.currentTarget; this.setState({ edAbierto: 'pieza', edPieza: muestra.pid }); } }, 'Ver la muestra')]
-          : [U.ic('palette', 19), h('span', { key: 't', style: { flex: 1, minWidth: 0 } }, h('span', null, 'Tu estilo: '), h('b', { style: { color: '#fff' } }, estiloNombre), '. Todos tus videos salen así.'),
+          : [U.ic('palette', 19), h('span', { key: 't', style: { flex: 1, minWidth: 0 } }, h('span', null, 'Tu estilo: '), h('b', { style: { color: '#fff' } }, estiloNombre), estiloCli && estiloCli.version ? ' · versión ' + estiloCli.version : '', '. Todos tus videos salen así.'),
+             estiloCli && Array.isArray(estiloCli.historial) && estiloCli.historial.length ? h('button', { key: 'v', type: 'button', 'data-volver-estilo': '1', style: { ...U.btn2(!!this.estiloBusy), minHeight: 40, background: 'transparent', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.25)' }, disabled: !!this.estiloBusy, onClick: async () => { if (this.estiloBusy) return; this.estiloBusy = true; this.setState({ estiloMsg: 'Enviando el pedido…', estiloErr: '' }); try { await window.__coMotor.volverEstilo(); if (!this.realGone) this.setState({ estiloMsg: 'Pedido enviado. En la próxima ronda tus videos vuelven al estilo anterior.' }); } catch (e) { if (!this.realGone) this.setState({ estiloMsg: '', estiloErr: (e && e.message) || 'No se pudo enviar.' }); } finally { this.estiloBusy = false; } } }, 'Volver al anterior') : null,
              h('button', { key: 'b', type: 'button', 'data-cambiar-estilo': '1', style: { ...U.btn2(false), minHeight: 40, background: 'transparent', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.25)' }, onClick: ev => { this.focoVolver = ev.currentTarget; this.nuevoFile = null; this.setState({ edAbierto: 'nuevo', nuevo: { src: null, estilo: 'copiar', nota: '', soloEstilo: true } }); } }, 'Cambiar')],
         s.estiloMsg ? h('p', { role: 'status', style: { ...U.muted, width: '100%' } }, s.estiloMsg) : null,
         s.estiloErr ? h('p', { role: 'alert', style: { ...U.muted, width: '100%', color: '#FF8A90' } }, s.estiloErr) : null),
