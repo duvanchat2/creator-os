@@ -13,6 +13,7 @@
     python -m app.cli revisar-tramo --receta R.json --transcripcion T.json [--llamado "Comenta PALABRA"]
     python -m app.cli fotogramas   --video CLIP.mp4 --salida DIR [--cada 1] [--segundos 12.5 14]
     python -m app.cli describir-estilo --plantilla-archivo P.yaml [--receta R.json]
+    python -m app.cli remotion-estado      (si los subtitulos animados estan instalados)
     python -m app.cli revisar-tarea --texto "<instruccion de la tarea programada>" --carpeta <carpeta del cliente>
 
 Reutiliza app/render/* y app/transcribe/*: aqui solo se leen argumentos, se arman rutas y se informa.
@@ -398,6 +399,14 @@ def cmd_describir_estilo(a, s: Settings | None = None) -> int:
     return 0
 
 
+def cmd_remotion_estado(a, s: Settings | None = None) -> int:
+    """0.3.43 · Si los subtitulos animados (Remotion) estan listos en este computador. 1 si no."""
+    from app.render import remotion
+    ok, motivo = remotion.disponible()
+    print(json.dumps({"disponible": ok, "motivo": motivo or None}, ensure_ascii=False))
+    return 0 if ok else 1
+
+
 def cmd_revisar_tarea(a, s: Settings | None = None) -> int:
     """0.3.42 · La tarea programada de la ronda nombra la carpeta de este cliente. 1 si no."""
     from app import tarea
@@ -549,6 +558,9 @@ def _parser() -> argparse.ArgumentParser:
     de.add_argument("--receta", type=Path, help="receta de la muestra (rotulos, graficos, filtros y gancho que pide)")
     de.set_defaults(fn=cmd_describir_estilo)
 
+    rem = sub.add_parser("remotion-estado", help="0.3.43: los subtitulos animados (Remotion) estan listos en este computador")
+    rem.set_defaults(fn=cmd_remotion_estado)
+
     rta = sub.add_parser("revisar-tarea", help="0.3.42: la tarea programada de la ronda apunta a la carpeta de este cliente")
     rta.add_argument("--texto", required=True, help="la instruccion de la tarea programada")
     rta.add_argument("--carpeta", required=True, help="carpeta del cliente que se instala (clientes/<cid>)")
@@ -566,7 +578,7 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     a = _parser().parse_args(argv)
-    if a.comando in ("huella", "crudos", "revisar-tramo", "fotogramas", "describir-estilo", "revisar-tarea"):
+    if a.comando in ("huella", "crudos", "revisar-tramo", "fotogramas", "describir-estilo", "revisar-tarea", "remotion-estado"):
         try:
             return a.fn(a, None)
         except Falla as e:

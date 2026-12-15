@@ -16,6 +16,7 @@ from typing import Callable
 
 from app.config import Settings
 from app.render import graph, mezcla, revision, subs
+from app.render import remotion as capa_remotion
 from app.render.cambios import CambioError
 from app.render.cambios import aplicar as aplicar_cambios
 from app.render.cuts import Cortador, calcular_db
@@ -300,20 +301,40 @@ class Renderer:
             advertencias.append("la receta trae graficos, pero la plantilla no los tiene activos: no se dibujan.")
         if receta.filtros and not (tpl.filtros and tpl.filtros.activo):
             advertencias.append("la receta trae filtros, pero la plantilla no los tiene activos: no se aplican.")
+        capa = None  # 0.3.43 · (patron de la secuencia de PNG, fps) de los subtitulos animados
         if tpl.subtitulos.activo or gancho or rot:
             items = []
             if tpl.subtitulos.activo:
-                items = subs.bloques(words, tramos, pieces, receta, tpl.subtitulos.max_caracteres_bloque, pausas,
-                                     tpl.subtitulos.palabras_por_bloque)
+                bw = subs.bloques_palabras(words, tramos, pieces, receta, tpl.subtitulos.max_caracteres_bloque, pausas,
+                                           tpl.subtitulos.palabras_por_bloque)
                 if gancho:  # mientras dura el gancho no hay subtitulos
-                    items = subs.despues_del_gancho(items, gancho[2])
+                    fin_g = gancho[2]
+                    bw = [(t, max(a, fin_g), b, [p for p in pal if p[2] > fin_g]) for t, a, b, pal in bw
+                          if b - max(a, fin_g) >= subs.MIN_BLOQUE_S]
+                items = [(t, a, b) for t, a, b, _ in bw]
                 advertencias += subs.avisos_zona(items, tpl.subtitulos, tpl.formato.ancho)
                 items_subs = items
-            ass_path = job / "subs.ass"
-            ass_path.write_text(
-                subs.generar_ass(items, tpl.subtitulos, tpl.formato.ancho, tpl.formato.alto, receta.margen_v, gancho, rot),
-                encoding="utf-8",
-            )
+                if tpl.subtitulos.motor == "remotion":
+                    fps_capa = graph._fps_float(receta.fps) if receta.fps else tpl.formato.fps
+                    try:
+                        m_izq, m_der, margen_v = subs.margenes(tpl.subtitulos, tpl.formato.alto, receta.margen_v)
+                        fuente_f = capa_remotion.archivo_fuente(tpl.subtitulos, s.templates_dir)
+                        props = capa_remotion.propiedades(
+                            capa_remotion.paginas(bw), tpl.subtitulos, tpl.formato.ancho, tpl.formato.alto, fps_capa,
+                            dur, (m_izq, m_der, margen_v), None)
+                        t0 = time.perf_counter()
+                        patron, n_fotos = capa_remotion.renderizar(props, job, fuente_f)
+                        capa = (patron, fps_capa)
+                        tiempos["remotion_s"] = round(time.perf_counter() - t0, 2)
+                        items = []  # la capa ya trae los subtitulos: el ASS solo lleva el gancho y los rotulos
+                    except capa_remotion.RemotionNoDisponible as e:
+                        advertencias.append(f"No pude usar los subtitulos animados ({e}): usé los subtitulos de siempre.")
+            if capa is None or gancho or rot:  # sin capa animada: igual que siempre (el ASS lleva los subtitulos)
+                ass_path = job / "subs.ass"
+                ass_path.write_text(
+                    subs.generar_ass(items, tpl.subtitulos, tpl.formato.ancho, tpl.formato.alto, receta.margen_v, gancho, rot),
+                    encoding="utf-8",
+                )
         fontsdir = None
         if tpl.subtitulos.carpeta_fuentes:
             fontsdir = str(s.templates_dir / tpl.subtitulos.carpeta_fuentes)
@@ -371,7 +392,8 @@ class Renderer:
         # pasada de video, con el audio ya terminado
         sv = job / "video.txt"
         sv.write_text(graph.construir_video(pieces, receta, tpl, dur, luts,
-                                            str(ass_path) if ass_path else None, fontsdir, pausas), encoding="utf-8")
+                                            str(ass_path) if ass_path else None, fontsdir, pausas, capa is not None),
+                      encoding="utf-8")
         nombre = re.sub(r"[^\w\- ]", "", receta.nombre or video.stem).strip() or "clip"
         out = job / f"{nombre}.mp4"
         t0 = time.perf_counter()
@@ -381,7 +403,7 @@ class Renderer:
             if not ruta.is_file() or ruta.suffix.lower() != ".png":
                 raise RenderError(f"No encontre el grafico {g.archivo} (tiene que ser un PNG del kit de la marca)")
             pngs.append(str(ruta))
-        r = subprocess.run(graph.comando_video(str(video), str(wav_audio), str(sv), str(out), tpl, pngs),
+        r = subprocess.run(graph.comando_video(str(video), str(wav_audio), str(sv), str(out), tpl, pngs, capa),
                            capture_output=True, text=True, timeout=1800)  # que el motor nunca se quede colgado
         tiempos["ffmpeg_video_s"] = round(time.perf_counter() - t0, 2)
         if r.returncode != 0 or not out.exists():

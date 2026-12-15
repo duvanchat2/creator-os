@@ -64,11 +64,14 @@ class Subtitulos(_Estricto):
     margen_lateral: int = Field(ge=0)
     margen_vertical: int = Field(ge=0)
     max_caracteres_bloque: int = Field(gt=0)
-    animacion: Literal["ninguna", "suave"]  # 0.3.41: "suave" = cada subtitulo entra y sale con un fundido corto
+    animacion: Literal["ninguna", "suave", "rebote"]  # 0.3.41: "suave" = fundido corto; 0.3.43: "rebote" (solo con motor remotion)
     # Opcionales (0.3.34): si no estan, el resultado es el de siempre. Unica excepcion a "sin valor por defecto".
     palabras_por_bloque: int | None = Field(default=None, ge=1, le=MAX_PALABRAS_BLOQUE)  # manda sobre max_caracteres
     zona_segura: ZonaSegura | None = None
     mayusculas: bool | None = None  # 0.3.35: todo el subtitulo en MAYUSCULAS (vacio = como se transcribio)
+    # 0.3.43 (opcionales; sin ellos el resultado es el de siempre): subtitulos animados con Remotion
+    motor: Literal["libass", "remotion"] | None = None  # vacio = libass (como siempre)
+    color_resaltado: str | None = None                  # color de la palabra que se dice (solo remotion); vacio = sin resaltar
 
     @field_validator("color_texto", "color_borde", "color_sombra")
     @classmethod
@@ -76,6 +79,19 @@ class Subtitulos(_Estricto):
         if not HEX.match(v):
             raise ValueError(f"color invalido, usa #RRGGBB: {v}")
         return v
+
+    @field_validator("color_resaltado")
+    @classmethod
+    def _hex_resaltado(cls, v):
+        if v is not None and not HEX.match(v):
+            raise ValueError(f"color invalido, usa #RRGGBB: {v}")
+        return v
+
+    @model_validator(mode="after")
+    def _solo_remotion(self):
+        if self.motor != "remotion" and (self.color_resaltado is not None or self.animacion == "rebote"):
+            raise ValueError("color_resaltado y animacion: rebote solo funcionan con subtitulos.motor: remotion")
+        return self
 
     @field_validator("carpeta_fuentes")
     @classmethod
