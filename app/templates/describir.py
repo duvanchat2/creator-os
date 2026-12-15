@@ -56,12 +56,13 @@ def describir(plantilla: Path, receta=None) -> dict:
         mayus = ", en MAYUSCULAS" if s.mayusculas else ""
         borde = f" con borde {nombre_color(s.color_borde)}" if s.grosor_borde > 0 else ""
         entra = ", con entrada suave" if s.animacion == "suave" else ""
-        if s.motor == "remotion":
+        if s.motor in ("remotion", "hyperframes"):
+            herramienta = "HyperFrames" if s.motor == "hyperframes" else "Remotion"
             res = (f" y la palabra que se dice en {nombre_color(s.color_resaltado)}" if s.color_resaltado
                    else ", sin resaltar la palabra que se dice")
             anim = {"rebote": " con rebote", "suave": " con entrada suave"}.get(s.animacion, "")
             lineas.append(f"Subtitulos animados {bloque}{mayus}, de color {nombre_color(s.color_texto)}{res}{borde and ','}"
-                          f"{borde}, {_POS[s.alineacion]}{anim} (si Remotion no esta instalado, salen los de siempre).")
+                          f"{borde}, {_POS[s.alineacion]}{anim} (si {herramienta} no esta instalado, salen los de siempre).")
         else:
             lineas.append(f"Subtitulos {bloque}{mayus}, de color {nombre_color(s.color_texto)}{borde}, "
                           f"{_POS[s.alineacion]}{entra}. Todo el subtitulo va del mismo color: no se resalta una palabra.")

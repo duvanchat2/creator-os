@@ -9,6 +9,8 @@ mkdir -p "$dst/docs/creator-os"
 for p in app instalador plugin plataforma scripts templates fichas requirements.txt INSTALAR.md .claude-plugin; do cp -R "$src/$p" "$dst/"; done
 # Subtitulos animados (0.3.43): se copia el proyecto sin las librerias (cada cliente las instala con npm install)
 rm -rf "$dst/app/remotion/node_modules" "$dst/app/remotion/out"
+# Subtitulos animados con HyperFrames (0.3.45): igual, sin las librerias (cada cliente las instala con npm install)
+rm -rf "$dst/app/hyperframes/node_modules" "$dst/app/hyperframes/out"
 cp -R "$src/docs/creator-os/plantillas" "$dst/docs/creator-os/"
 cp "$src/docs/creator-os/CONTRATO-DATOS.md" "$dst/docs/creator-os/"
 cp "$src/soporte/CLAUDE.md" "$src/soporte/SOPORTE.md" "$dst/"

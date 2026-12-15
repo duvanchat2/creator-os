@@ -192,11 +192,16 @@ def validar(archivo: Path, templates_dir: Path, base: str = "demo", receta: Path
             e = _leible("El color de la palabra resaltada", s.color_resaltado, s.color_borde, s.grosor_borde)
             if e:
                 errores.append(e)
-        if s.motor == "remotion":
-            from app.render import remotion as capa
+        if s.motor in ("remotion", "hyperframes"):  # 0.3.45: HyperFrames, alternativa a Remotion
+            if s.motor == "hyperframes":
+                from app.render import hyperframes as capa
+                nombre = "HyperFrames"
+            else:
+                from app.render import remotion as capa
+                nombre = "Remotion"
             ok, motivo = capa.disponible()
             if not ok:
-                avisos.append(f"Subtitulos animados (Remotion): {motivo}. Hasta que se instalen, el clip sale con los "
+                avisos.append(f"Subtitulos animados ({nombre}): {motivo}. Hasta que se instalen, el clip sale con los "
                               "subtitulos de siempre.")
     g = tpl.gancho
     if g and g.activo:
