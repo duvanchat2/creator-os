@@ -105,7 +105,8 @@ def graficos_usados(receta: Receta, tpl: Template) -> list:
 
 
 def construir_video(pieces, receta: Receta, tpl: Template, dur: float, luts: list[str],
-                    ass: str | None, fontsdir: str | None, pausas: dict[int, float] | None = None) -> str:
+                    ass: str | None, fontsdir: str | None, pausas: dict[int, float] | None = None,
+                    capa: bool = False) -> str:
     """`pausas`: {indice de pieza: segundos}; en el video, el ultimo cuadro de esa pieza se mantiene.
     0.3.41: filtros de color por tramo y graficos PNG (entradas 2, 3...: ver comando_video)."""
     pausas = pausas or {}
@@ -136,10 +137,15 @@ def construir_video(pieces, receta: Receta, tpl: Template, dur: float, luts: lis
         sub = f"subtitles='{_esc(ass)}'{fd},"
     fps_out = receta.fps if receta.fps else f.fps
     graficos = graficos_usados(receta, tpl)
+    # 0.3.43 · `capa`: subtitulos animados (secuencia de PNG transparentes), la ultima entrada de FFmpeg; va encima de todo
+    cierre = f"fps={fps_out},format={tpl.salida.formato_pixel}[v]"
+    if capa:
+        cierre = (f"format=yuv420p[gs];[gs][{2 + len(graficos)}:v]overlay=0:0:format=auto:eof_action=pass,"
+                  f"fps={fps_out},format={tpl.salida.formato_pixel}[v]")
     if not graficos:
         L.append(
             f"[vc]trim=duration={dur:.3f},{crop},scale={f.ancho}:{f.alto}:flags=lanczos,{lut}{filtros_tramo(receta, tpl)}{sub}"
-            f"fps={fps_out},format={tpl.salida.formato_pixel}[v]"
+            f"{cierre}"
         )
         return "\n".join(L)
     # Con graficos: base -> cada PNG encima en su tramo (con fundido) -> subtitulos encima de todo
@@ -154,7 +160,7 @@ def construir_video(pieces, receta: Receta, tpl: Template, dur: float, luts: lis
                  f"fade=t=out:st={fo:.3f}:d=0.25:alpha=1[p{i}];")
         L.append(f"[g{i}][p{i}]overlay=x=W*{g.x:.4f}-w/2:y=H*{g.y:.4f}-h/2:shortest=1:"
                  f"enable='between(t,{g.desde:.3f},{g.hasta:.3f})'[g{i + 1}];")
-    L.append(f"[g{len(graficos)}]{sub}fps={fps_out},format={tpl.salida.formato_pixel}[v]")
+    L.append(f"[g{len(graficos)}]{sub}{cierre}")
     return "\n".join(L)
 
 
@@ -168,12 +174,15 @@ def comando_audio(src: str, musica: str | None, mejorada: str | None, script: st
 
 
 def comando_video(src: str, audio_wav: str, script: str, salida: str, tpl: Template,
-                  graficos: list[str] | None = None) -> list[str]:
-    """0.3.41 · `graficos`: rutas PNG en el mismo orden que la receta (entradas 2, 3...), en bucle."""
+                  graficos: list[str] | None = None, capa: tuple[str, float] | None = None) -> list[str]:
+    """0.3.41 · `graficos`: rutas PNG en el mismo orden que la receta (entradas 2, 3...), en bucle.
+    0.3.43 · `capa`: (patron de la secuencia de PNG de los subtitulos animados, fps); es la ultima entrada."""
     s = tpl.salida
     extra: list[str] = []
     for g in graficos or []:
         extra += ["-loop", "1", "-i", g]
+    if capa:
+        extra += ["-framerate", f"{capa[1]:g}", "-i", capa[0]]
     return [
         "ffmpeg", "-nostdin", "-v", "error", "-y", "-i", src, "-i", audio_wav, *extra,
         "-filter_complex_script", script, "-map", "[v]", "-map", "1:a",

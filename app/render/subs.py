@@ -120,9 +120,11 @@ def tiempos(chunks: list[list[Palabra]], pieces, pausas: dict[int, float] | None
     return out
 
 
-def bloques(words, tramos, pieces, receta: Receta, max_caracteres: int,
-            pausas: dict[int, float] | None = None, palabras: int | None = None) -> list[tuple[str, float, float]]:
-    """Devuelve [(texto, inicio_salida, fin_salida)]."""
+def bloques_palabras(words, tramos, pieces, receta: Receta, max_caracteres: int,
+                     pausas: dict[int, float] | None = None, palabras: int | None = None
+                     ) -> list[tuple[str, float, float, list[tuple[str, float, float]]]]:
+    """0.3.43 · Como `bloques`, y ademas las palabras de cada bloque con su tiempo en el clip final:
+    [(texto, inicio, fin, [(palabra, inicio, fin), ...])]. Lo usan los subtitulos animados (Remotion)."""
     chunks = trozos(words, tramos, receta, max_caracteres, palabras)
     out = []
     for c, (t0, t1) in zip(chunks, tiempos(chunks, pieces, pausas)):
@@ -133,8 +135,21 @@ def bloques(words, tramos, pieces, receta: Receta, max_caracteres: int,
         text = re.sub(r",\.$", ".", text).strip()
         if receta.minus and text:
             text = text[0].lower() + text[1:]
-        out.append((text, t0, t1))
+        toks = text.split()
+        if len(toks) == len(c):  # el texto sigue teniendo las mismas palabras: cada una con su tiempo
+            pal = [(tk, a_salida(x[1], pieces, pausas), a_salida(x[2], pieces, pausas)) for tk, x in zip(toks, c)]
+        else:  # una correccion cambio el numero de palabras: se reparten parejo
+            ini, fin = a_salida(c[0][1], pieces, pausas), a_salida(c[-1][2], pieces, pausas)
+            paso = (fin - ini) / max(1, len(toks))
+            pal = [(tk, ini + i * paso, ini + (i + 1) * paso) for i, tk in enumerate(toks)]
+        out.append((text, t0, t1, pal))
     return out
+
+
+def bloques(words, tramos, pieces, receta: Receta, max_caracteres: int,
+            pausas: dict[int, float] | None = None, palabras: int | None = None) -> list[tuple[str, float, float]]:
+    """Devuelve [(texto, inicio_salida, fin_salida)]."""
+    return [(t, a, b) for t, a, b, _ in bloques_palabras(words, tramos, pieces, receta, max_caracteres, pausas, palabras)]
 
 
 def _color(hex_: str, alfa: int = 0) -> str:

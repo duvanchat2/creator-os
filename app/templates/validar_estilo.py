@@ -188,6 +188,16 @@ def validar(archivo: Path, templates_dir: Path, base: str = "demo", receta: Path
         e = _leible("El color de los subtitulos", s.color_texto, s.color_borde, s.grosor_borde)
         if e:
             errores.append(e)
+        if s.color_resaltado:  # 0.3.43: la palabra que se dice, en otro color
+            e = _leible("El color de la palabra resaltada", s.color_resaltado, s.color_borde, s.grosor_borde)
+            if e:
+                errores.append(e)
+        if s.motor == "remotion":
+            from app.render import remotion as capa
+            ok, motivo = capa.disponible()
+            if not ok:
+                avisos.append(f"Subtitulos animados (Remotion): {motivo}. Hasta que se instalen, el clip sale con los "
+                              "subtitulos de siempre.")
     g = tpl.gancho
     if g and g.activo:
         if g.tamano < f.alto * GANCHO_MIN:
