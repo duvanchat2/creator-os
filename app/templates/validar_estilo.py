@@ -241,6 +241,11 @@ def validar(archivo: Path, templates_dir: Path, base: str = "demo", receta: Path
         if s.alineacion >= 7 and mv < f.alto * ZONA_ARRIBA:
             errores.append(f"Subtitulos arriba con margen {mv} px: quedan debajo de la barra de Instagram "
                            f"(minimo {round(f.alto * ZONA_ARRIBA)}).")
+    # Al centro (alineacion 4 a 6) el motor ignora margen_vertical: el texto queda a la mitad de la pantalla
+    if s.activo and 4 <= s.alineacion <= 6:
+        avisos.append(f"Subtitulos al centro (alineacion {s.alineacion}): el texto queda a la mitad de la pantalla "
+                      f"({round(f.alto / 2)} px de arriba) y subtitulos.margen_vertical ({s.margen_vertical}) no se usa. "
+                      "Si quieres una altura concreta, usa alineacion 2 (abajo) con margen_vertical = distancia desde abajo.")
     # Audio
     a = tpl.audio
     if not -18 <= a.objetivo_lufs <= -12:
