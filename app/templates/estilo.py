@@ -219,6 +219,10 @@ def _subtitulos(a: _Armado, obs: dict):
     for k, v in cambios.items():  # uno por uno: si uno no cabe (zona segura, etc.), los demas quedan
         if a.probar(f"subtitulos.{k}", v, lambda d, k=k, v=v: d["subtitulos"].update({k: v})):
             a.cambios.append(f"subtitulos.{k} = {v}")
+    # Al centro (alineacion 4 a 6) el motor pone el texto a la mitad de la pantalla e ignora la altura
+    if "altura" in obs and 4 <= a.d["subtitulos"].get("alineacion", 0) <= 6:
+        a.avisos.append("subtitulos.altura: con los subtitulos al centro el motor ignora la altura y el texto queda a la mitad "
+                        "de la pantalla. Para esa altura usa posicion «abajo» (alineacion 2): la altura es la distancia desde abajo.")
 
 
 def _gancho(a: _Armado, obs, acento_resaltado: str | None):
