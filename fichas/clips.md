@@ -76,6 +76,11 @@ Reglas del JSON:
 - `keep`: los tramos que se quedan, en **segundos** del video original, `[inicio, fin]`, con el fin siempre mayor que el inicio. Empieza un poco antes de la primera palabra y termina después de la última.
 - `nombre`: número de dos cifras y el título en mayúsculas.
 - `cx`: centro del recorte horizontal; deja `0.5` salvo que la persona esté corrida en el cuadro.
+- `region` (opcional, 0.3.46): solo si el video original está grabado en pantalla dividida (la persona ocupa una parte y el resto es un guion, notas o un documento). `{"x0": 0, "y0": 0.5, "x1": 1, "y1": 1, "ajuste": "llenar"}` = la mitad de abajo; las cuatro cifras son fracciones del ancho y del alto del video original. `ajuste`: `"llenar"` (recorta al cuadro vertical) o `"centrar"` (a lo ancho sobre una copia borrosa, sin agrandar). Debe medir al menos 20 % del ancho y del alto.
+- `zooms` (opcional, 0.3.46): `[{"desde": 4, "hasta": 8, "escala": 1.2}]`, segundos del clip. La imagen se acerca suave y vuelve. Hasta 8, sin pisarse, de 0,6 s o más; `escala` de 1,05 a 2 (1,1 a 1,3 se nota sin pixelar). `foco_x`, `foco_y` (0 a 1) = hacia dónde.
+- `partida` (opcional, 0.3.46): pantalla partida con dos zonas del mismo video: `{"paneles": [{"region": {"x1": 0.5}}, {"region": {"x0": 0.5}}], "direccion": "vertical", "proporcion": 0.5, "desde": 3, "hasta": 9}`. Cada panel lleva su `region` (como la de arriba). `vertical` = uno arriba y otro abajo; `horizontal` = uno a cada lado.
+- `marco` (opcional, 0.3.46): `{}` pone el marco de cámara REC; solo si el cliente lo pidió.
+- `escribir: true` (opcional, dentro de `gancho` o de un rótulo): el texto aparece letra por letra.
 - `reglas`: deja `"respiro"` salvo que el equipo diga otra.
 - `fix` (opcional): correcciones de palabras mal transcritas, `{"mal oído": "correcto"}`.
 - `sin_huecos: true` (opcional): solo si el audio tiene ruido fuerte de fondo.

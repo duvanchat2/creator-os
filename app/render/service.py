@@ -131,15 +131,46 @@ def _revisar(job: Path, video: Path, receta: Receta, tpl, pieces, pausas, hay_me
     if rev.saltos_imagen and len(pieces) > 1:
         try:
             f = tpl.formato
-            recorte = revision.filtro_recorte(f.ancho, f.alto, 0.5 if f.recorte == "centro" else receta.cx)
+            cxr = 0.5 if f.recorte == "centro" else receta.cx
+            recorte = (graph.region_para_analisis(receta, f, cxr) if receta.region is not None
+                       else revision.filtro_recorte(f.ancho, f.alto, cxr))
             saltos = revision.medir_saltos(video, pieces, recorte)
             avisos += revision.texto_saltos(saltos, pieces, rev.salto_umbral, a_clip)
         except Exception as e:  # noqa: BLE001
             log.warning("revision de saltos de imagen omitida: %s", e)
+    if receta.region is not None:  # 0.3.46: avisar si usar solo una zona obliga a agrandar la imagen
+        try:
+            from app.render import vista_previa
+            info = vista_previa.sondear(video)
+            k = graph.ampliacion(receta, tpl.formato, info["ancho"], info["alto"])
+            if k > AMPLIACION_AVISO:
+                avisos.append(f"Se usa solo una zona del video ({round((receta.region.x1 - receta.region.x0) * 100)} % del ancho, "
+                              f"{round((receta.region.y1 - receta.region.y0) * 100)} % del alto) y la imagen se agranda {k:.1f} veces: "
+                              "se ve menos nitida." + (" Con ajuste «centrar» no se agranda tanto." if receta.region.ajuste == "llenar" else ""))
+        except Exception as e:  # noqa: BLE001
+            log.warning("aviso de ampliacion omitido: %s", e)
+    if receta.zooms or receta.partida is not None:  # 0.3.46: el zoom y los paneles tambien agrandan la imagen
+        try:
+            from app.render import vista_previa
+            info = vista_previa.sondear(video)
+            if receta.zooms:
+                kz = graph.ampliacion(receta, tpl.formato, info["ancho"], info["alto"]) * max(z.escala for z in receta.zooms)
+                if kz > AMPLIACION_AVISO:
+                    avisos.append(f"Con el zoom, la imagen llega a agrandarse {kz:.1f} veces respecto del video original: "
+                                  "se ve menos nitida. Baja la escala del zoom.")
+            if receta.partida is not None:
+                for n, ((w, h), pan) in enumerate(zip(graph.tamanos_partida(receta, tpl.formato), receta.partida.paneles), 1):
+                    k = graph.ampliacion_zona(pan.region, w, h, info["ancho"], info["alto"])
+                    if k > AMPLIACION_AVISO:
+                        avisos.append(f"En la pantalla partida, el panel {n} agranda la imagen {k:.1f} veces: se ve menos nitida. "
+                                      "Elige una zona mas grande o el ajuste «centrar».")
+        except Exception as e:  # noqa: BLE001
+            log.warning("aviso de ampliacion (zoom y pantalla partida) omitido: %s", e)
     return avisos, reparado
 
 
 MUSICA_EXT = {".mp3", ".m4a", ".wav", ".aac", ".ogg", ".flac"}
+AMPLIACION_AVISO = 1.4  # 0.3.46: desde cuantas veces de zoom se avisa de que la imagen pierde nitidez
 
 
 def _pistas(pieces, pausas, dur, items, receta: Receta, carpeta_musica: Path, gancho) -> dict:
@@ -301,8 +332,19 @@ class Renderer:
             advertencias.append("la receta trae graficos, pero la plantilla no los tiene activos: no se dibujan.")
         if receta.filtros and not (tpl.filtros and tpl.filtros.activo):
             advertencias.append("la receta trae filtros, pero la plantilla no los tiene activos: no se aplican.")
+        marco = None  # 0.3.46 · marco de camara REC (lo pide la receta; se dibuja siempre dentro de las zonas seguras)
+        if receta.marco is not None:
+            if receta.marco.desde >= dur:
+                advertencias.append(f"el marco REC empieza en el segundo {receta.marco.desde:g}, despues del final del clip: no se dibuja.")
+            else:
+                marco = (receta.marco, dur)
+        for z in receta.zooms:  # 0.3.46: lo que empieza despues del final del clip no se ve
+            if z.desde >= dur:
+                advertencias.append(f"el zoom que empieza en el segundo {z.desde:g} queda despues del final del clip: no se aplica.")
+        if receta.partida is not None and receta.partida.desde >= dur:
+            advertencias.append(f"la pantalla partida empieza en el segundo {receta.partida.desde:g}, despues del final del clip: no se ve.")
         capa = None  # 0.3.43 · (patron de la secuencia de PNG, fps) de los subtitulos animados
-        if tpl.subtitulos.activo or gancho or rot:
+        if tpl.subtitulos.activo or gancho or rot or marco:
             items = []
             if tpl.subtitulos.activo:
                 bw = subs.bloques_palabras(words, tramos, pieces, receta, tpl.subtitulos.max_caracteres_bloque, pausas,
@@ -329,10 +371,11 @@ class Renderer:
                         items = []  # la capa ya trae los subtitulos: el ASS solo lleva el gancho y los rotulos
                     except capa_remotion.RemotionNoDisponible as e:
                         advertencias.append(f"No pude usar los subtitulos animados ({e}): usé los subtitulos de siempre.")
-            if capa is None or gancho or rot:  # sin capa animada: igual que siempre (el ASS lleva los subtitulos)
+            if capa is None or gancho or rot or marco:  # sin capa animada: igual que siempre (el ASS lleva los subtitulos)
                 ass_path = job / "subs.ass"
                 ass_path.write_text(
-                    subs.generar_ass(items, tpl.subtitulos, tpl.formato.ancho, tpl.formato.alto, receta.margen_v, gancho, rot),
+                    subs.generar_ass(items, tpl.subtitulos, tpl.formato.ancho, tpl.formato.alto, receta.margen_v, gancho, rot,
+                                   bool(receta.gancho and receta.gancho.escribir), marco),
                     encoding="utf-8",
                 )
         fontsdir = None

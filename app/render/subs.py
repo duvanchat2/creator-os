@@ -197,9 +197,12 @@ def literal_ass(texto: str) -> str:
 
 def generar_ass(items: list[tuple[str, float, float]], sub: Subtitulos, ancho: int, alto: int,
                 margen_v: int | None = None, gancho: "tuple[Gancho, str, float] | None" = None,
-                rotulos: "tuple[object, list] | None" = None) -> str:
-    """0.3.41 · `rotulos`: (seccion `rotulos` de la plantilla, lista de RotuloReceta en segundos del clip)."""
-    """`gancho`: (seccion de la plantilla, texto ASS de texto_ass_gancho, segundo en que termina). Sin el, igual que antes."""
+                rotulos: "tuple[object, list] | None" = None, escribir_gancho: bool = False,
+                marco: "tuple[object, float] | None" = None) -> str:
+    """`gancho`: (seccion de la plantilla, texto ASS de texto_ass_gancho, segundo en que termina). Sin el, igual que antes.
+    0.3.41 · `rotulos`: (seccion `rotulos` de la plantilla, lista de RotuloReceta en segundos del clip).
+    0.3.46 · `escribir_gancho`: el gancho aparece letra por letra (los rotulos lo piden con `escribir`).
+    0.3.46 · `marco`: (MarcoReceta, duracion del clip en segundos): marco de camara REC."""
     alfa_sombra = round((1 - sub.opacidad_sombra) * 255)
     m_izq, m_der, m_v = margenes(sub, alto, margen_v)
     estilo = (
@@ -220,6 +223,8 @@ def generar_ass(items: list[tuple[str, float, float]], sub: Subtitulos, ancho: i
             f"{_color(sub.color_borde)},{_color(sub.color_sombra, alfa_sombra)},0,0,0,0,100,100,0,0,1,"
             f"{sub.grosor_borde},{sub.sombra},{alin},{m_izq},{m_der},{m_v},1"
         )
+        if escribir_gancho:
+            texto_g = maquina_ass(texto_g, fin, alfa_sombra)
         eventos = f"Dialogue: 1,{_ts(0)},{_ts(fin)},Gancho,,0,0,0,,{texto_g}" + ("\n" + eventos if eventos else "")
     if rotulos is not None and rotulos[1]:
         r, lista = rotulos
@@ -234,8 +239,19 @@ def generar_ass(items: list[tuple[str, float, float]], sub: Subtitulos, ancho: i
             txt = literal_ass(x.texto)
             if x.sub:
                 txt += "\\N{\\fs" + str(r.tamano_sub) + "\\1c&H" + _color(r.color_sub)[4:] + "&}" + literal_ass(x.sub)
+            if getattr(x, "escribir", False):
+                txt = maquina_ass(txt, x.hasta - x.desde, alfa_sombra)
             lineas.append(f"Dialogue: 2,{_ts(x.desde)},{_ts(x.hasta)},Rotulo,,0,0,0,,{{\\fad(250,200)}}{txt}")
         eventos = "\n".join([*lineas, eventos] if eventos else lineas)
+    if marco is not None:
+        m, dur_clip = marco
+        estilo += (
+            f"\nStyle: Marco,{sub.fuente},{round(alto * 0.034)},{_color('#FFFFFF')},{_color('#FFFFFF')},"
+            f"{_color(sub.color_borde)},{_color(sub.color_sombra, alfa_sombra)},0,0,0,0,100,100,0,0,1,"
+            f"{max(sub.grosor_borde, 2)},0,7,0,0,0,1"
+        )
+        ev = marco_ass(m, ancho, alto, dur_clip)
+        eventos = "\n".join([ev, eventos] if eventos else [ev])
     return (
         "[Script Info]\nScriptType: v4.00+\n"
         f"PlayResX: {ancho}\nPlayResY: {alto}\nWrapStyle: 2\n\n"
@@ -247,6 +263,77 @@ def generar_ass(items: list[tuple[str, float, float]], sub: Subtitulos, ancho: i
         "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
         f"{eventos}\n"
     )
+
+
+# ---------- 0.3.46 · texto que se escribe solo y marco REC ----------
+_PARTE_ASS = re.compile(r"(\{[^}]*\}|\\N)")
+PASO_ESCRIBIR_S = 0.045   # tiempo entre una letra y la siguiente
+TOPE_ESCRIBIR_S = 1.8     # el texto entero ya esta escrito antes de esto
+FRACCION_ESCRIBIR = 0.6   # ...y nunca usa mas de esta parte de lo que dura el texto en pantalla
+
+
+def maquina_ass(texto: str, duracion: float, alfa_sombra: int = 0) -> str:
+    """El texto ASS (ya con su formato) aparece letra por letra: cada letra empieza invisible y se enciende en su
+    momento (`\\t` de 1 ms), sin mover el resto del texto. Las instrucciones `{...}` y los saltos `\\N` no se tocan.
+    `duracion` = lo que el texto dura en pantalla; la escritura termina en menos de TOPE_ESCRIBIR_S."""
+    partes = _PARTE_ASS.split(texto)
+    es_letra = [bool(p) and not (p.startswith("{") or p == "\\N") for p in partes]
+    n = sum(1 for p, e in zip(partes, es_letra) if e for c in p if not c.isspace())
+    if n == 0:
+        return texto
+    paso = min(PASO_ESCRIBIR_S, min(TOPE_ESCRIBIR_S, FRACCION_ESCRIBIR * max(duracion, 0.1)) / n)
+    sombra = f"{alfa_sombra:02X}"
+    out, i = [], 0
+    for p, e in zip(partes, es_letra):
+        if not e:
+            out.append(p)
+            continue
+        for c in p:
+            if c.isspace():
+                out.append(c)
+                continue
+            ms = round(i * paso * 1000)
+            out.append(f"{{\\1a&HFF&\\3a&HFF&\\4a&HFF&\\t({ms},{ms + 1},\\1a&H00&\\3a&H00&\\4a&H{sombra}&)}}{c}")
+            i += 1
+    return "".join(out)
+
+
+def _tinta(hex_: str) -> str:
+    """Color para una instruccion ASS `\\1c`."""
+    return f"&H{hex_[5:7]}{hex_[3:5]}{hex_[1:3]}&".upper()
+
+
+def marco_ass(m, ancho: int, alto: int, dur_clip: float) -> str:
+    """Eventos ASS del marco REC: cuatro esquinas, un punto que parpadea (0,6 s encendido de cada segundo) y la palabra.
+    Todo queda dentro de las zonas seguras de Instagram (las constantes de validar_estilo)."""
+    from app.templates.validar_estilo import ZONA_ABAJO, ZONA_ARRIBA, ZONA_DERECHA
+    x0, x1 = round(ancho * 0.05), round(ancho * (1 - ZONA_DERECHA))
+    y0, y1 = round(alto * (ZONA_ARRIBA + 0.015)), round(alto * (1 - ZONA_ABAJO))
+    brazo, grosor = round(ancho * 0.07), max(4, round(ancho * 0.006))
+    a, b = _ts(m.desde), _ts(min(m.hasta if m.hasta is not None else dur_clip, dur_clip))
+    base = r"{\an7\pos(0,0)\p1\bord2\shad0\3c&H000000&\1c&HFFFFFF&}"
+
+    def esquina(x, y, sx, sy):  # una "L" en la esquina (x, y); sx, sy = +1/-1 hacia adentro
+        pts = [(0, 0), (brazo, 0), (brazo, grosor), (grosor, grosor), (grosor, brazo), (0, brazo)]
+        return "m " + " l ".join(f"{x + sx * px} {y + sy * py}" for px, py in pts)
+
+    forma = " ".join([esquina(x0, y0, 1, 1), esquina(x1, y0, -1, 1), esquina(x0, y1, 1, -1), esquina(x1, y1, -1, -1)])
+    lineas = [f"Dialogue: 3,{a},{b},Marco,,0,0,0,,{base}{forma}"]
+    r = max(8, round(ancho * 0.017))
+    sangria = round(ancho * 0.035)
+    cx, cy = x0 + sangria + r, y0 + sangria + r
+    k = round(r * 0.5523)
+    circulo = (f"m {cx + r} {cy} b {cx + r} {cy + k} {cx + k} {cy + r} {cx} {cy + r} "
+               f"b {cx - k} {cy + r} {cx - r} {cy + k} {cx - r} {cy} "
+               f"b {cx - r} {cy - k} {cx - k} {cy - r} {cx} {cy - r} "
+               f"b {cx + k} {cy - r} {cx + r} {cy - k} {cx + r} {cy}")
+    punto = base.replace("\\1c&HFFFFFF&", "\\1c" + _tinta(m.color))
+    t, fin_s, n = m.desde, min(m.hasta if m.hasta is not None else dur_clip, dur_clip), 0
+    while t < fin_s - 0.05 and n < 400:
+        lineas.append(f"Dialogue: 3,{_ts(t)},{_ts(min(t + 0.6, fin_s))},Marco,,0,0,0,,{punto}{circulo}")
+        t, n = t + 1.0, n + 1
+    lineas.append(f"Dialogue: 3,{a},{b},Marco,,0,0,0,,{{\\an4\\pos({cx + r + round(ancho * 0.015)},{cy})}}{literal_ass(m.texto)}")
+    return "\n".join(lineas)
 
 
 # ---------- gancho (0.3.35) ----------
