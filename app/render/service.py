@@ -16,6 +16,7 @@ from typing import Callable
 
 from app.config import Settings
 from app.render import graph, mezcla, revision, subs
+from app.render import hyperframes as capa_hyperframes
 from app.render import remotion as capa_remotion
 from app.render.cambios import CambioError
 from app.render.cambios import aplicar as aplicar_cambios
@@ -146,7 +147,8 @@ def _revisar(job: Path, video: Path, receta: Receta, tpl, pieces, pausas, hay_me
             if k > AMPLIACION_AVISO:
                 avisos.append(f"Se usa solo una zona del video ({round((receta.region.x1 - receta.region.x0) * 100)} % del ancho, "
                               f"{round((receta.region.y1 - receta.region.y0) * 100)} % del alto) y la imagen se agranda {k:.1f} veces: "
-                              "se ve menos nitida." + (" Con ajuste «centrar» no se agranda tanto." if receta.region.ajuste == "llenar" else ""))
+                              "se ve menos nitida. " + ("Con el ajuste «centrar» se agranda menos." if receta.region.ajuste == "llenar"
+                                         else "Ya esta en «centrar» (agranda lo minimo para llenar el ancho): una zona mas ancha se veria mas nitida."))
         except Exception as e:  # noqa: BLE001
             log.warning("aviso de ampliacion omitido: %s", e)
     if receta.zooms or receta.partida is not None:  # 0.3.46: el zoom y los paneles tambien agrandan la imagen
@@ -356,20 +358,21 @@ class Renderer:
                 items = [(t, a, b) for t, a, b, _ in bw]
                 advertencias += subs.avisos_zona(items, tpl.subtitulos, tpl.formato.ancho)
                 items_subs = items
-                if tpl.subtitulos.motor == "remotion":
+                if tpl.subtitulos.motor in ("remotion", "hyperframes"):  # 0.3.48: HyperFrames, alternativa a Remotion
+                    capa_mod = capa_hyperframes if tpl.subtitulos.motor == "hyperframes" else capa_remotion
                     fps_capa = graph._fps_float(receta.fps) if receta.fps else tpl.formato.fps
                     try:
                         m_izq, m_der, margen_v = subs.margenes(tpl.subtitulos, tpl.formato.alto, receta.margen_v)
-                        fuente_f = capa_remotion.archivo_fuente(tpl.subtitulos, s.templates_dir)
-                        props = capa_remotion.propiedades(
-                            capa_remotion.paginas(bw), tpl.subtitulos, tpl.formato.ancho, tpl.formato.alto, fps_capa,
+                        fuente_f = capa_mod.archivo_fuente(tpl.subtitulos, s.templates_dir)
+                        props = capa_mod.propiedades(
+                            capa_mod.paginas(bw), tpl.subtitulos, tpl.formato.ancho, tpl.formato.alto, fps_capa,
                             dur, (m_izq, m_der, margen_v), None)
                         t0 = time.perf_counter()
-                        patron, n_fotos = capa_remotion.renderizar(props, job, fuente_f)
+                        patron, n_fotos = capa_mod.renderizar(props, job, fuente_f)
                         capa = (patron, fps_capa)
-                        tiempos["remotion_s"] = round(time.perf_counter() - t0, 2)
+                        tiempos[f"{tpl.subtitulos.motor}_s"] = round(time.perf_counter() - t0, 2)
                         items = []  # la capa ya trae los subtitulos: el ASS solo lleva el gancho y los rotulos
-                    except capa_remotion.RemotionNoDisponible as e:
+                    except (capa_remotion.RemotionNoDisponible, capa_hyperframes.HyperFramesNoDisponible) as e:
                         advertencias.append(f"No pude usar los subtitulos animados ({e}): usé los subtitulos de siempre.")
             if capa is None or gancho or rot or marco:  # sin capa animada: igual que siempre (el ASS lleva los subtitulos)
                 ass_path = job / "subs.ass"

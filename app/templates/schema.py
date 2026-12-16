@@ -70,7 +70,7 @@ class Subtitulos(_Estricto):
     zona_segura: ZonaSegura | None = None
     mayusculas: bool | None = None  # 0.3.35: todo el subtitulo en MAYUSCULAS (vacio = como se transcribio)
     # 0.3.43 (opcionales; sin ellos el resultado es el de siempre): subtitulos animados con Remotion
-    motor: Literal["libass", "remotion"] | None = None  # vacio = libass (como siempre)
+    motor: Literal["libass", "remotion", "hyperframes"] | None = None  # vacio = libass (como siempre); 0.3.48: hyperframes
     color_resaltado: str | None = None                  # color de la palabra que se dice (solo remotion); vacio = sin resaltar
 
     @field_validator("color_texto", "color_borde", "color_sombra")
@@ -89,8 +89,8 @@ class Subtitulos(_Estricto):
 
     @model_validator(mode="after")
     def _solo_remotion(self):
-        if self.motor != "remotion" and (self.color_resaltado is not None or self.animacion == "rebote"):
-            raise ValueError("color_resaltado y animacion: rebote solo funcionan con subtitulos.motor: remotion")
+        if self.motor not in ("remotion", "hyperframes") and (self.color_resaltado is not None or self.animacion == "rebote"):
+            raise ValueError("color_resaltado y animacion: rebote solo funcionan con subtitulos.motor: remotion o hyperframes")
         return self
 
     @field_validator("carpeta_fuentes")

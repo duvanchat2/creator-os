@@ -59,7 +59,7 @@ class RegionReceta(BaseModel):
     """0.3.46 · Zona del video ORIGINAL que se usa, para grabaciones con pantalla dividida (guion arriba y la persona abajo,
     la persona a un lado...). x0, y0, x1, y1 = fracciones de 0 a 1 del ancho y del alto del bruto.
     ajuste: `llenar` recorta la zona al formato del clip (puede agrandar la imagen); `centrar` la deja a lo ancho
-    sobre una copia borrosa de si misma (no agranda nada)."""
+    sobre una copia borrosa de si misma (agranda menos que `llenar`; si la zona ocupa todo el ancho, no agranda nada)."""
     model_config = ConfigDict(extra="forbid")
     x0: float = Field(default=0.0, ge=0, le=1)
     y0: float = Field(default=0.0, ge=0, le=1)

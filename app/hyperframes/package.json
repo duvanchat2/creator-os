@@ -1,0 +1,10 @@
+{
+  "name": "creator-os-subtitulos-hyperframes",
+  "private": true,
+  "version": "0.3.48",
+  "description": "Subtitulos animados de Creator OS con HyperFrames (opcional). Dibuja una capa transparente que el motor pega sobre el clip.",
+  "dependencies": {
+    "gsap": "3.12.5",
+    "hyperframes": "0.10.46"
+  }
+}

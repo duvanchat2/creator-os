@@ -1,7 +1,7 @@
 # Instalar Creator OS (de cero, con Claude Code)
 
 Esta guía es para **Claude Code**: el cliente solo pega el mensaje de abajo y Claude hace el resto.
-Tiempo: 20–30 minutos (la mayor parte es esperar descargas).
+Tiempo: 20–30 minutos (la mayor parte es esperar descargas); los subtítulos animados, si los acepta, suman de 2 a 10 minutos más.
 
 ## Lo único que hace el cliente antes
 1. Instalar la **app de Claude** (claude.ai/download) y entrar con su cuenta (plan Pro o Max).
@@ -22,6 +22,7 @@ No pidas ni muestres claves en el chat. Mide el tiempo de cada paso.
 1. **Programas base.** Comprueba `git`, Python 3.10+ y `ffmpeg`.
    - Windows: lo que falte, instálalo con `winget` (`Git.Git`, `Python.Python.3.12`, `Gyan.FFmpeg`) y abre tú una terminal nueva (no el cliente) para que Windows encuentre lo instalado.
    - Mac: con `brew` (`git python ffmpeg`); si no hay brew, pide permiso para instalarlo.
+   - **Node.js no se instala aquí:** solo hace falta para los subtítulos animados (opcional). Se lo ofreces en el paso 6, con su «sí».
 2. **Descargar.** `git clone https://github.com/duvanchat2/creator-os` en `Documentos/CreatorOS` (si ya existe, `git pull`).
 3. **Motor.** Antes de lanzarlo, pregunta al cliente **en el chat, una sola vez**, cómo quiere transcribir sus videos (una
    pregunta con dos opciones simples: «En mi computador (gratis; baja un archivo de unos 500 MB una sola vez)» o «AssemblyAI
@@ -51,6 +52,9 @@ No pidas ni muestres claves en el chat. Mide el tiempo de cada paso.
    lee y sigue `plugin/commands/respaldo.md` o `plugin/skills/ronda-oficina/SKILL.md`.
    Al final: permisos de la plataforma («Dar permiso»), instalarla como app (Compartir → **Install as app**, lo toca el cliente)
    y respaldos en Drive/OneDrive.
+   **En una instalación nueva, la pregunta del paso 10d de `instalar.md` es obligatoria** (no la saltes aunque el cliente no
+   la pida): ofrece instalar las herramientas de los subtítulos animados (Node.js y HyperFrames o Remotion) y, con su «sí»,
+   instálalas tú, en segundo plano. Con «No», sigue: se pueden instalar después con `/creator-os:actualizar`.
 7. **Ronda automática.** Crea la tarea programada cada 30 minutos con **la carpeta del cliente** como carpeta de trabajo
    y sesión nueva en cada ejecución. Ábrela, pulsa **«Run now»** y que el cliente apruebe **cada** permiso con
    **«Permitir siempre»** dentro de esa ejecución (los aprobados en otro chat no le sirven). Pide `ArtifactData`,
@@ -59,7 +63,8 @@ No pidas ni muestres claves en el chat. Mide el tiempo de cada paso.
    «needs_input», falta un permiso: ábrela, apruébalo con «Permitir siempre» y repite.
 8. **Prueba.** El cliente pide 3 ideas al Banco de ideas desde la plataforma; confirma que llegan.
 9. **Cierre.** Dale al cliente el link de su plataforma, qué hacer si la oficina aparece apagada (abrir la app de Claude)
-   y el resumen de tiempos. Dile también: **«Si tienes una duda o algo falla, abre Claude Code en la carpeta
+   y el resumen de tiempos. Di en una línea si quedaron instalados los subtítulos animados (y con qué herramienta) o cómo
+   instalarlos después. Dile también: **«Si tienes una duda o algo falla, abre Claude Code en la carpeta
    `Documentos/CreatorOS` y cuéntamelo: ahí tienes a tu soporte»** (ese Claude lee `CLAUDE.md` y `SOPORTE.md`). La fila para `CLIENTES.md` se la das al equipo de KENNY&CO, no al repo del cliente.
 
 ## Si algo falla
