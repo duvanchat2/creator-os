@@ -156,9 +156,12 @@ def _revisar(job: Path, video: Path, receta: Receta, tpl, pieces, pausas, hay_me
             from app.render import vista_previa
             info = vista_previa.sondear(video)
             if receta.zooms:
-                kz = graph.ampliacion(receta, tpl.formato, info["ancho"], info["alto"]) * max(z.escala for z in receta.zooms)
+                k0 = graph.ampliacion(receta, tpl.formato, info["ancho"], info["alto"])
+                kz = k0 * max(z.escala for z in receta.zooms)
                 if kz > AMPLIACION_AVISO:
-                    avisos.append(f"Con el zoom, la imagen llega a agrandarse {kz:.1f} veces respecto del video original: "
+                    base = (f"Sin zoom, la imagen ya se agranda {k0:.1f} veces (el video original es mas chico que el formato)"
+                            if k0 > 1.05 else "Sin zoom, la imagen no se agranda")
+                    avisos.append(f"Con el zoom, la imagen llega a agrandarse {kz:.1f} veces respecto del video original. {base}: "
                                   "se ve menos nitida. Baja la escala del zoom.")
             if receta.partida is not None:
                 for n, ((w, h), pan) in enumerate(zip(graph.tamanos_partida(receta, tpl.formato), receta.partida.paneles), 1):
