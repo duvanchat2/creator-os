@@ -104,6 +104,127 @@ def graficos_usados(receta: Receta, tpl: Template) -> list:
     return list(receta.graficos[: tpl.graficos.max_por_clip])
 
 
+def _fr(x: float) -> str:
+    return f"{x:.6f}".rstrip("0").rstrip(".") or "0"
+
+
+def zona_filtros(r, W: int, H: int, cx: float, src: str, dst: str, pref: str = "r") -> str:
+    """0.3.46 · Cadena que parte de la etiqueta `[src]` y deja SOLO la zona `r` (RegionReceta) del bruto en un cuadro W x H,
+    terminada en `[dst]`. `pref` da nombres propios a las etiquetas internas (varias zonas en un mismo grafo).
+    - llenar: recorta la zona y, de ella, la franja del cuadro (a lo ancho, centrada en `cx`; si la zona es mas
+      angosta que el cuadro, a lo alto).
+    - centrar: la zona a lo ancho del cuadro, sobre una copia borrosa de si misma que llena el resto."""
+    corte = (f"crop=iw*{_fr(r.x1 - r.x0)}:ih*{_fr(r.y1 - r.y0)}:iw*{_fr(r.x0)}:ih*{_fr(r.y0)}")
+    if r.ajuste == "centrar":
+        return (f"[{src}]{corte},split=2[{pref}a][{pref}b];"
+                f"[{pref}a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=40:6[{pref}fondo];"
+                f"[{pref}b]scale={W}:-2:flags=lanczos[{pref}frente];"
+                f"[{pref}fondo][{pref}frente]overlay=(W-w)/2:(H-h)/2[{dst}];")
+    R = f"({W}/{H})"
+    # `ow`/`oh` son el ancho y el alto de la salida del crop: la franja nunca se sale de la zona
+    llenar = (f"crop=min(iw\\,ih*{R}):min(ih\\,iw/{R}):max(0\\,min(iw-ow\\,iw*{cx}-ow/2)):(ih-oh)/2,"
+              f"scale={W}:{H}:flags=lanczos")
+    return f"[{src}]{corte},{llenar}[{dst}];"
+
+
+def region_filtros(receta: Receta, f, cx: float, src: str = "vc") -> tuple[str, str]:
+    """0.3.46 · (cadena de filtros, etiqueta) que dejan SOLO la zona elegida (`receta.region`) en el formato final.
+    Termina en `[vr]`. La zona ya sale del tamano del formato (llenar: sin un segundo `scale` despues)."""
+    r = receta.region
+    if r.ajuste == "centrar":
+        return zona_filtros(r, f.ancho, f.alto, cx, src, "vr"), "vr"
+    R = f"({f.ancho}/{f.alto})"
+    corte = (f"crop=iw*{_fr(r.x1 - r.x0)}:ih*{_fr(r.y1 - r.y0)}:iw*{_fr(r.x0)}:ih*{_fr(r.y0)}")
+    llenar = (f"crop=min(iw\\,ih*{R}):min(ih\\,iw/{R}):max(0\\,min(iw-ow\\,iw*{cx}-ow/2)):(ih-oh)/2")
+    return f"[{src}]{corte},{llenar}[vr];", "vr"
+
+
+def region_para_analisis(receta: Receta, f, cx: float) -> str:
+    """El mismo recorte que `region_filtros`, como cadena simple (para medir solo lo que se ve)."""
+    r = receta.region
+    corte = f"crop=iw*{_fr(r.x1 - r.x0)}:ih*{_fr(r.y1 - r.y0)}:iw*{_fr(r.x0)}:ih*{_fr(r.y0)},"
+    if r.ajuste == "centrar":
+        return corte
+    R = f"({f.ancho}/{f.alto})"
+    return (corte + f"crop=min(iw\\,ih*{R}):min(ih\\,iw/{R}):max(0\\,min(iw-ow\\,iw*{cx}-ow/2)):(ih-oh)/2,")
+
+
+def _suave(a: float, b: float, e: float) -> str:
+    """Expresion de FFmpeg (0 a 1): sube suave entre `a` y `a+e`, se queda en 1 y baja suave entre `b-e` y `b`."""
+    p = f"min(clip((t-{_fr(a)})/{_fr(e)},0,1),clip(({_fr(b)}-t)/{_fr(e)},0,1))"
+    return f"({p}*{p}*(3-2*{p}))"
+
+
+def zoom_filtros(receta: Receta, f) -> str:
+    """0.3.46 · Zoom de camara por tramo: la imagen ya en el formato final se acerca (suave), se queda y vuelve.
+    Vacio si la receta no trae zooms. Los subtitulos y los graficos se dibujan despues: no se acercan."""
+    if not receta.zooms:
+        return ""
+    zs = sorted(receta.zooms, key=lambda z: z.desde)
+    ps = [_suave(z.desde, z.hasta, min(z.entrada_s, (z.hasta - z.desde) / 2)) for z in zs]
+    zoom = "1+" + "+".join(f"{_fr(z.escala - 1)}*{p}" for z, p in zip(zs, ps))
+    fx = "0.5+" + "+".join(f"{_fr(z.foco_x - 0.5)}*{p}" for z, p in zip(zs, ps))
+    fy = "0.5+" + "+".join(f"{_fr(z.foco_y - 0.5)}*{p}" for z, p in zip(zs, ps))
+    W, H = f.ancho, f.alto
+    return (f"scale=w='trunc({W}*({zoom})/2)*2':h=-2:eval=frame:flags=bicubic,"
+            f"crop={W}:{H}:x='(iw-{W})*({fx})':y='(ih-{H})*({fy})',")
+
+
+def _par(x: float) -> int:
+    return max(2, int(round(x / 2)) * 2)
+
+
+def tamanos_partida(receta: Receta, f) -> list[tuple[int, int]]:
+    """(ancho, alto) de cada uno de los dos paneles de la pantalla partida; suman el cuadro entero."""
+    p = receta.partida
+    if p.direccion == "vertical":
+        h1 = _par(f.alto * p.proporcion)
+        return [(f.ancho, h1), (f.ancho, f.alto - h1)]
+    w1 = _par(f.ancho * p.proporcion)
+    return [(w1, f.alto), (f.ancho - w1, f.alto)]
+
+
+def partida_filtros(receta: Receta, f, dur: float, base: str, salida: str, fuentes: tuple[str, str]) -> list[str]:
+    """0.3.46 · Lineas del grafo que arman la pantalla partida con las fuentes `fuentes` (dos copias del bruto ya unido)
+    y la ponen sobre `[base]` en su tramo, dejando el resultado en `[salida]`."""
+    p = receta.partida
+    tam = tamanos_partida(receta, f)
+    L = []
+    for k, ((w, h), pan, fu) in enumerate(zip(tam, p.paneles, fuentes)):
+        L.append(zona_filtros(pan.region, w, h, pan.cx, fu, f"pp{k}", f"p{k}"))
+    apilar = "vstack" if p.direccion == "vertical" else "hstack"
+    sep = ""
+    if p.separador:
+        g = 6
+        pos = f"x=0:y={tam[0][1] - g // 2}:w={f.ancho}:h={g}" if p.direccion == "vertical" else f"x={tam[0][0] - g // 2}:y=0:w={g}:h={f.alto}"
+        sep = f",drawbox={pos}:color=black:t=fill"
+    L.append(f"[pp0][pp1]{apilar}=inputs=2{sep},format=yuv420p[ps];")
+    fin = min(p.hasta if p.hasta is not None else dur, dur)
+    L.append(f"[{base}][ps]overlay=0:0:eof_action=pass:enable='between(t,{p.desde:.3f},{fin:.3f})'[{salida}];")
+    return L
+
+
+def ampliacion(receta: Receta, f, ancho_bruto: int, alto_bruto: int) -> float:
+    """0.3.46 · Cuantas veces se agranda la imagen del bruto al llegar al formato final (1 = nada; 2 = el doble)."""
+    r = receta.region
+    if r is None:
+        return max(1.0, f.alto / alto_bruto if alto_bruto else 1.0)
+    zw, zh = ancho_bruto * (r.x1 - r.x0), alto_bruto * (r.y1 - r.y0)
+    if r.ajuste == "centrar":
+        return f.ancho / zw if zw else 1.0
+    cw = min(zw, zh * f.ancho / f.alto)   # ancho de la franja que se usa
+    return f.ancho / cw if cw else 1.0
+
+
+def ampliacion_zona(r, W: int, H: int, ancho_bruto: int, alto_bruto: int) -> float:
+    """0.3.46 · Lo mismo que `ampliacion`, para una zona `r` que va a un cuadro de W x H (un panel de la pantalla partida)."""
+    zw, zh = ancho_bruto * (r.x1 - r.x0), alto_bruto * (r.y1 - r.y0)
+    if r.ajuste == "centrar":
+        return W / zw if zw else 1.0
+    cw = min(zw, zh * W / H)
+    return W / cw if cw else 1.0
+
+
 def construir_video(pieces, receta: Receta, tpl: Template, dur: float, luts: list[str],
                     ass: str | None, fontsdir: str | None, pausas: dict[int, float] | None = None,
                     capa: bool = False) -> str:
@@ -124,11 +245,20 @@ def construir_video(pieces, receta: Receta, tpl: Template, dur: float, luts: lis
             L.append(f"[0:v]trim=start={s}:end={e},setpts=PTS-STARTPTS{pad}[v{i}];")
     n_p = len(pieces)
     L.append("".join(f"[v{i}]" for i in range(n_p)) + f"concat=n={n_p}:v=1:a=0[vc];")
+    origen = "vc"
+    if receta.partida is not None:  # 0.3.46: el bruto unido se copia: una para la imagen de siempre y una por panel
+        L.append("[vc]split=3[vcb][vcp0][vcp1];")
+        origen = "vcb"
 
     f = tpl.formato
     cx = 0.5 if f.recorte == "centro" else receta.cx
     ratio = f"{f.ancho}/{f.alto}"
     crop = f"crop=ih*{ratio}:ih:max(0\\,min(iw-ih*{ratio}\\,iw*{cx}-ih*{ratio}/2)):0"
+    entrada, recorte_txt = origen, f"{crop},"
+    if receta.region is not None:  # 0.3.46: la zona elegida ya sale en el formato final: no hay otro recorte
+        etapa, entrada = region_filtros(receta, f, cx, origen)
+        L.append(etapa)
+        recorte_txt = ""
     lut_cadena = luts if receta.slog else luts[-1:]
     lut = "".join(f"lut3d=file='{_esc(p)}'," for p in lut_cadena)
     sub = ""
@@ -142,16 +272,21 @@ def construir_video(pieces, receta: Receta, tpl: Template, dur: float, luts: lis
     if capa:
         cierre = (f"format=yuv420p[gs];[gs][{2 + len(graficos)}:v]overlay=0:0:format=auto:eof_action=pass,"
                   f"fps={fps_out},format={tpl.salida.formato_pixel}[v]")
-    if not graficos:
+    zoom = zoom_filtros(receta, f)  # 0.3.46
+    if not graficos and receta.partida is None:
         L.append(
-            f"[vc]trim=duration={dur:.3f},{crop},scale={f.ancho}:{f.alto}:flags=lanczos,{lut}{filtros_tramo(receta, tpl)}{sub}"
-            f"{cierre}"
+            f"[{entrada}]trim=duration={dur:.3f},{recorte_txt}scale={f.ancho}:{f.alto}:flags=lanczos,{lut}{filtros_tramo(receta, tpl)}"
+            f"{zoom}{sub}{cierre}"
         )
         return "\n".join(L)
-    # Con graficos: base -> cada PNG encima en su tramo (con fundido) -> subtitulos encima de todo
-    L.append(f"[vc]trim=duration={dur:.3f},{crop},scale={f.ancho}:{f.alto}:flags=lanczos,{lut}{filtros_tramo(receta, tpl)}"
-             f"format=yuv420p[g0];")
-    ancho_max = tpl.graficos.ancho_max
+    # Con graficos o pantalla partida: base -> (pantalla partida en su tramo) -> cada PNG encima en su tramo (con fundido)
+    # -> subtitulos encima de todo
+    base = "gb" if receta.partida is not None else "g0"
+    L.append(f"[{entrada}]trim=duration={dur:.3f},{recorte_txt}scale={f.ancho}:{f.alto}:flags=lanczos,{lut}{filtros_tramo(receta, tpl)}"
+             f"{zoom}format=yuv420p[{base}];")
+    if receta.partida is not None:
+        L += partida_filtros(receta, f, dur, "gb", "g0", ("vcp0", "vcp1"))
+    ancho_max = tpl.graficos.ancho_max if graficos else 0.0
     for i, g in enumerate(graficos):
         w = max(2, int(round(f.ancho * min(g.ancho, ancho_max) / 2)) * 2)
         fi = max(0.0, g.desde)
