@@ -425,6 +425,7 @@ def cmd_revisar_tarea(a, s: Settings | None = None) -> int:
 
 
 FOTOS_COLUMNAS, FOTOS_FILAS, FOTOS_ANCHO = 4, 3, 270
+MAX_CADA_REVISION = 5  # 0.3.51: con mas segundos entre cuadros, `fotogramas` avisa (la revision de privacidad va con --cada 1)
 
 
 def cmd_fotogramas(a, s: Settings | None = None) -> int:
@@ -462,6 +463,11 @@ def cmd_fotogramas(a, s: Settings | None = None) -> int:
     for i, hoja in enumerate(sorted(sal.glob("hoja-*.jpg"))):
         seg = tiempos[i * por_hoja:(i + 1) * por_hoja]
         hojas.append({"archivo": hoja.name, "segundos": seg})
+    aviso = None
+    if a.cada > MAX_CADA_REVISION and dur > a.cada:  # un documento que aparece entre dos cuadros no se veria
+        aviso = (f"con --cada {a.cada:g} solo se ve un cuadro cada {a.cada:g} s: lo que aparezca entre dos cuadros no se ve. "
+                 f"Para revisar que no haya nada privado usa --cada 1.")
+        print(f"aviso: {aviso}", file=sys.stderr)
     detalle = []
     for t in a.segundos or []:
         if not 0 <= t <= dur:
@@ -473,7 +479,7 @@ def cmd_fotogramas(a, s: Settings | None = None) -> int:
             raise Falla(f"FFmpeg no pudo sacar el fotograma del segundo {t:g}")
         detalle.append({"archivo": dest.name, "segundo": t})
     indice = {"video": str(video), "duracion_s": dur, "cada_s": a.cada, "columnas": FOTOS_COLUMNAS,
-              "filas": FOTOS_FILAS, "hojas": hojas, "detalle": detalle}
+              "filas": FOTOS_FILAS, "hojas": hojas, "detalle": detalle, **({"aviso": aviso} if aviso else {})}
     (sal / "indice.json").write_text(json.dumps(indice, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps(indice, ensure_ascii=False, indent=1))
     return 0
