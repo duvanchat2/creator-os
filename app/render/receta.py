@@ -78,13 +78,15 @@ class RegionReceta(BaseModel):
 class MarcoReceta(BaseModel):
     """0.3.46 · Marco de camara «REC»: cuatro esquinas, un punto que parpadea y la palabra REC. Se dibuja siempre
     dentro de las zonas seguras de Instagram (no toca la barra de arriba, la descripcion ni los botones).
-    desde / hasta = segundos DEL CLIP; sin `hasta` dura todo el clip."""
+    desde / hasta = segundos DEL CLIP; sin `hasta` dura todo el clip. etiqueta: el punto y la palabra REC van
+    arriba a la izquierda, o abajo si el gancho o los rotulos ocupan lo de arriba (auto) o si el video ya trae texto ahi."""
     model_config = ConfigDict(extra="forbid")
     tipo: Literal["rec"] = "rec"
     desde: float = Field(default=0.0, ge=0)
     hasta: float | None = Field(default=None, gt=0)
     texto: str = Field(default="REC", min_length=1, max_length=12)
     color: str = "#FF2D2D"  # color del punto
+    etiqueta: Literal["auto", "arriba", "abajo"] = "auto"  # donde van el punto y la palabra REC; auto = lejos del gancho y los rotulos
 
     @model_validator(mode="after")
     def _ok(self):

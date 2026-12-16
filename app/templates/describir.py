@@ -101,10 +101,10 @@ def describir(plantilla: Path, receta=None) -> dict:
     n_zoom = sum(len(x.get("zooms") or []) for x in recs)
     if n_zoom:
         lineas.append(f"{n_zoom} zoom{'s' if n_zoom != 1 else ''} de camara (la imagen se acerca y vuelve suave; los subtitulos no se acercan).")
-    n_part = sum(1 for x in recs if x.get("partida"))
+    n_part = sum(1 for x in recs if x.get("partida") is not None)
     if n_part:
         lineas.append(f"{n_part} clip{'s' if n_part != 1 else ''} con pantalla partida (dos zonas del mismo video).")
-    n_marco = sum(1 for x in recs if x.get("marco"))
+    n_marco = sum(1 for x in recs if x.get("marco") is not None)  # `"marco": {}` (vacio) tambien cuenta
     if n_marco:
         lineas.append("Marco de camara REC (esquinas, punto rojo que parpadea y la palabra REC) dentro de las zonas seguras de Instagram.")
     else:

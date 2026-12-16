@@ -250,7 +250,9 @@ def generar_ass(items: list[tuple[str, float, float]], sub: Subtitulos, ancho: i
             f"{_color(sub.color_borde)},{_color(sub.color_sombra, alfa_sombra)},0,0,0,0,100,100,0,0,1,"
             f"{max(sub.grosor_borde, 2)},0,7,0,0,0,1"
         )
-        ev = marco_ass(m, ancho, alto, dur_clip)
+        g_arriba = gancho is not None and gancho[0].posicion == "arriba"
+        r_arriba = rotulos is not None and bool(rotulos[1]) and rotulos[0].posicion == "arriba"
+        ev = marco_ass(m, ancho, alto, dur_clip, g_arriba or r_arriba)
         eventos = "\n".join([ev, eventos] if eventos else [ev])
     return (
         "[Script Info]\nScriptType: v4.00+\n"
@@ -303,9 +305,10 @@ def _tinta(hex_: str) -> str:
     return f"&H{hex_[5:7]}{hex_[3:5]}{hex_[1:3]}&".upper()
 
 
-def marco_ass(m, ancho: int, alto: int, dur_clip: float) -> str:
+def marco_ass(m, ancho: int, alto: int, dur_clip: float, arriba_ocupado: bool = False) -> str:
     """Eventos ASS del marco REC: cuatro esquinas, un punto que parpadea (0,6 s encendido de cada segundo) y la palabra.
-    Todo queda dentro de las zonas seguras de Instagram (las constantes de validar_estilo)."""
+    Todo queda dentro de las zonas seguras de Instagram (las constantes de validar_estilo). El punto y la palabra van
+    arriba a la izquierda; abajo si `m.etiqueta` es `abajo`, o `auto` con `arriba_ocupado` (el gancho o los rotulos van arriba)."""
     from app.templates.validar_estilo import ZONA_ABAJO, ZONA_ARRIBA, ZONA_DERECHA
     x0, x1 = round(ancho * 0.05), round(ancho * (1 - ZONA_DERECHA))
     y0, y1 = round(alto * (ZONA_ARRIBA + 0.015)), round(alto * (1 - ZONA_ABAJO))
@@ -321,7 +324,8 @@ def marco_ass(m, ancho: int, alto: int, dur_clip: float) -> str:
     lineas = [f"Dialogue: 3,{a},{b},Marco,,0,0,0,,{base}{forma}"]
     r = max(8, round(ancho * 0.017))
     sangria = round(ancho * 0.035)
-    cx, cy = x0 + sangria + r, y0 + sangria + r
+    abajo = m.etiqueta == "abajo" or (m.etiqueta == "auto" and arriba_ocupado)
+    cx, cy = x0 + sangria + r, (y1 - sangria - r) if abajo else (y0 + sangria + r)
     k = round(r * 0.5523)
     circulo = (f"m {cx + r} {cy} b {cx + r} {cy + k} {cx + k} {cy + r} {cx} {cy + r} "
                f"b {cx - k} {cy + r} {cx - r} {cy + k} {cx - r} {cy} "
