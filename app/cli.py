@@ -14,6 +14,7 @@
     python -m app.cli fotogramas   --video CLIP.mp4 --salida DIR [--cada 1] [--segundos 12.5 14]
     python -m app.cli describir-estilo --plantilla-archivo P.yaml [--receta R.json]
     python -m app.cli remotion-estado      (si los subtitulos animados estan instalados)
+    python -m app.cli hyperframes-estado   (0.3.48: lo mismo con HyperFrames; busca tambien su navegador)
     python -m app.cli revisar-tarea --texto "<instruccion de la tarea programada>" --carpeta <carpeta del cliente>
 
 Reutiliza app/render/* y app/transcribe/*: aqui solo se leen argumentos, se arman rutas y se informa.
@@ -407,6 +408,14 @@ def cmd_remotion_estado(a, s: Settings | None = None) -> int:
     return 0 if ok else 1
 
 
+def cmd_hyperframes_estado(a, s: Settings | None = None) -> int:
+    """0.3.48 · Si los subtitulos animados con HyperFrames estan listos en este computador (Node, carpeta y navegador). 1 si no."""
+    from app.render import hyperframes
+    ok, motivo = hyperframes.disponible(completo=True)
+    print(json.dumps({"disponible": ok, "motivo": motivo or None}, ensure_ascii=False))
+    return 0 if ok else 1
+
+
 def cmd_revisar_tarea(a, s: Settings | None = None) -> int:
     """0.3.42 · La tarea programada de la ronda nombra la carpeta de este cliente. 1 si no."""
     from app import tarea
@@ -435,7 +444,10 @@ def cmd_fotogramas(a, s: Settings | None = None) -> int:
     for viejo in sal.glob("hoja-*.jpg"):
         viejo.unlink()
     por_hoja = FOTOS_COLUMNAS * FOTOS_FILAS
-    vf = (f"fps=1/{a.cada:g},scale={FOTOS_ANCHO}:-2,"
+    # Con `--cada` igual o mayor que lo que dura el video, `fps=1/cada` no entrega ningun cuadro (FFmpeg -22): se toma
+    # el primero y listo.
+    muestreo = "select=eq(n\\,0)" if a.cada >= dur else f"fps=1/{a.cada:g}"
+    vf = (f"{muestreo},scale={FOTOS_ANCHO}:-2,"
           f"tile={FOTOS_COLUMNAS}x{FOTOS_FILAS}:padding=6:margin=6:color=white")
     r = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(video), "-vf", vf, "-q:v", "4",
                         str(sal / "hoja-%02d.jpg")], capture_output=True, text=True, timeout=600)
@@ -560,6 +572,8 @@ def _parser() -> argparse.ArgumentParser:
 
     rem = sub.add_parser("remotion-estado", help="0.3.43: los subtitulos animados (Remotion) estan listos en este computador")
     rem.set_defaults(fn=cmd_remotion_estado)
+    hf = sub.add_parser("hyperframes-estado", help="0.3.48: los subtitulos animados (HyperFrames) estan listos en este computador")
+    hf.set_defaults(fn=cmd_hyperframes_estado)
 
     rta = sub.add_parser("revisar-tarea", help="0.3.42: la tarea programada de la ronda apunta a la carpeta de este cliente")
     rta.add_argument("--texto", required=True, help="la instruccion de la tarea programada")
@@ -578,7 +592,7 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     a = _parser().parse_args(argv)
-    if a.comando in ("huella", "crudos", "revisar-tramo", "fotogramas", "describir-estilo", "revisar-tarea", "remotion-estado"):
+    if a.comando in ("huella", "crudos", "revisar-tramo", "fotogramas", "describir-estilo", "revisar-tarea", "remotion-estado", "hyperframes-estado"):
         try:
             return a.fn(a, None)
         except Falla as e:

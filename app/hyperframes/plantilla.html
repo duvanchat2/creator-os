@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<!-- 0.3.48 · Capa de subtitulos animados con HyperFrames. No lleva ningun estilo: el motor (app/render/hyperframes.py)
+     escribe aqui las propiedades que salen de la plantilla del cliente. Es el mismo dibujo que app/remotion/src/Captions.tsx. -->
+<script src="assets/gsap.min.js"></script>
+<style>
+/*__FUENTE_CSS__*/
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { margin: 0; overflow: hidden; background: transparent; }
+#root { position: relative; background: transparent; }
+.pag { position: absolute; display: flex; opacity: 0; }
+.txt { line-height: 1.2; font-weight: 400; paint-order: stroke fill; }
+.w { display: inline-block; margin-right: 0.34em; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="subs" data-start="0"></div>
+<script>
+const P = /*__PROPS__*/null;
+const E = P.estilo, FPS = P.fps;
+const root = document.getElementById("root");
+root.style.width = P.ancho + "px"; root.style.height = P.alto + "px";
+document.documentElement.style.width = document.body.style.width = P.ancho + "px";
+document.documentElement.style.height = document.body.style.height = P.alto + "px";
+root.setAttribute("data-width", P.ancho); root.setAttribute("data-height", P.alto);
+root.setAttribute("data-duration", P.duracion_s);
+
+const hexAlfa = (hex, a) => hex + Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, "0");
+// Primer fotograma cuyo tiempo (f / fps) ya llego a t: asi decide Remotion cuando una palabra esta activa.
+const fr = (t) => Math.ceil(t * FPS - 1e-9);
+// El instante exacto del fotograma f, con un margen minimo para que el cambio ya valga en ese fotograma.
+const en = (f) => Math.max(0, f / FPS - 0.0004);
+
+// Resorte amortiguado (damping 9, stiffness 220, mass 0.6) estirado a 12 fotogramas: los mismos valores que el
+// `spring` de Remotion (se comprobo fotograma a fotograma). Los fotogramas naturales hasta quedar en reposo (0.005).
+const RES = {c: 9, k: 220, m: 0.6, dur: 12, umbral: 0.005};
+const wn = Math.sqrt(RES.k / RES.m), z = RES.c / (2 * Math.sqrt(RES.k * RES.m)), wd = wn * Math.sqrt(1 - z * z);
+const natural = (t) => 1 - Math.exp(-z * wn * t) * (Math.cos(wd * t) + (z * wn / wd) * Math.sin(wd * t));
+let reposo = 1;
+for (let f = 1; f < 600; f++) if (Math.abs(natural(f / FPS) - 1) > RES.umbral) reposo = f + 1;
+const resorte = (idx) => idx <= 0 ? 0 : idx > RES.dur ? 1 : natural(idx * reposo / RES.dur / FPS);
+
+const fila = E.alineacion <= 3 ? "abajo" : E.alineacion <= 6 ? "centro" : "arriba";
+const col = [1, 4, 7].includes(E.alineacion) ? "izq" : [3, 6, 9].includes(E.alineacion) ? "der" : "centro";
+const borde = E.grosor_borde > 0 ? E.grosor_borde * 2 : 0; // el borde de ASS crece hacia afuera: se dibuja a doble grosor
+const sombra = E.sombra > 0 ? E.sombra + "px " + E.sombra + "px 0 " + hexAlfa(E.color_sombra, E.opacidad_sombra) : "";
+const animada = E.animacion !== "ninguna", rebote = E.animacion === "rebote";
+
+const tl = gsap.timeline({ paused: true });
+P.paginas.forEach((p, i) => {
+  const pag = document.createElement("div");
+  pag.className = "pag clip"; pag.id = "pag" + i;
+  pag.setAttribute("data-start", p.inicio); pag.setAttribute("data-duration", p.fin - p.inicio);
+  pag.setAttribute("data-track-index", i);
+  pag.style.left = E.margen_izq + "px"; pag.style.right = E.margen_der + "px";
+  pag.style.justifyContent = col === "izq" ? "flex-start" : col === "der" ? "flex-end" : "center";
+  if (fila === "abajo") pag.style.bottom = E.margen_v + "px";
+  else if (fila === "arriba") pag.style.top = E.margen_v + "px";
+  else { pag.style.top = "0px"; pag.style.bottom = "0px"; pag.style.alignItems = "center"; }
+  const txt = document.createElement("div"); txt.className = "txt";
+  txt.style.textAlign = col === "izq" ? "left" : col === "der" ? "right" : "center";
+  txt.style.fontFamily = "'" + P.fuente.familia + "', sans-serif";
+  txt.style.fontSize = E.tamano + "px";
+  txt.style.color = E.color_texto;
+  if (borde) txt.style.webkitTextStroke = borde + "px " + E.color_borde;
+  if (sombra) txt.style.textShadow = sombra;
+  pag.appendChild(txt);
+  const spans = p.palabras.map((w) => {
+    const s = document.createElement("span"); s.className = "w";
+    s.textContent = E.mayusculas ? w.texto.toUpperCase() : w.texto;  // textContent: el texto nunca se interpreta como HTML
+    txt.appendChild(s); return s;
+  });
+  root.appendChild(pag);
+
+  if (animada) {  // entrada de 0.12 s y salida de 0.08 s, lineales, como en Remotion
+    const dur = p.fin - p.inicio;
+    tl.fromTo(pag, { opacity: 0 }, { opacity: 1, duration: Math.min(0.12, dur), ease: "none" }, p.inicio);
+    tl.to(pag, { opacity: 0, duration: Math.min(0.08, dur), ease: "none" }, p.fin - Math.min(0.08, dur));
+  } else {
+    tl.set(pag, { opacity: 1 }, p.inicio);
+    tl.set(pag, { opacity: 0 }, p.fin);
+  }
+
+  p.palabras.forEach((w, j) => {
+    const s = spans[j];
+    const fa = fr(w.inicio), fe = fr(w.fin);  // fotogramas en que la palabra esta activa: [fa, fe)
+    if (fe <= fa) return;
+    if (E.color_resaltado) { tl.set(s, { color: E.color_resaltado }, en(fa)); tl.set(s, { color: E.color_texto }, en(fe)); }
+    if (rebote) {
+      const o = Math.round(w.inicio * FPS);  // el rebote cuenta desde el fotograma redondeado del inicio de la palabra
+      for (let f = fa; f < fe && f <= o + RES.dur; f++) tl.set(s, { scale: 0.85 + 0.2 * resorte(f - o) }, en(f));
+      if (o + RES.dur + 1 < fe) tl.set(s, { scale: 1.05 }, en(Math.max(fa, o + RES.dur + 1)));
+      tl.set(s, { scale: 1 }, en(fe));
+    }
+  });
+});
+tl.set({}, {}, P.duracion_s);  // la linea de tiempo dura lo que la capa
+window.__timelines = window.__timelines || {};
+window.__timelines["subs"] = tl;
+tl.seek(0);
+</script>
+</body>
+</html>
