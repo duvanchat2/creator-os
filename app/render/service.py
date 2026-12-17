@@ -167,8 +167,9 @@ def _revisar(job: Path, video: Path, receta: Receta, tpl, pieces, pausas, hay_me
                 for n, ((w, h), pan) in enumerate(zip(graph.tamanos_partida(receta, tpl.formato), receta.partida.paneles), 1):
                     k = graph.ampliacion_zona(pan.region, w, h, info["ancho"], info["alto"])
                     if k > AMPLIACION_AVISO:
-                        avisos.append(f"En la pantalla partida, el panel {n} agranda la imagen {k:.1f} veces: se ve menos nitida. "
-                                      "Elige una zona mas grande o el ajuste «centrar».")
+                        sug = ("Elige una zona mas grande." if pan.region.ajuste == "centrar"
+                               else "Elige una zona mas grande o el ajuste «centrar» (agranda menos).")
+                        avisos.append(f"En la pantalla partida, el panel {n} agranda la imagen {k:.1f} veces: se ve menos nitida. {sug}")
         except Exception as e:  # noqa: BLE001
             log.warning("aviso de ampliacion (zoom y pantalla partida) omitido: %s", e)
     return avisos, reparado
