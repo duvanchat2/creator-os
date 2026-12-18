@@ -23,8 +23,6 @@
       "Bash(git pull:*)",
       "Bash(git fetch:*)",
       "Bash(git status:*)",
-      "Bash(python -c:*)",
-      "Bash(py -c:*)",
       "Bash(date:*)",
       "Bash(<PYTHON_DEL_MOTOR>:*)",
       "Bash(git -C \"<MOTOR>\" fetch -q origin)",

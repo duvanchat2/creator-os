@@ -16,6 +16,11 @@
     python -m app.cli remotion-estado      (si los subtitulos animados estan instalados)
     python -m app.cli hyperframes-estado   (0.3.48: lo mismo con HyperFrames; busca tambien su navegador)
     python -m app.cli revisar-tarea --texto "<instruccion de la tarea programada>" --carpeta <carpeta del cliente>
+    python -m app.cli hora                       (<milisegundos> <fecha>; sin `python -c`)
+    python -m app.cli copiar --origen A --destino B --carpeta <carpeta del cliente>
+    python -m app.cli borrar-propuesta --propuesta <carpeta>/estilo/propuesta-N.yaml --carpeta <carpeta del cliente>
+    python -m app.cli entregar --borrador BORRADOR.mp4 --listos <carpeta>/CONTENIDO/Listos/NOMBRE.mp4
+                                   --revision DIR --carpeta <carpeta del cliente>   (exige revision.json completo)
 
 Reutiliza app/render/* y app/transcribe/*: aqui solo se leen argumentos, se arman rutas y se informa.
 Las rutas son locales (es el PC del cliente): no se limita a MEDIA_DIR como la API.
@@ -485,6 +490,40 @@ def cmd_fotogramas(a, s: Settings | None = None) -> int:
     return 0
 
 
+def _entrega(fn, *args) -> int:
+    """Los subcomandos de entrega.py imprimen JSON; 1 si se rechaza (sale de la carpeta del cliente o falta la revision)."""
+    from app import entrega
+    try:
+        print(json.dumps(fn(*args), ensure_ascii=False, indent=1))
+    except entrega.Rechazo as e:
+        raise Falla(str(e)) from None
+    return 0
+
+
+def cmd_hora(a, s: Settings | None = None) -> int:
+    """La hora actual para la ronda: «<milisegundos> <AAAA-MM-DD>» (reemplaza a `python -c` con time)."""
+    from app import entrega
+    h = entrega.hora()
+    print(h["ms"], h["fecha"])
+    return 0
+
+
+def cmd_copiar(a, s: Settings | None = None) -> int:
+    from app import entrega
+    return _entrega(entrega.copiar, a.origen, a.destino, a.carpeta)
+
+
+def cmd_borrar_propuesta(a, s: Settings | None = None) -> int:
+    from app import entrega
+    return _entrega(entrega.borrar_propuesta, a.propuesta, a.carpeta)
+
+
+def cmd_entregar(a, s: Settings | None = None) -> int:
+    """Deja el clip en CONTENIDO/Listos solo si la revision de fotogramas (revision.json) quedo hecha."""
+    from app import entrega
+    return _entrega(entrega.entregar, a.borrador, a.listos, a.revision, a.carpeta)
+
+
 def cmd_validar_estilo(a, s: Settings) -> int:
     """0.3.41 · Revisa el estilo de un cliente antes de mostrar la muestra. JSON en la salida; 1 si no se puede usar."""
     from app.templates import validar_estilo
@@ -592,13 +631,34 @@ def _parser() -> argparse.ArgumentParser:
     fo.add_argument("--cada", type=float, default=1.0, help="segundos entre fotogramas (por defecto 1)")
     fo.add_argument("--segundos", type=float, nargs="*", help="ademas, estos segundos en tamano completo (para mirar de cerca)")
     fo.set_defaults(fn=cmd_fotogramas)
+
+    sub.add_parser("hora", help="la hora actual: <milisegundos> <AAAA-MM-DD>").set_defaults(fn=cmd_hora)
+
+    co = sub.add_parser("copiar", help="copia un archivo dentro de la carpeta del cliente (no mueve ni borra el origen)")
+    co.add_argument("--origen", type=Path, required=True)
+    co.add_argument("--destino", type=Path, required=True)
+    co.add_argument("--carpeta", type=Path, required=True, help="carpeta del cliente: origen y destino tienen que estar dentro")
+    co.set_defaults(fn=cmd_copiar)
+
+    bp = sub.add_parser("borrar-propuesta", help="borra una propuesta de estilo (estilo/propuesta-<n>.yaml) del cliente")
+    bp.add_argument("--propuesta", type=Path, required=True)
+    bp.add_argument("--carpeta", type=Path, required=True)
+    bp.set_defaults(fn=cmd_borrar_propuesta)
+
+    en = sub.add_parser("entregar", help="copia el clip a CONTENIDO/Listos solo si la revision de fotogramas esta hecha")
+    en.add_argument("--borrador", type=Path, required=True, help="el clip en trabajo/borrador")
+    en.add_argument("--listos", type=Path, required=True, help="destino: CONTENIDO/Listos/<nombre>.mp4")
+    en.add_argument("--revision", type=Path, required=True, help="carpeta con hoja-NN.jpg y revision.json")
+    en.add_argument("--carpeta", type=Path, required=True)
+    en.set_defaults(fn=cmd_entregar)
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     a = _parser().parse_args(argv)
-    if a.comando in ("huella", "crudos", "revisar-tramo", "fotogramas", "describir-estilo", "revisar-tarea", "remotion-estado", "hyperframes-estado"):
+    if a.comando in ("huella", "crudos", "revisar-tramo", "fotogramas", "describir-estilo", "revisar-tarea", "remotion-estado", "hyperframes-estado",
+                      "hora", "copiar", "borrar-propuesta", "entregar"):
         try:
             return a.fn(a, None)
         except Falla as e:
