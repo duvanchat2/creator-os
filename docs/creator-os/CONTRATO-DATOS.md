@@ -288,3 +288,6 @@ Vive en `<carpeta del cliente>/estilo/` y solo la tocan los comandos del motor (
 - **`vivo/resumen.edicion`:** `{at, senales, aprobadas_pct, propuestas}` de la última revisión semanal.
 - **Tarjetas de `vivo/bandeja`:** las propuestas de regla llevan `id: "regla-<ms>"` (o `regla-quitar-<n>-<ms>`), `opciones: ["Sí, aplícala", "No"]` (o `["Sí, quítala", "No, déjala"]`) y `agente: "editor"`; la respuesta del cliente llega en `respuestas/<id>`.
 - **Revisor:** agente nuevo (`plugin/agents/revisor.md`) que revisa cada clip antes de subirlo y devuelve `{ok, fallos[], avisos[], hojas_abiertas, hojas}`; `retirar-clip` saca de `CONTENIDO/Listos` un clip rechazado y lo deja en `trabajo/rechazados/`.
+
+## Preguntas de la oficina al cliente (0.3.56)
+Una tarjeta de `vivo/bandeja.items` con `opciones` (dos o más) es una **pregunta**: la plataforma nueva la muestra en Bandeja › «Te preguntan» (la anterior, como tarjeta con botones si trae `necesito`) y escribe la respuesta en `respuestas/<id>` `{respuesta, at, sync: false}`; una pregunta ya respondida no vuelve a salir. Ids en uso: `regla-<ms>` y `regla-quitar-<n>-<ms>` (reglas aprendidas) y `carpeta-<ms>` (permiso para usar una carpeta de videos que el cliente escribió en el chat; lleva además `pedido` y `ruta`). El pedido que espera ese permiso queda en `estado: "en cola"` con `espera_carpeta: "<id de la pregunta>"`.

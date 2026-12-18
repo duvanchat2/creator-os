@@ -820,6 +820,13 @@
         .slice(0, 12);
       try { window.dispatchEvent(new CustomEvent('co-pedidos')); } catch (e) {}
     }, function () {});
+    // Respuestas del cliente a las preguntas de la oficina (Te preguntan): una ya respondida no se vuelve a mostrar
+    db.collection(cp() + '/respuestas').onSnapshot(function (snap) {
+      M.respondidas = {}; snap.docs.forEach(function (d) { var x = d.data() || {}; M.respondidas[docId(d, x)] = 1; });
+      var A = window.__coAvisos;
+      if (A) Object.keys(M.respondidas).forEach(function (id) { if (A.items.some(function (x) { return x.id === 'of-' + id; })) A.drop('of-' + id); });
+      cargarPreguntas();
+    }, function () {});
     // Lo que publica la oficina: métricas reales, actividad (avisos) y estado de los agentes
     db.collection(cp() + '/vivo').onSnapshot(function (snap) {
       var V = {}; snap.docs.forEach(function (d) { var x = d.data() || {}; V[docId(d, x)] = x; }); M.vivo = V;
@@ -841,8 +848,28 @@
         });
       }
       cargarActividad();
+      cargarPreguntas();
       setTimeout(function () { M.vivoListo = true; }, 1500);
     }, function () {});
   }
+  // Preguntas que la oficina deja en vivo/bandeja (con 2 opciones o más) -> Bandeja › «Te preguntan». La respuesta va a
+  // respuestas/<id> (como en la plataforma anterior) y la ronda la toma. Una pregunta ya respondida no vuelve a salir.
+  function cargarPreguntas() {
+    var A = window.__coAvisos, B = (M.vivo && M.vivo.bandeja) || {};
+    if (!A) { if (!M.esperaPreg) { M.esperaPreg = true; window.addEventListener('co-avisos', function una() { window.removeEventListener('co-avisos', una); M.esperaPreg = false; cargarPreguntas(); }); } return; }
+    if (!M.respondidas) return;   // hasta saber qué respondió ya, no se muestra nada
+    (Array.isArray(B.items) ? B.items : []).forEach(function (b) {
+      if (!b || !b.id || !Array.isArray(b.opciones) || b.opciones.length < 2 || M.respondidas[b.id]) return;
+      var ag = agente(b.agente) || {}, preg = String(b.que_es || b.titulo || '').slice(0, 300);
+      A.add({ id: 'of-' + b.id, ofId: b.id, type: 'decidir', icon: 'help', color: '#F5A524', vivo: true,
+        title: String(b.titulo || preg).slice(0, 140), question: preg, detail: String(b.detalle || '').slice(0, 600),
+        answers: b.opciones.slice(0, 2).map(function (o) { return String(o).slice(0, 40); }), who: ag.n || 'Tu oficina', kind: 'oficina' });
+    });
+  }
+  M.responder = function (ofId, respuesta) {
+    M.respondidas = M.respondidas || {}; M.respondidas[ofId] = 1;
+    return setDoc(cp() + '/respuestas/' + ofId, { respuesta: String(respuesta).slice(0, 200), at: Date.now(), sync: false });
+  };
+
   init();
 })();

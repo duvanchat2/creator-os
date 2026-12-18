@@ -1095,6 +1095,13 @@ class Component extends DCLogic {
       if (this.state.screen === 'cerebro') window.dispatchEvent(new CustomEvent('co-learn-resolve', { detail: d })); else (window.__coBrainQueue = window.__coBrainQueue || []).push({ type: 'resolve', ...d });
       this.toast('check_circle', '#3DD9A8', 'Listo · ' + ans); return;
     }
+    if (it && it.ofId && window.__coMotor && window.__coMotor.responder) {
+      // pregunta de la oficina (vivo/bandeja): la respuesta va a respuestas/<id> y la ronda la toma; no se puede deshacer
+      store.drop(qid);
+      window.__coMotor.responder(it.ofId, ans).then(() => this.toast('check_circle', '#3DD9A8', 'Listo · ' + ans + ' · tu oficina lo toma en su próxima ronda'),
+        () => { store.set(prev); this.toast('error', '#F5A524', 'No se pudo enviar tu respuesta. Inténtalo otra vez'); });
+      return;
+    }
     store.set(prev.filter(x => x.id !== qid));
     this.toast('check_circle', '#3DD9A8', 'Listo · ' + ans, false, () => store.set(prev));
   }
