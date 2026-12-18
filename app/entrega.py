@@ -7,6 +7,7 @@ solo puede tocar la carpeta del cliente.
     hora                         -> "<milisegundos> <AAAA-MM-DD>" (la hora actual)
     copiar                       -> copia un archivo dentro de la carpeta del cliente (nunca mueve ni borra el origen)
     borrar-propuesta             -> borra UNA propuesta de estilo (estilo/propuesta-*.yaml)
+    retirar-clip                 -> saca un clip de CONTENIDO/Listos y lo deja en trabajo/rechazados (no lo borra)
     entregar                     -> copia el clip de trabajo/borrador a CONTENIDO/Listos solo si la revision de
                                     fotogramas quedo hecha (revision.json: todas las hojas abiertas, sin bloqueo)
 """
@@ -100,3 +101,23 @@ def entregar(borrador: str | Path, listos: str | Path, revision_dir: str | Path,
     destino.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(b, destino)
     return {"entregado": str(destino), "bytes": destino.stat().st_size, "revision": rev}
+
+
+def retirar_clip(clip: str | Path, carpeta: str | Path) -> dict:
+    """Saca un clip de `CONTENIDO/Listos` y lo guarda en `trabajo/rechazados/` (no lo borra). Lo usa el Director cuando el
+    Revisor encuentra algo privado en un clip que el Editor ya habia entregado."""
+    base = Path(carpeta).resolve()
+    c = _dentro(clip, carpeta, "El clip")
+    if c.parent != base / "CONTENIDO" / "Listos":
+        raise Rechazo("Solo se retiran clips de CONTENIDO/Listos")
+    if not c.is_file():
+        raise Rechazo(f"El clip no existe: {clip}")
+    dest_dir = base / "trabajo" / "rechazados"
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    dest = dest_dir / c.name
+    k = 2
+    while dest.exists():
+        dest = dest_dir / f"{c.stem}-{k}{c.suffix}"
+        k += 1
+    shutil.move(str(c), str(dest))
+    return {"retirado": str(dest)}

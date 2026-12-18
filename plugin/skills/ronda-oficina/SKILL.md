@@ -43,6 +43,7 @@ Están en `<motor>/plugin/skills/ronda-oficina/referencias/`. Léelas con `Read`
 | Archivo | Cuándo |
 |---|---|
 | `editor.md` | Pedido al agente `editor`: editar un clip, cambios del Estudio, copiar un estilo. **Cómo se edita está solo en `plugin/agents/editor.md`.** |
+| `aprendizaje.md` | Una pieza de video con señal de edición por anotar, una respuesta del cliente a una regla propuesta (`regla-…`) o la revisión semanal de edición vencida. |
 | `estilo.md` | Pedido al agente `estilo` (Director de edición), o una pieza `tipo: "estilo"` aprobada o descartada. |
 | `redes.md` | Redes por el navegador (conectar, métricas, sesión caída, publicar) o por la API de Meta (alguna red con `fuente: "api"`). |
 
@@ -67,6 +68,8 @@ Están en `<motor>/plugin/skills/ronda-oficina/referencias/`. Léelas con `Read`
    | Red por conectar | `clientes/{cid}.redes.<red>` en `conectando` con `fuente: "navegador"`. |
    | Métricas vencidas | Red `conectada` con `fuente: "navegador"` cuyo `metricasAt` no existe (red recién conectada) o tiene más de 20 horas, salvo que `metricasIntentoAt` tenga menos de 6 horas (ya se intentó y falló: no cuenta). |
    | Rutina por correr | Una rutina activa cuya hora ya pasó (paso 7). |
+   | Señal de edición por anotar | Pieza de video (con `trabajo`) cuyo `aprobacion` es `aprobado`, `cambios` o `descartada` y cuyo `senal_edicion` no es igual a ese valor (`referencias/aprendizaje.md`). |
+   | Revisión semanal de edición vencida | `vivo/resumen.edicion.at` no existe o tiene más de 7 días (`referencias/aprendizaje.md`). |
    | Respaldo diario vencido | `vivo/resumen.respaldo.at` no existe o tiene más de 24 horas. |
 
    **Un pedido, una sola ronda:** un pedido en `"curso"` con `tomado` (milisegundos) de hace **menos de 45 minutos** ya lo tiene otra ronda (o el equipo a mano en una sesión): no lo vuelvas a tomar, no lo cierres, no toques su `vivo/estado` ni lo cuentes como trabajo. Solo es tuyo si está en `"nuevo"` o a medias.
@@ -103,7 +106,7 @@ Están en `<motor>/plugin/skills/ronda-oficina/referencias/`. Léelas con `Read`
    **Estilo aprobado o rechazado (pieza `tipo: "estilo"`):** no se programa nunca: no va a `community` ni a `vivo/calendario`. Si está en `aprobado` sin `estado: "aplicada"`, o en `descartada` sin `estado: "borrada"`, sigue `referencias/estilo.md`, sección «Estilo aprobado y rechazado».
 6b. **Respaldo diario (obligatorio):** si `vivo/resumen.respaldo.at` no existe o tiene más de 24 horas, haz el respaldo en **esta** ronda. No lo aplaces por su tamaño ni por «otra ronda»: escribir un JSON de 40 a 100 KB es parte normal del trabajo. En la ronda el respaldo es **sin archivos subidos** (sin el paso 4 de `respaldo.md`: esos se bajan cuando el cliente corre `/creator-os:respaldo` a mano); escribe el JSON con `Write` en la carpeta de respaldos (`<carpeta>/RESPALDOS`, que es del cliente y no parte del repo; escribir ahí es el trabajo normal de la ronda) siguiendo `<motor>/plugin/commands/respaldo.md` (léelo con `Read` en esa ruta exacta; no lo busques con `Glob`). Si falla, anótalo en `vivo/actividad` y sigue: el respaldo nunca detiene la ronda.
 7. **Rutinas:** si una rutina trae `tipo: "cadena"`, al llegar su hora crea un pedido nuevo `{agente, cadena, instrucciones, texto y pedido: su "pedido", destino: "oficina", estado: "nuevo", creado}` y sigue con la cadena como cualquier otra. Las demás rutinas: lee `clientes/{cid}.rutinas`. Para cada rutina con `activa: true` cuya hora (`cuando`, en palabras y en la zona horaria del MD) ya pasó desde su `ultima` ejecución, lanza su `agente` (`analista` → `analizador`, `referentes` → `referenciador`, `director` → resúmelo tú en `vivo/actividad`). Al terminar, actualiza `ultima` (ISO 8601) y `resultado` (`"ok"` o el motivo del error) con `if_version`.
-8. **Respuestas del cliente (obligatorio en toda ronda con trabajo):** lee `clientes/{cid}/respuestas` con `sync == false`, tenlas en cuenta y ponles `sync: true`. No lo dejes para la próxima ronda.
+8. **Respuestas del cliente (obligatorio en toda ronda con trabajo):** lee `clientes/{cid}/respuestas` con `sync == false`, tenlas en cuenta y ponles `sync: true` (las de id `regla-…` son respuestas a una regla propuesta: `referencias/aprendizaje.md`, sección 2). No lo dejes para la próxima ronda.
 
 ## Lista de Crudos (cada ronda)
 **En cada ronda, también la que no tiene trabajo**, vuelve a leer la carpeta y **reemplaza** la lista de `clientes/{cid}/vivo/crudos`: nunca la copies de la ronda anterior ni la dejes como estaba. Así los nombres nuevos, los borrados y los renombrados aparecen sin que el cliente haga nada. Corre `<python> "<motor>/app/cli.py" crudos --carpeta "<carpeta>/CONTENIDO/Crudos" --guardar "<carpeta>/trabajo/crudos-estado.json"` (si la carpeta no existe, créala). El comando imprime `at` (la hora de esta revisión, en milisegundos), `ruta`, `items` (lo que hay ahora) y `cambios: {nuevos, borrados, renombrados}` frente a la ronda anterior. Escribe `vivo/crudos` entero con `{at: <el at que imprimió>, ruta, ruta_referencias: <la misma con Referencias en lugar de Crudos>, items: [...]}`: cada video de `items` y su `estado`:

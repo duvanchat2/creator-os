@@ -21,9 +21,14 @@
     python -m app.cli borrar-propuesta --propuesta <carpeta>/estilo/propuesta-N.yaml --carpeta <carpeta del cliente>
     python -m app.cli entregar --borrador BORRADOR.mp4 --listos <carpeta>/CONTENIDO/Listos/NOMBRE.mp4
                                    --revision DIR --carpeta <carpeta del cliente>   (exige revision.json completo)
+    python -m app.cli retirar-clip --clip <carpeta>/CONTENIDO/Listos/NOMBRE.mp4 --carpeta <carpeta del cliente>
     python -m app.cli buscar-videos --carpeta <carpeta del cliente> [--por-defecto] [--dias 30] [--max 10] [--nombre X]
     python -m app.cli autorizar-carpeta --carpeta <carpeta del cliente> --ruta <carpeta de videos>   (con el si del cliente)
     python -m app.cli traer-video --origen VIDEO --carpeta <carpeta del cliente> [--confirmado] [--acepto-grande]
+    python -m app.cli feedback-anotar --carpeta C --tipo aprobada|cambios|descartada|manual|revisor|regla_si|regla_no
+                                   [--pieza ID] [--tema zoom|subtitulos|...] [--nota "texto corto"]
+    python -m app.cli feedback-resumen --carpeta C [--dias 30] [--umbral 3]
+    python -m app.cli reglas-listar|reglas-agregar|reglas-retirar --carpeta C ...   (memoria de edicion del cliente)
 
 Reutiliza app/render/* y app/transcribe/*: aqui solo se leen argumentos, se arman rutas y se informa.
 Las rutas son locales (es el PC del cliente): no se limita a MEDIA_DIR como la API.
@@ -559,6 +564,46 @@ def cmd_traer_video(a, s: Settings | None = None) -> int:
     return _videos(videos.traer, a.origen, a.carpeta, confirmado=a.confirmado, acepto_grande=a.acepto_grande)
 
 
+def _memoria(fn, *args, **kw) -> int:
+    """Los subcomandos de memoria.py imprimen JSON; 1 si se rechazan (regla repetida, tope, texto vacio...)."""
+    from app import memoria
+    try:
+        print(json.dumps(fn(*args, **kw), ensure_ascii=False, indent=1))
+    except memoria.Rechazo as e:
+        raise Falla(str(e)) from None
+    return 0
+
+
+def cmd_feedback_anotar(a, s: Settings | None = None) -> int:
+    from app import memoria
+    return _memoria(memoria.anotar, a.carpeta, a.tipo, a.pieza, a.tema, a.nota)
+
+
+def cmd_feedback_resumen(a, s: Settings | None = None) -> int:
+    from app import memoria
+    return _memoria(memoria.resumen, a.carpeta, a.dias, a.umbral)
+
+
+def cmd_reglas_listar(a, s: Settings | None = None) -> int:
+    from app import memoria
+    return _memoria(memoria.reglas_listar, a.carpeta)
+
+
+def cmd_reglas_agregar(a, s: Settings | None = None) -> int:
+    from app import memoria
+    return _memoria(memoria.reglas_agregar, a.carpeta, a.texto, a.origen)
+
+
+def cmd_reglas_retirar(a, s: Settings | None = None) -> int:
+    from app import memoria
+    return _memoria(memoria.reglas_retirar, a.carpeta, a.n, a.texto, a.motivo)
+
+
+def cmd_retirar_clip(a, s: Settings | None = None) -> int:
+    from app import entrega
+    return _entrega(entrega.retirar_clip, a.clip, a.carpeta)
+
+
 def cmd_validar_estilo(a, s: Settings) -> int:
     """0.3.41 · Revisa el estilo de un cliente antes de mostrar la muestra. JSON en la salida; 1 si no se puede usar."""
     from app.templates import validar_estilo
@@ -687,6 +732,11 @@ def _parser() -> argparse.ArgumentParser:
     en.add_argument("--carpeta", type=Path, required=True)
     en.set_defaults(fn=cmd_entregar)
 
+    rc = sub.add_parser("retirar-clip", help="saca un clip de CONTENIDO/Listos y lo guarda en trabajo/rechazados (no lo borra)")
+    rc.add_argument("--clip", type=Path, required=True, help="CONTENIDO/Listos/<nombre>.mp4")
+    rc.add_argument("--carpeta", type=Path, required=True)
+    rc.set_defaults(fn=cmd_retirar_clip)
+
     bv = sub.add_parser("buscar-videos", help="lista los videos del cliente (solo video, recientes) en Crudos y en sus carpetas autorizadas")
     bv.add_argument("--carpeta", type=Path, required=True, help="carpeta del cliente")
     bv.add_argument("--extra", type=Path, nargs="*", help="otras carpetas donde mirar (salen como no autorizadas)")
@@ -707,6 +757,37 @@ def _parser() -> argparse.ArgumentParser:
     tv.add_argument("--confirmado", action="store_true", help="el cliente senalo este archivo exacto (fuera de una carpeta autorizada)")
     tv.add_argument("--acepto-grande", action="store_true", help="confirma copiar un video de 2 GB o mas")
     tv.set_defaults(fn=cmd_traer_video)
+
+    fa = sub.add_parser("feedback-anotar", help="anota una senal de lo que paso con una pieza (estilo/feedback.jsonl)")
+    fa.add_argument("--carpeta", type=Path, required=True, help="carpeta del cliente")
+    fa.add_argument("--tipo", required=True, help="aprobada, cambios, descartada, manual, revisor, regla_si o regla_no")
+    fa.add_argument("--pieza", help="id de la pieza")
+    fa.add_argument("--tema", default="otro", help="zoom, subtitulos, gancho, musica, ritmo, duracion, marco, encuadre, titulos, color, privacidad u otro")
+    fa.add_argument("--nota", help="una frase corta con tus palabras (no copies texto privado)")
+    fa.set_defaults(fn=cmd_feedback_anotar)
+
+    fr = sub.add_parser("feedback-resumen", help="cuenta las senales recientes y dice que temas se repiten (candidatos a regla)")
+    fr.add_argument("--carpeta", type=Path, required=True)
+    fr.add_argument("--dias", type=int, default=30)
+    fr.add_argument("--umbral", type=int, default=3, help="desde cuantas senales negativas del mismo tema se propone una regla")
+    fr.set_defaults(fn=cmd_feedback_resumen)
+
+    rl = sub.add_parser("reglas-listar", help="las reglas aprendidas del cliente, con su numero y las que parecen contradecirse")
+    rl.add_argument("--carpeta", type=Path, required=True)
+    rl.set_defaults(fn=cmd_reglas_listar)
+
+    ra = sub.add_parser("reglas-agregar", help="agrega una regla aprendida (sin duplicar, maximo 30, sin datos privados)")
+    ra.add_argument("--carpeta", type=Path, required=True)
+    ra.add_argument("--texto", required=True)
+    ra.add_argument("--origen", default="cliente", help="de donde sale (por ejemplo: «pidio cambios 3 veces» o «pedido del cliente»)")
+    ra.set_defaults(fn=cmd_reglas_agregar)
+
+    rr = sub.add_parser("reglas-retirar", help="retira una regla y la deja anotada en reglas-retiradas.md")
+    rr.add_argument("--carpeta", type=Path, required=True)
+    rr.add_argument("--n", type=int, help="numero de la regla (de reglas-listar)")
+    rr.add_argument("--texto", help="parte del texto de la regla")
+    rr.add_argument("--motivo", default="")
+    rr.set_defaults(fn=cmd_reglas_retirar)
     return p
 
 
@@ -714,7 +795,8 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     a = _parser().parse_args(argv)
     if a.comando in ("huella", "crudos", "revisar-tramo", "fotogramas", "describir-estilo", "revisar-tarea", "remotion-estado", "hyperframes-estado",
-                      "hora", "copiar", "borrar-propuesta", "entregar", "buscar-videos", "autorizar-carpeta", "traer-video"):
+                      "hora", "copiar", "borrar-propuesta", "entregar", "retirar-clip", "buscar-videos", "autorizar-carpeta", "traer-video",
+                      "feedback-anotar", "feedback-resumen", "reglas-listar", "reglas-agregar", "reglas-retirar"):
         try:
             return a.fn(a, None)
         except Falla as e:
