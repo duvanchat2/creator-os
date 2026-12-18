@@ -279,3 +279,12 @@ El motor aplica `recortar`, `quitar` y `subtitulo` con `cli.py editar ... --camb
 
 ## `creator-os.local.json`: carpetas de videos (Fase 1 del Editor maestro)
 Campo opcional `carpetas_videos`: lista de rutas de carpetas donde el cliente guarda sus videos y que **autorizó** (con su «sí») para que Creator OS las mire. Se agrega solo con `cli.py autorizar-carpeta`. `cli.py buscar-videos` mira `CONTENIDO/Crudos` y esas carpetas (solo archivos de video, sin entrar a carpetas del sistema ni seguir enlaces); `cli.py traer-video` **copia** un video a `CONTENIDO/Crudos` y nunca mueve, cambia ni borra el original. La ronda, que corre sola, solo trae videos de carpetas autorizadas; `--confirmado` (el cliente señaló ese archivo exacto) es solo para `/creator-os:editar`.
+
+## Memoria de edición del cliente (Fase 2 del Editor maestro)
+Vive en `<carpeta del cliente>/estilo/` y solo la tocan los comandos del motor (`feedback-anotar`, `feedback-resumen`, `reglas-listar`, `reglas-agregar`, `reglas-retirar`), nunca un agente escribiendo a mano.
+- **`feedback.jsonl`:** una línea por señal `{ts, fecha, tipo, tema, pieza, nota}`. `tipo`: `aprobada`, `cambios`, `descartada`, `manual` (cambio del Estudio), `revisor` (fallo del Revisor), `regla_si`, `regla_no`. `tema`: `zoom`, `subtitulos`, `gancho`, `musica`, `ritmo`, `duracion`, `marco`, `encuadre`, `titulos`, `color`, `privacidad`, `otro`. La `nota` es corta (máx. 140) y sin correos, teléfonos ni enlaces (se tapan). El archivo conserva las últimas 1.000 señales.
+- **`reglas.md`:** una regla por línea, `- <texto> · origen: <de dónde sale> · fecha: AAAA-MM-DD`. Máximo 30. Las líneas escritas a mano antes se siguen leyendo. Las retiradas pasan a `reglas-retiradas.md` con fecha y motivo.
+- **Pieza de video:** campo `senal_edicion` (el último `aprobacion` ya anotado), para no anotar dos veces.
+- **`vivo/resumen.edicion`:** `{at, senales, aprobadas_pct, propuestas}` de la última revisión semanal.
+- **Tarjetas de `vivo/bandeja`:** las propuestas de regla llevan `id: "regla-<ms>"` (o `regla-quitar-<n>-<ms>`), `opciones: ["Sí, aplícala", "No"]` (o `["Sí, quítala", "No, déjala"]`) y `agente: "editor"`; la respuesta del cliente llega en `respuestas/<id>`.
+- **Revisor:** agente nuevo (`plugin/agents/revisor.md`) que revisa cada clip antes de subirlo y devuelve `{ok, fallos[], avisos[], hojas_abiertas, hojas}`; `retirar-clip` saca de `CONTENIDO/Listos` un clip rechazado y lo deja en `trabajo/rechazados/`.
