@@ -276,3 +276,6 @@ El motor aplica `recortar`, `quitar` y `subtitulo` con `cli.py editar ... --camb
 - La pieza carrusel resultante guarda `referencia: {url, cuenta, guardados, compartidos, me_gusta}`. Solo se aceptan enlaces https de Instagram, TikTok, Facebook o YouTube (`M.refValida`).
 - La tarjeta muestra «Inspirado en un carrusel validado».
 - Nunca se copia el texto ni las imágenes del original: solo la estructura.
+
+## `creator-os.local.json`: carpetas de videos (Fase 1 del Editor maestro)
+Campo opcional `carpetas_videos`: lista de rutas de carpetas donde el cliente guarda sus videos y que **autorizó** (con su «sí») para que Creator OS las mire. Se agrega solo con `cli.py autorizar-carpeta`. `cli.py buscar-videos` mira `CONTENIDO/Crudos` y esas carpetas (solo archivos de video, sin entrar a carpetas del sistema ni seguir enlaces); `cli.py traer-video` **copia** un video a `CONTENIDO/Crudos` y nunca mueve, cambia ni borra el original. La ronda, que corre sola, solo trae videos de carpetas autorizadas; `--confirmado` (el cliente señaló ese archivo exacto) es solo para `/creator-os:editar`.

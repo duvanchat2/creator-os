@@ -21,6 +21,9 @@
     python -m app.cli borrar-propuesta --propuesta <carpeta>/estilo/propuesta-N.yaml --carpeta <carpeta del cliente>
     python -m app.cli entregar --borrador BORRADOR.mp4 --listos <carpeta>/CONTENIDO/Listos/NOMBRE.mp4
                                    --revision DIR --carpeta <carpeta del cliente>   (exige revision.json completo)
+    python -m app.cli buscar-videos --carpeta <carpeta del cliente> [--por-defecto] [--dias 30] [--max 10] [--nombre X]
+    python -m app.cli autorizar-carpeta --carpeta <carpeta del cliente> --ruta <carpeta de videos>   (con el si del cliente)
+    python -m app.cli traer-video --origen VIDEO --carpeta <carpeta del cliente> [--confirmado] [--acepto-grande]
 
 Reutiliza app/render/* y app/transcribe/*: aqui solo se leen argumentos, se arman rutas y se informa.
 Las rutas son locales (es el PC del cliente): no se limita a MEDIA_DIR como la API.
@@ -524,6 +527,38 @@ def cmd_entregar(a, s: Settings | None = None) -> int:
     return _entrega(entrega.entregar, a.borrador, a.listos, a.revision, a.carpeta)
 
 
+def _videos(fn, *args, **kw) -> int:
+    """Los subcomandos de videos.py imprimen JSON; 1 si se rechazan (carpeta no autorizada, no es video, sin espacio...)."""
+    from app import videos
+    try:
+        print(json.dumps(fn(*args, **kw), ensure_ascii=False, indent=1))
+    except videos.Rechazo as e:
+        raise Falla(str(e)) from None
+    return 0
+
+
+def cmd_buscar_videos(a, s: Settings | None = None) -> int:
+    """Fase 1 del Editor maestro: los videos del cliente (solo video, recientes), de Crudos y de sus carpetas autorizadas."""
+    from app import videos
+    aut = videos.carpetas_autorizadas(a.carpeta)
+    carpetas = list(aut) + [Path(x) for x in a.extra or []]
+    if a.por_defecto:
+        carpetas += videos.carpetas_de_siempre()
+    lista = videos.buscar(carpetas, aut, a.dias, a.max, a.nombre, crudos=aut[0])
+    print(json.dumps({"carpetas": [str(c) for c in carpetas], "videos": lista}, ensure_ascii=False, indent=1))
+    return 0
+
+
+def cmd_autorizar_carpeta(a, s: Settings | None = None) -> int:
+    from app import videos
+    return _videos(videos.autorizar, a.carpeta, a.ruta)
+
+
+def cmd_traer_video(a, s: Settings | None = None) -> int:
+    from app import videos
+    return _videos(videos.traer, a.origen, a.carpeta, confirmado=a.confirmado, acepto_grande=a.acepto_grande)
+
+
 def cmd_validar_estilo(a, s: Settings) -> int:
     """0.3.41 · Revisa el estilo de un cliente antes de mostrar la muestra. JSON en la salida; 1 si no se puede usar."""
     from app.templates import validar_estilo
@@ -651,6 +686,27 @@ def _parser() -> argparse.ArgumentParser:
     en.add_argument("--revision", type=Path, required=True, help="carpeta con hoja-NN.jpg y revision.json")
     en.add_argument("--carpeta", type=Path, required=True)
     en.set_defaults(fn=cmd_entregar)
+
+    bv = sub.add_parser("buscar-videos", help="lista los videos del cliente (solo video, recientes) en Crudos y en sus carpetas autorizadas")
+    bv.add_argument("--carpeta", type=Path, required=True, help="carpeta del cliente")
+    bv.add_argument("--extra", type=Path, nargs="*", help="otras carpetas donde mirar (salen como no autorizadas)")
+    bv.add_argument("--por-defecto", action="store_true", help="mira tambien Videos, Descargas y Escritorio (salen como no autorizadas)")
+    bv.add_argument("--dias", type=int, default=30, help="solo videos de los ultimos N dias (por defecto 30)")
+    bv.add_argument("--max", type=int, default=10, help="maximo de videos en la lista (por defecto 10)")
+    bv.add_argument("--nombre", help="parte del nombre, sin importar mayusculas ni tildes")
+    bv.set_defaults(fn=cmd_buscar_videos)
+
+    ac = sub.add_parser("autorizar-carpeta", help="guarda una carpeta de videos del cliente (con su si) en creator-os.local.json")
+    ac.add_argument("--carpeta", type=Path, required=True, help="carpeta del cliente")
+    ac.add_argument("--ruta", type=Path, required=True, help="la carpeta de videos que el cliente autorizo")
+    ac.set_defaults(fn=cmd_autorizar_carpeta)
+
+    tv = sub.add_parser("traer-video", help="copia un video a CONTENIDO/Crudos (no mueve ni toca el original)")
+    tv.add_argument("--origen", type=Path, required=True)
+    tv.add_argument("--carpeta", type=Path, required=True, help="carpeta del cliente")
+    tv.add_argument("--confirmado", action="store_true", help="el cliente senalo este archivo exacto (fuera de una carpeta autorizada)")
+    tv.add_argument("--acepto-grande", action="store_true", help="confirma copiar un video de 2 GB o mas")
+    tv.set_defaults(fn=cmd_traer_video)
     return p
 
 
@@ -658,7 +714,7 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     a = _parser().parse_args(argv)
     if a.comando in ("huella", "crudos", "revisar-tramo", "fotogramas", "describir-estilo", "revisar-tarea", "remotion-estado", "hyperframes-estado",
-                      "hora", "copiar", "borrar-propuesta", "entregar"):
+                      "hora", "copiar", "borrar-propuesta", "entregar", "buscar-videos", "autorizar-carpeta", "traer-video"):
         try:
             return a.fn(a, None)
         except Falla as e:
